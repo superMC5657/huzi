@@ -42,20 +42,23 @@ import subprocess
 import sys
 
 
-CASES = [
-    ("s1_hello", "s1_hello.hz", "s1_hello.json", "s1_hello.stdout", "1", "1j"),
-    ("s2_arith", "s2_arith.hz", "s2_arith.json", "s2_arith.stdout", "2", "2j"),
-    ("s5_sum", "s5_sum.hz", "s5_sum.json", "s5_sum.stdout", "5", "5j"),
-]
+def _contract_file(name):
+    # 契约唯一机读家见 examples/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(here), "contract", name)
+
+
+def _contract_load(name):
+    import json
+    with open(_contract_file(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# 对拍/模板用例机读家 examples/contract/corpus.json[hzir]（值与原来字面量一致）。
+CASES = [tuple(c) for c in _contract_load("corpus.json")["hzir"]["cases"]]
 
 # 模板用例（P4-b 起；tag 为 hzir_s<tag> 后缀，无 json 项）。
-TEMPLATE_CASES = [
-    ("s9_for_range", "s9_for_range.hz", "s9_for_range.stdout", "9"),
-    ("s10_for_sum", "s10_for_sum.hz", "s10_for_sum.stdout", "10"),
-    ("s11_vec", "s11_vec.hz", "s11_vec.stdout", "11"),
-    ("s12_generic", "s12_generic.hz", "s12_generic.stdout", "12"),
-    ("s13_trait", "s13_trait.hz", "s13_trait.stdout", "13"),
-]
+TEMPLATE_CASES = [tuple(c) for c in _contract_load("corpus.json")["hzir"]["templates"]]
 
 
 def repo_root_of(script_path):

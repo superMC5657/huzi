@@ -33,6 +33,23 @@ import subprocess
 import sys
 
 
+def _contract_file(name):
+    # 契约唯一机读家见 examples/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(here), "contract", name)
+
+
+def _contract_load(name):
+    import json
+    with open(_contract_file(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# 覆盖域 / 内置负例机读家 examples/contract/corpus.json（语料清单仍读 corpus.hz 本体，防假绿）。
+SPEC = _contract_load("corpus.json")
+NEGATIVES = SPEC["negatives"]
+
+
 def repo_root_of(script_path):
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(script_path))))
 
@@ -46,24 +63,20 @@ def load_corpus(repo):
 
 def expected_files(repo):
     out = []
-    cases = os.path.join(repo, "huzc", "test", "cases")
+    cov = SPEC["coverage"]
+    cases = os.path.join(repo, cov["cases_top"])
     for f in sorted(os.listdir(cases)):
         if f.endswith(".hz") and os.path.isfile(os.path.join(cases, f)):
-            out.append("huzc/test/cases/" + f)
-    mods = os.path.join(cases, "mods")
+            out.append(cov["cases_top"] + "/" + f)
+    mods = os.path.join(repo, cov["cases_mods"])
     if os.path.isdir(mods):
         for f in sorted(os.listdir(mods)):
             if f.endswith(".hz"):
-                out.append("huzc/test/cases/mods/" + f)
-    for root_rel in (
-        "huzi-src",
-        os.path.join("examples", "hzlex", "src"),
-        os.path.join("examples", "task_engine", "src"),
-        os.path.join("examples", "hzast"),
-    ):
-        base = os.path.join(repo, root_rel)
+                out.append(cov["cases_mods"] + "/" + f)
+    for root_rel in cov["walk_roots"]:
+        base = os.path.join(repo, *root_rel.split("/"))
         for dp, dns, fns in os.walk(base):
-            dns[:] = sorted(d for d in dns if d != "target")
+            dns[:] = sorted(d for d in dns if d not in cov["exclude_dirs"])
             for f in sorted(fns):
                 if f.endswith(".hz"):
                     full = os.path.join(dp, f)
@@ -155,12 +168,7 @@ def run_one(huzc, hzparse, path):
 
 
 def run_negatives(huzc, hzparse, repo):
-    cases = [
-        "fn f() -> i32 { return (1 + 2 }",
-        "fn f(a: i32 { return a }",
-        "fn f() -> i32 { return 1 + }",
-        "fn broken( { ",
-    ]
+    cases = NEGATIVES
     tmpdir = os.path.join(repo, "examples", "hzparse", "target", "tmp", "parse_diff_neg")
     os.makedirs(tmpdir, exist_ok=True)
     ok = fail = 0

@@ -24,44 +24,20 @@ import os
 import subprocess
 import sys
 
-IDS = [
-    "expr_num",
-    "expr_bool",
-    "expr_str",
-    "expr_str_esc",
-    "expr_var",
-    "expr_bin",
-    "expr_un",
-    "expr_call",
-    "expr_tuple",
-    "expr_array",
-    "expr_index",
-    "expr_enum_some",
-    "expr_enum_none",
-    "expr_enum_ok",
-    "expr_enum_err",
-    "expr_try",
-    "expr_struct",
-    "expr_field",
-    "expr_method",
-    "expr_fstring",
-    "type_atom",
-    "type_applied",
-    "expr_match_lit",
-    "expr_match_guard",
-    "expr_match_enum",
-    "expr_match_enum_guard",
-    "expr_closure",
-    "expr_closure_zero",
-    "stmt_let",
-    "stmt_assign",
-    "stmt_if",
-    "stmt_while",
-    "stmt_return",
-    "stmt_print",
-    "stmt_expr",
-    "prog_fact",
-]
+
+def _contract_file(name):
+    # 契约唯一机读家见 examples/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(here), "contract", name)
+
+
+def _contract_load(name):
+    import json
+    with open(_contract_file(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+IDS = _contract_load("vector_ids.json")["ast"]
 
 
 def split_lines(raw):

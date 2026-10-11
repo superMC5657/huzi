@@ -405,6 +405,28 @@ else
   PASS_LIST="$PASS_LIST 10.P4a对拍"
 fi
 
+# 阶段 11：Canonical 契约门禁（examples/contract 五表 + contract_check.py：
+#           转义/键序/向量/语料/换行与生产者一致 + 三回声字节一致；
+#           旧 [n/10] 编号保持不动，本阶段记 [11/10]；仅追加本段，未改动既有阶段）
+echo "===== [11/10] 契约门禁 contract_check.py ====="
+SKIP_CONTRACT="${SKIP_CONTRACT:-0}"
+if [ "$SKIP_CONTRACT" = "1" ]; then
+  echo "SKIP [11/10]: 已按要求跳过契约门禁"
+else
+  # 复用阶段 3 已定位的 huzc 与三侧已构建产物（缺失时由 contract_check.py 按固定路径重建）
+  PY=""
+  for cand in python3 python py; do
+    if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
+      PY="$cand"
+      break
+    fi
+  done
+  [ -n "$PY" ] || { echo "FAIL [11/10]: 未检测到有效的 Python 3 环境"; exit 1; }
+  "$PY" examples/contract/contract_check.py || { echo "FAIL [11/10]: 契约门禁未通过"; exit 1; }
+  echo "PASS [11/10]: 契约门禁"
+  PASS_LIST="$PASS_LIST 11.契约门禁"
+fi
+
 # 汇总：能执行到此即前序阶段全部通过（任一失败已提前非零退出）
 echo "-----------------------------"
 echo "门禁汇总:$PASS_LIST"

@@ -1,0 +1,12 @@
+{
+  "note": "行切分规则：dump/ast/eval/parse_ast/hzir 五个对拍脚本与 check.sh P3 内联段共用的 split_lines（以 examples/hzlex/dump_diff.py 的实现为参照本，contract_check.py 校验六处文本一致并执行 vectors；parse_diff.py 操作解码后 str，无此函数）。二进制安全，不 strip 任何字节；不要换成 diff --strip-trailing-cr 或 sed（见 dump_diff.py 头注释）。",
+  "rule": "Split raw bytes on b'\\n'; if the last part is empty, drop it; if every remaining part ends with b'\\r', strip one trailing b'\\r' from each part; otherwise keep bytes as-is.",
+  "reference": "examples/hzlex/dump_diff.py split_lines",
+  "vectors": [
+    {"in_hex": "", "out_hex": []},
+    {"in_hex": "7b7d0a", "out_hex": ["7b7d"]},
+    {"in_hex": "610a620a", "out_hex": ["61", "62"]},
+    {"in_hex": "610d0a620d0a", "out_hex": ["61", "62"]},
+    {"in_hex": "610d0a62", "out_hex": ["610d", "62"]}
+  ]
+}

@@ -8,6 +8,8 @@
 #   python examples/hzlex/dump_diff.py ./huzc/target/debug/huzc ./examples/hzlex/hzlex huzi-src
 #
 # 比较方法(冻结):两侧统一按 b'\n' 切分(尾空行 pop 保留),二进制安全,不 strip 任何字节。
+#   本规则的机读家见 examples/contract/split_lines.json（参照本即下 split_lines，
+#   contract_check.py 校验各脚本实现与之同效）；本脚本无其他硬编码契约常量。
 #   判据:切后除末空外每一行都以 b'\r' 结尾即判 Windows-CRLF 模式,每行去一个尾部 b'\r'
 #   (内容 \r + \r\n 行尾则留一个 \r,内容无损);否则判 LF/混合模式,原样保留(含内容 \r)。
 #   此判据替代旧的 b'\r\n' in stdout 检测:后者在 dump 内容含 \r(如 csv/framing/http 协议 \r\n

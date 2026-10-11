@@ -36,8 +36,21 @@ import subprocess
 import sys
 
 
-POS_SRC = "fn fact(n: i32) -> i32 { if n <= 1 { return 1 } return n * fact(n - 1) } fn main() -> i32 { let x = fact(5) print(x) return x }"
-NEG_SRC = "struct S { x: i32 }"
+def _contract_file(name):
+    # 契约唯一机读家见 examples/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(here), "contract", name)
+
+
+def _contract_load(name):
+    import json
+    with open(_contract_file(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# 内置正/超例机读家 examples/contract/corpus.json[parse_ast_builtin]（与本地验证同文件）。
+POS_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["pos_src"]
+NEG_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["neg_src"]
 
 
 def repo_root_of(script_path):

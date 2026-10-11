@@ -21,6 +21,22 @@ import sys
 import tempfile
 
 
+def _contract_file(name):
+    # 契约唯一机读家见 examples/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(os.path.dirname(here), "contract", name)
+
+
+def _contract_load(name):
+    import json
+    with open(_contract_file(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# 20 行名前缀（顺序固定，含 `=` 后缀原文；机读家 examples/contract/vector_ids.json[eval]）。
+EVAL_NAMES = _contract_load("vector_ids.json")["eval"]
+
+
 def repo_root_of(script_path):
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(script_path))))
 
@@ -104,8 +120,8 @@ def main(argv):
             return 1
         la = split_lines(pa.stdout)
         lb = split_lines(pb.stdout)
-        names = [b"arithmetic=", b"variables=", b"conditional=", b"while=", b"fact=", b"str=", b"tuple=", b"array=", b"index=", b"option_some=", b"option_none=", b"result_ok=", b"result_err=", b"result_try=", b"struct=", b"field=", b"method=", b"fstring=", b"type_atom=", b"type_applied="]
-        if len(la) != 20 or len(lb) != 20:
+        names = [s.encode("utf-8") for s in EVAL_NAMES]
+        if len(la) != len(names) or len(lb) != len(names):
             print("FAIL(len): hzast=%d ref=%d" % (len(la), len(lb)))
             return 1
         passed = failed = 0

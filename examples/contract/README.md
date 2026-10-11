@@ -1,0 +1,41 @@
+# Contract（Canonical JSON / eval / parse-stats 契约唯一机读家）
+
+本目录是三处回声（Rust `huzc`、Huzi 自举、Python 对拍脚本）共享契约的**唯一机读家**。
+所有值逐字派生自当前代码（见“来源”），未重设计；行为冻结，改值即改字节。
+
+## 本目录拥有的（5 表 + 1 校验器）
+
+- `escapes.json`：Canonical JSON 转义表（仅 5 种：`"` `\` `\n` `\r` `\t`）。
+- `key_order.json`：Canonical JSON 键序（30 形紧凑无空白，末尾单 LF 由 `print` 带）。
+- `vector_ids.json`：合成向量 ID（`ast` 36 向量 + `eval` 20 行名前缀 + `unknown_id` 双非零探针）。
+- `corpus.json`：语料清单（132 文件，顺序与 `corpus.hz` 一致）/ fd==corpus 覆盖域 /
+  parser 4 内置负例 / parse-ast 内置正超例 / hzir 3 对拍 + 5 模板用例。
+- `split_lines.json`：行切分规则 + 十六进制向量（参照本为 `dump_diff.py split_lines`）。
+- `contract_check.py`：唯一校验器（表↔生产者一致 + 三回声字节一致），`check.sh [11/10]` 调用它。
+
+## 保持冻结的（不在此改）
+
+- Canonical JSON 字节、转义集、键序、向量/语料 ID、STATUS.md P0–P4 范围。
+- `*.hz` 源码、fixtures/expected 输出、`huzc/crates/**`（Rust 侧无编译期文件 IO，
+  故 Rust 代码不动，由校验器覆盖）。
+- `split_lines` 语义（二进制安全，不 strip；禁 `diff --strip-trailing-cr`/sed 改写）。
+
+## 适配器（机械引用，未改值未改行为）
+
+- `examples/hzast/ast_diff.py` ← `vector_ids.json[ast]`
+- `examples/hzast/eval_diff.py` ← `vector_ids.json[eval]`
+- `examples/hzparse/parse_diff.py` ← `corpus.json[coverage, negatives]`（语料清单仍读 `corpus.hz` 本体，防假绿）
+- `examples/hzparse/parse_ast_diff.py` ← `corpus.json[parse_ast_builtin]`
+- `examples/hzir/hzir_diff.py` ← `corpus.json[hzir]`
+- `examples/hzlex/dump_diff.py` 无硬编码契约常量（仅 `split_lines` 参照实现），只注释引用来源，
+  由校验器覆盖其 `split_lines` 与本目录一致。
+- Rust `huzc/crates/huzc/src/ast_json/*` 未动（`include_str!` 有摩擦风险，零警告优先），由校验器覆盖。
+
+## 来源（派生链，校验器逐项执行 prefer executing）
+
+- 转义：`ast_json/mod.rs escape`、`hzast/src/json.hz json_escape` 的实际输出（`expr_str_esc` 双侧运行比对）。
+- 键序：`--ast-json-test` 36 向量 + 文件模式整程序的实际输出逐层键序断言（双侧）。
+- 向量/行名：`ast_diff.py IDS`、`eval_diff.py names`、`eval_ref.hz`/`dump.hz` 行前缀（运行 + 解析）。
+- 语料：`corpus.hz` 正则清单、`parse_diff.py expected_files` fd 枚举（运行三方一致）。
+- 换行：五脚本 `split_lines` 文本一致 + 十六进制向量执行 + `check.sh` P3 内联段一致
+ （`parse_diff.py` 操作解码后 `str`，无此函数，不在列）。
