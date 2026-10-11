@@ -5,6 +5,12 @@
 
 mod libc;
 mod libm_net_thread;
+mod registry;
+
+// 单源真相:builtin 声明表(名/元数/类型/文档/高亮)唯一归 registry;
+// `BUILTIN_NAMES`(可见名/`did_you_mean` 候选)与返回表(`lower::trait_validate`)
+// 均读本表,此处仅重导出跨模块用量,不做分派逻辑。
+pub(super) use registry::{BUILTINS, BUILTIN_NAMES};
 
 use super::CodeGen;
 use huzi_error::Result;

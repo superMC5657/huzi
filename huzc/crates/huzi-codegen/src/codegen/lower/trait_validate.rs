@@ -12,39 +12,18 @@ fn fmt_return(ty: &Option<Type>) -> String {
 }
 
 /// 内置函数返回类型表(方法 UFCS 降解与接收者推导共用)。
+///
+/// 单源真相:已收录行由 `builtins::registry` 逐行驱动(值与旧字面量逐行一致);
+/// `Untracked` 行保持缺键——缺键与 `None` 在 `infer_method_call` 的 `vec_` 回落中
+/// 语义不同,不可合并。非分派别名/方法族(下半)保留旧字面量,输出与旧表完全一致。
 pub(super) fn builtin_fn_return_types() -> HashMap<String, Option<Type>> {
     let mut map = HashMap::new();
-    let i32_fns = [
-        "len", "push", "clear", "remove", "insert", "abs", "read_int", "write_file",
-        "parse_int", "time", "arg_count", "exit", "sleep_ms", "map_len",
-    ];
-    for f in i32_fns {
-        map.insert(f.to_string(), Some(Type::I32));
+    for spec in super::super::builtins::BUILTINS {
+        if let Some(entry) = spec.ret.fn_return_entry() {
+            map.insert(spec.name.to_string(), entry);
+        }
     }
-    let str_fns = [
-        "to_string", "concat", "trim", "substring", "read_line", "read_file", "arg", "format",
-    ];
-    for f in str_fns {
-        map.insert(f.to_string(), Some(Type::Str));
-    }
-    let bool_fns = ["contains", "arg_ok", "is_eof", "map_has"];
-    for f in bool_fns {
-        map.insert(f.to_string(), Some(Type::Bool));
-    }
-    let f64_fns = [
-        "sqrt", "sin", "cos", "tan", "floor", "ceil", "round", "pow", "read_float", "parse_float",
-    ];
-    for f in f64_fns {
-        map.insert(f.to_string(), Some(Type::F64));
-    }
-    map.insert(
-        "split".to_string(),
-        Some(Type::Applied("vec".to_string(), vec![Type::Str])),
-    );
-    map.insert(
-        "process_run".to_string(),
-        Some(Type::Tuple(vec![Type::I32, Type::Str])),
-    );
+    map.insert("format".to_string(), Some(Type::Str));
     for f in ["vec_map", "vec_filter", "map", "filter", "vec_take", "take", "vec_skip", "skip"] {
         map.insert(
             f.to_string(),
@@ -57,9 +36,7 @@ pub(super) fn builtin_fn_return_types() -> HashMap<String, Option<Type>> {
     for f in ["vec_count", "count", "vec_for_each", "for_each"] {
         map.insert(f.to_string(), Some(Type::I32));
     }
-    for f in [
-        "pop", "print", "println", "eprint", "eprintln", "panic", "assert", "vec_fold", "fold",
-    ] {
+    for f in ["println", "eprint", "eprintln", "assert", "vec_fold", "fold"] {
         map.insert(f.to_string(), None);
     }
     map

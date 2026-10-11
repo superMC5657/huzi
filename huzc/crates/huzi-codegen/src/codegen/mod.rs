@@ -69,20 +69,9 @@ pub(super) mod lower;
 pub(super) mod generic;
 
 
-/// 内置函数名只读表:并入 `visible_names` 候选,供未知函数拼写建议使用。
-/// 与 `compile_builtin_call` 的分派名保持一致(只读,不影响语义)。
-const BUILTIN_NAMES: &[&str] = &[
-    "print", "read_line", "read_int", "read_float", "len", "abs", "sqrt", "pow",
-    "sin", "cos", "tan", "floor", "ceil", "round", "concat", "split", "substring",
-    "trim", "contains", "to_string", "parse_int", "parse_float", "arg_count", "arg",
-    "arg_ok", "env_get", "is_eof", "rand", "srand", "time", "localtime", "exit",
-    "panic", "sleep_ms", "process_run", "read_file", "read_file_ok", "read_file_err",
-    "write_file", "vec", "map_new", "map_put", "map_get", "map_has", "map_remove",
-    "map_len", "map_keys", "push", "pop", "remove", "insert", "clear", "free_str",
-    "free_vec", "free_box", "ref_count", "weak_count", "tcp_connect", "tcp_send",
-    "tcp_recv", "tcp_close", "tcp_listen", "tcp_accept", "spawn", "thread_spawn",
-    "join", "thread_join", "chan_new", "chan_send", "chan_recv", "str_from_bytes",
-];
+// 内置函数名表:由 `builtins::registry` 声明表生成(单源真相),并入
+// `visible_names` 候选供未知函数拼写建议;`did_you_mean` 行为不变。
+use builtins::BUILTIN_NAMES;
 
 /// Map 键值特化种类:当前支持三种单态化形态。
 /// 复用泛型单态化/修饰名思路,每种对应一套条目布局。
