@@ -41,15 +41,7 @@ pub fn substitute_expr(expr: &mut Expr, mapping: &HashMap<String, Type>) {
         }
         Expr::Unary(u) => substitute_expr(&mut u.operand, mapping),
         Expr::Try(t) => substitute_expr(&mut t.inner, mapping),
-        Expr::Call(c) => {
-            substitute_expr(&mut c.callee, mapping);
-            for arg in &mut c.arguments {
-                substitute_expr(arg, mapping);
-            }
-            for targ in &mut c.type_args {
-                *targ = substitute_type(targ, mapping);
-            }
-        }
+        Expr::Call(c) => substitute_call_expr(c, mapping),
         Expr::Assign(a) => {
             substitute_expr(&mut a.target, mapping);
             substitute_expr(&mut a.value, mapping);
@@ -87,40 +79,60 @@ pub fn substitute_expr(expr: &mut Expr, mapping: &HashMap<String, Type>) {
                 *targ = substitute_type(targ, mapping);
             }
         }
-        Expr::Match(m) => {
-            substitute_expr(&mut m.scrutinee, mapping);
-            for arm in &mut m.arms {
-                if let Some(guard) = &mut arm.guard {
-                    substitute_expr(guard, mapping);
-                }
-                substitute_block(&mut arm.body, mapping);
-            }
-        }
+        Expr::Match(m) => substitute_match_expr(m, mapping),
         Expr::MethodCall(m) => {
             substitute_expr(&mut m.receiver, mapping);
             for arg in &mut m.arguments {
                 substitute_expr(arg, mapping);
             }
         }
-        Expr::Closure(c) => {
-            for p in &mut c.params {
-                if let Some(t) = &mut p.param_type {
-                    *t = substitute_type(t, mapping);
-                }
-            }
-            if let Some(r) = &mut c.return_type {
-                *r = substitute_type(r, mapping);
-            }
-            match &mut c.body {
-                ClosureBody::Expr(e) => substitute_expr(e, mapping),
-                ClosureBody::Block(b) => substitute_block(b, mapping),
-            }
-        }
+        Expr::Closure(c) => substitute_closure_expr(c, mapping),
         Expr::FString(fs) => {
             for a in &mut fs.args {
                 substitute_expr(a, mapping);
             }
         }
+    }
+}
+
+/// 替换调用表达式中的类型参数:被调者/实参与显式类型实参。
+/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
+pub fn substitute_call_expr(c: &mut CallExpr, mapping: &HashMap<String, Type>) {
+    substitute_expr(&mut c.callee, mapping);
+    for arg in &mut c.arguments {
+        substitute_expr(arg, mapping);
+    }
+    for targ in &mut c.type_args {
+        *targ = substitute_type(targ, mapping);
+    }
+}
+
+/// 替换 match 表达式中的类型参数: scrutinee/守卫/臂体。
+/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
+pub fn substitute_match_expr(m: &mut MatchExpr, mapping: &HashMap<String, Type>) {
+    substitute_expr(&mut m.scrutinee, mapping);
+    for arm in &mut m.arms {
+        if let Some(guard) = &mut arm.guard {
+            substitute_expr(guard, mapping);
+        }
+        substitute_block(&mut arm.body, mapping);
+    }
+}
+
+/// 替换闭包中的类型参数:形参/返回标注与体。
+/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
+pub fn substitute_closure_expr(c: &mut ClosureExpr, mapping: &HashMap<String, Type>) {
+    for p in &mut c.params {
+        if let Some(t) = &mut p.param_type {
+            *t = substitute_type(t, mapping);
+        }
+    }
+    if let Some(r) = &mut c.return_type {
+        *r = substitute_type(r, mapping);
+    }
+    match &mut c.body {
+        ClosureBody::Expr(e) => substitute_expr(e, mapping),
+        ClosureBody::Block(b) => substitute_block(b, mapping),
     }
 }
 

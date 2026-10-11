@@ -36,7 +36,7 @@ impl<'ctx> CodeGen<'ctx> {
             load_ty = ptr_ty;
         }
         if self.is_weak_expr(expr) {
-            ptr = self.emit_load_weak(ptr)?;
+            ptr = self.heap_load_weak(ptr)?;
         }
         Ok((ptr, nest.ultimate))
     }

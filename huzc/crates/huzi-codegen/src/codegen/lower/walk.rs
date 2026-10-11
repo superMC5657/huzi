@@ -31,21 +31,7 @@ impl Lowerer {
                 self.monomorphize_expr(&mut b.right)?;
             }
             Expr::Unary(u) => self.monomorphize_expr(&mut u.operand)?,
-            Expr::Assign(a) => {
-                self.monomorphize_expr(&mut a.target)?;
-                if let Expr::EnumConstruct(ec) = &mut *a.value {
-                    if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
-                        if let Some(Type::Named(mangled)) = self.inferrer.infer_expr_type(&a.target) {
-                            if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(&mangled) {
-                                if base == &ec.enum_name {
-                                    ec.type_args = args.clone();
-                                }
-                            }
-                        }
-                    }
-                }
-                self.monomorphize_expr(&mut a.value)?;
-            }
+            Expr::Assign(a) => self.monomorphize_assign_expr(a)?,
             Expr::ArrayIndex(a) => {
                 self.monomorphize_expr(&mut a.array)?;
                 self.monomorphize_expr(&mut a.index)?;
@@ -79,6 +65,25 @@ impl Lowerer {
             }
             _ => {}
         }
+        Ok(())
+    }
+
+    /// 赋值表达式单态化:目标遍历、枚举回填后再遍历右值。
+    /// (自 `monomorphize_expr` 提炼,纯搬移,零逻辑变化。)
+    fn monomorphize_assign_expr(&mut self, a: &mut AssignExpr) -> Result<()> {
+        self.monomorphize_expr(&mut a.target)?;
+        if let Expr::EnumConstruct(ec) = &mut *a.value {
+            if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
+                if let Some(Type::Named(mangled)) = self.inferrer.infer_expr_type(&a.target) {
+                    if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(&mangled) {
+                        if base == &ec.enum_name {
+                            ec.type_args = args.clone();
+                        }
+                    }
+                }
+            }
+        }
+        self.monomorphize_expr(&mut a.value)?;
         Ok(())
     }
 
@@ -229,72 +234,9 @@ impl Lowerer {
 
     pub(super) fn monomorphize_stmt(&mut self, stmt: &mut Stmt) -> Result<()> {
         match stmt {
-            Stmt::Let(l) => {
-                if let Some(ann) = &mut l.type_annotation {
-                    self.monomorphize_type(ann)?;
-                    if let (Some(items), Type::Tuple(elem_tys)) = (&l.tuple_pattern, &ann) {
-                        for (it, et) in items.iter().zip(elem_tys) {
-                            let mut names = Vec::new();
-                            it.collect_bound_names(&mut names);
-                            for (n, _) in names {
-                                if n != "_" {
-                                    self.inferrer.insert_var(n, et.clone());
-                                }
-                            }
-                        }
-                    } else {
-                        self.inferrer.insert_var(&l.name, ann.clone());
-                    }
-                }
-                if let Some(val) = &mut l.value {
-                    if let Expr::EnumConstruct(ec) = val {
-                        if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
-                            if let Some(Type::Named(mangled)) = &l.type_annotation {
-                                if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(mangled) {
-                                    if base == &ec.enum_name {
-                                        ec.type_args = args.clone();
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    self.monomorphize_expr(val)?;
-                    if l.type_annotation.is_none() {
-                        if let Some(ty) = self.inferrer.infer_expr_type(val) {
-                            if let (Some(items), Type::Tuple(elem_tys)) = (&l.tuple_pattern, &ty) {
-                                for (it, et) in items.iter().zip(elem_tys) {
-                                    let mut names = Vec::new();
-                                    it.collect_bound_names(&mut names);
-                                    for (n, _) in names {
-                                        if n != "_" {
-                                            self.inferrer.insert_var(n, et.clone());
-                                        }
-                                    }
-                                }
-                            } else {
-                                self.inferrer.insert_var(&l.name, ty);
-                            }
-                        }
-                    }
-                }
-            }
+            Stmt::Let(l) => self.monomorphize_let_stmt(l)?,
             Stmt::Expr(e) => self.monomorphize_expr(&mut e.expr)?,
-            Stmt::Return(r) => {
-                if let Some(v) = &mut r.value {
-                    if let Expr::EnumConstruct(ec) = v {
-                        if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
-                            if let Some(Type::Named(mangled)) = &self.current_fn_return {
-                                if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(mangled) {
-                                    if base == &ec.enum_name {
-                                        ec.type_args = args.clone();
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    self.monomorphize_expr(v)?;
-                }
-            }
+            Stmt::Return(r) => self.monomorphize_return_stmt(r)?,
             Stmt::Block(b) => {
                 self.inferrer.enter_scope();
                 self.monomorphize_block(b)?;
@@ -315,6 +257,79 @@ impl Lowerer {
                 }
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// `let` 语句单态化:标注/值遍历、枚举回填与变量类型登记。
+    /// (自 `monomorphize_stmt` 提炼,纯搬移,零逻辑变化。)
+    fn monomorphize_let_stmt(&mut self, l: &mut LetStmt) -> Result<()> {
+        if let Some(ann) = &mut l.type_annotation {
+            self.monomorphize_type(ann)?;
+            if let (Some(items), Type::Tuple(elem_tys)) = (&l.tuple_pattern, &ann) {
+                for (it, et) in items.iter().zip(elem_tys) {
+                    let mut names = Vec::new();
+                    it.collect_bound_names(&mut names);
+                    for (n, _) in names {
+                        if n != "_" {
+                            self.inferrer.insert_var(n, et.clone());
+                        }
+                    }
+                }
+            } else {
+                self.inferrer.insert_var(&l.name, ann.clone());
+            }
+        }
+        if let Some(val) = &mut l.value {
+            if let Expr::EnumConstruct(ec) = val {
+                if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
+                    if let Some(Type::Named(mangled)) = &l.type_annotation {
+                        if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(mangled) {
+                            if base == &ec.enum_name {
+                                ec.type_args = args.clone();
+                            }
+                        }
+                    }
+                }
+            }
+            self.monomorphize_expr(val)?;
+            if l.type_annotation.is_none() {
+                if let Some(ty) = self.inferrer.infer_expr_type(val) {
+                    if let (Some(items), Type::Tuple(elem_tys)) = (&l.tuple_pattern, &ty) {
+                        for (it, et) in items.iter().zip(elem_tys) {
+                            let mut names = Vec::new();
+                            it.collect_bound_names(&mut names);
+                            for (n, _) in names {
+                                if n != "_" {
+                                    self.inferrer.insert_var(n, et.clone());
+                                }
+                            }
+                        }
+                    } else {
+                        self.inferrer.insert_var(&l.name, ty);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `return` 语句单态化:枚举回填后遍历返回值。
+    /// (自 `monomorphize_stmt` 提炼,纯搬移,零逻辑变化。)
+    fn monomorphize_return_stmt(&mut self, r: &mut ReturnStmt) -> Result<()> {
+        if let Some(v) = &mut r.value {
+            if let Expr::EnumConstruct(ec) = v {
+                if ec.type_args.is_empty() && self.enum_templates.contains_key(&ec.enum_name) {
+                    if let Some(Type::Named(mangled)) = &self.current_fn_return {
+                        if let Some((base, args)) = self.inferrer.instantiated_enum_types.get(mangled) {
+                            if base == &ec.enum_name {
+                                ec.type_args = args.clone();
+                            }
+                        }
+                    }
+                }
+            }
+            self.monomorphize_expr(v)?;
         }
         Ok(())
     }

@@ -174,7 +174,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<BasicValueEnum<'ctx>> {
         let i32_type = self.context.i32_type();
         let len_val = i32_type.const_int(coerced.len() as u64, false);
-        let data = self.alloc_vec_buffer(elem_type, len_val, "vec_data")?;
+        let data = self.heap_alloc_vec_buffer(elem_type, len_val, "vec_data")?;
         for (i, val) in coerced.into_iter().enumerate() {
             let idx = i32_type.const_int(i as u64, false);
             let elem_ptr = unsafe {

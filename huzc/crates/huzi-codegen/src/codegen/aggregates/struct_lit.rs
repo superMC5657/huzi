@@ -52,7 +52,7 @@ impl<'ctx> CodeGen<'ctx> {
                 && !matches!(field_expr, Expr::Null)
                 && value.is_pointer_value()
             {
-                self.emit_retain_weak(value.into_pointer_value())?;
+                self.alias_handle(value.into_pointer_value(), super::super::drop::DropKind::WeakBox)?;
             }
             let field_ptr = self
                 .builder

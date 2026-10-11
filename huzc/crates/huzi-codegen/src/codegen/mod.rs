@@ -52,7 +52,6 @@ mod drop;
 mod heap;
 mod mem_free;
 mod runtime;
-mod rc;
 mod stmt;
 mod stmt_branch;
 mod stmt_for;

@@ -42,6 +42,8 @@ use std::collections::{HashMap, HashSet};
 /// trait 相关表(性状/已知类型/字段/方法)与泛型模板表(结构体/枚举/函数
 /// 模板及实例化产物)共存于此;`known_types` 为两者原来的并集
 /// (泛型侧的 `map`/`Map`/`HashMap` 亦对 trait 目标类型检查可见)。
+/// 该并集有意只放宽不收紧(accept-more-only):仅让更多目标类型通过校验,
+/// 不拒绝任何原先接受的程序;已接受程序的降低产物逐字节不变。
 /// 对外行为与原两 pass 串行完全一致,排序由 `lower` 接口强制。
 pub(super) struct Lowerer {
     traits: HashMap<String, TraitDef>,
@@ -261,6 +263,8 @@ impl Lowerer {
     }
 
     /// 发射:剔除纯模板定义,追加单态化产物(仅主程序)。
+    /// 确定性发射顺序:三类产物均按键排序后追加(HashMap 迭代本无序;
+    /// 排序后同输入恒得同输出,语义等价,顺序无关行为)。
     fn emit(self, new_program: &mut Program, modules: &mut [ModuleCode]) {
         new_program.statements.retain(|s| match &s.node {
             Stmt::Struct(d) => d.type_params.is_empty(),
@@ -278,13 +282,19 @@ impl Lowerer {
                 });
             }
         }
-        for def in self.instantiated_structs.into_values() {
+        let mut structs: Vec<_> = self.instantiated_structs.into_iter().collect();
+        structs.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, def) in structs {
             new_program.statements.push(Spanned::new(Stmt::Struct(def), 1, 1));
         }
-        for def in self.instantiated_enums.into_values() {
+        let mut enums: Vec<_> = self.instantiated_enums.into_iter().collect();
+        enums.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, def) in enums {
             new_program.statements.push(Spanned::new(Stmt::Enum(def), 1, 1));
         }
-        for (f, span) in self.instantiated_fns.into_values() {
+        let mut fns: Vec<_> = self.instantiated_fns.into_iter().collect();
+        fns.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, (f, span)) in fns {
             new_program.statements.push(Spanned::with_span(Stmt::Fn(f), span));
         }
     }

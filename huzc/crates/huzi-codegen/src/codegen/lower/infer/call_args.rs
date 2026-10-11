@@ -2,6 +2,8 @@ use huzi_ast::*;
 use huzi_error::{HuziError, Result};
 use std::collections::HashMap;
 
+use super::super::subst::substitute_type;
+
 impl super::TypeInferrer {
     /// 在泛型调用点根据形参列表和实参列表推导具体类型实参。
     pub(in super::super) fn infer_call_type_args(
@@ -33,7 +35,7 @@ impl super::TypeInferrer {
             }
         }
         for (idx, (param, arg)) in template.params.iter().zip(args.iter()).enumerate() {
-            let expected_ty = crate::codegen::lower::subst::substitute_type(&param.param_type, &inferred);
+            let expected_ty = substitute_type(&param.param_type, &inferred);
             let arg_ty = match arg {
                 Expr::Closure(c) => self.infer_closure_type(c, Some(&expected_ty)),
                 _ => self.infer_expr_type(arg),

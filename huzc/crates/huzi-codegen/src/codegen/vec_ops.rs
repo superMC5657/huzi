@@ -69,7 +69,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_mul(new_cap, elem_bytes, "vec_new_bytes")
             .unwrap();
-        let new_data = self.realloc_vec_buffer(parts.data, is_empty, new_bytes);
+        let new_data = self.heap_realloc_vec_buffer(parts.data, is_empty, new_bytes);
         self.store_vec_parts(slot, vec_ty, &VecParts {
             data: new_data,
             len: parts.len,

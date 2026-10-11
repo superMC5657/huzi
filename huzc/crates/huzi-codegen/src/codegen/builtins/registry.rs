@@ -1,18 +1,40 @@
-//! 内置函数声明式注册表:单源真相表(名/元数/形参/返回/文档/高亮)。
+//! 内置函数声明式注册表:单源真相表(名/元数/钩子/返回)。
 //!
-//! 分派(`expr.rs::compile_builtin_call`)、`BUILTIN_NAMES`(`did_you_mean` 候选)与
-//! 返回表(`lower::trait_validate`)均以本表为准:`BUILTIN_NAMES` 由下表宏生成,
-//! 返回表逐行读本表;分派体仍驻 `expr.rs`(零行为变化),由文末唯一 `#[test]` 断言一致。
+//! 分派(`builtins::dispatch::compile_builtin_call`)、`BUILTIN_NAMES`
+//! (`did_you_mean` 候选)与返回表(`lower::trait_validate`)均以本表为准:
+//! `BUILTIN_NAMES` 由下表宏生成,分派经 `BuiltinSpec::lookup` 查表调钩子,
+//! 返回表逐行读本表;文档/高亮元数据仅测试消费(文末 `#[cfg(test)]` 表,按名连接)。
 //! 跨 crate 消费者(lexer/tmLanguage/reference/LSP)不直连本表,同样由该测试覆盖。
-//! 本模块只含数据与纯查询,无 codegen 逻辑、无 inkwell 依赖。
+//!
+//! 本模块只含数据声明与纯查询;钩子实现分驻各 builtin 模块,分派逻辑在 `dispatch`。
 
-use huzi_ast::Type;
+use huzi_ast::{Expr, Type};
+use huzi_error::Result;
+use inkwell::values::BasicValueEnum;
+
+use super::super::CodeGen;
+use super::dispatch::{
+    hook_abs, hook_arg, hook_arg_count, hook_arg_ok, hook_ceil, hook_chan_new, hook_chan_recv,
+    hook_chan_send, hook_clear, hook_concat, hook_contains, hook_cos, hook_env_get, hook_exit,
+    hook_floor, hook_free_box, hook_free_str, hook_free_vec, hook_insert, hook_is_eof, hook_join,
+    hook_len, hook_localtime, hook_map_get, hook_map_has, hook_map_keys, hook_map_len,
+    hook_map_new, hook_map_put, hook_map_remove, hook_panic, hook_parse_float, hook_parse_int,
+    hook_pop, hook_pow, hook_print, hook_process_run, hook_push, hook_rand, hook_read_file,
+    hook_read_file_err, hook_read_file_ok, hook_read_float, hook_read_int, hook_read_line,
+    hook_ref_count, hook_remove, hook_round, hook_sin, hook_sleep_ms, hook_spawn, hook_split, hook_sqrt,
+    hook_srand, hook_str_from_bytes, hook_substring, hook_tan, hook_tcp_accept, hook_tcp_close,
+    hook_tcp_connect, hook_tcp_listen, hook_tcp_recv, hook_tcp_send, hook_thread_join,
+    hook_thread_spawn, hook_time, hook_to_string, hook_trim, hook_vec, hook_weak_count,
+    hook_write_file,
+};
 
 /// 不定元数上界(`print`/`concat`/`vec` 的上界)。
 pub(in crate::codegen) const VARIADIC: usize = usize::MAX;
 
-/// 高亮分组(与 tmLanguage `support.function.stdlib.huzi` 对齐;当前全表同一分组)。
-pub(in crate::codegen) const HL_SUPPORT_FN: &str = "support.function.stdlib.huzi";
+/// 统一钩子签名:`(&mut CodeGen, 实参) -> 值`。零参/单参数 libm 等异形钩子
+/// 由 `dispatch` 的同签名适配器包装,表内只存统一签名,分派时直接调用。
+pub(in crate::codegen) type BuiltinHook =
+    for<'hook> fn(&mut CodeGen<'hook>, &[Expr]) -> Result<BasicValueEnum<'hook>>;
 
 /// 返回种类:与 `builtin_fn_return_types` 的值域一一对应。
 /// `Unit` = 无标注记 `None`;`Untracked` = 保持缺键(与 `None` 在方法回落中语义不同)。
@@ -37,23 +59,18 @@ impl RetKind {
     }
 }
 
-/// 单行声明:名/元数区间/形参描述/返回种类/文档签名/高亮分组。
-/// 非 `name`/`ret` 列当前仅由一致性测试消费;`allow` 保非测试构建零警告。
-#[allow(dead_code)]
+/// 单行声明(运行时部分):名/元数区间/分派钩子/返回种类。
+/// 四列全被非测试代码消费(分派查找+中央元数门+钩子调用+返回表),无 `dead_code`。
 pub(in crate::codegen) struct BuiltinSpec {
     pub(in crate::codegen) name: &'static str,
     pub(in crate::codegen) min_arity: usize,
     pub(in crate::codegen) max_arity: usize,
-    pub(in crate::codegen) params: &'static str,
+    pub(in crate::codegen) hook: BuiltinHook,
     pub(in crate::codegen) ret: RetKind,
-    pub(in crate::codegen) doc_sig: &'static str,
-    pub(in crate::codegen) highlight: &'static str,
 }
 
 impl BuiltinSpec {
-    /// 按名查询(一致性测试共用;当前仅测试调用)。
-    /// `allow(dead_code)` 保非测试构建零警告。
-    #[allow(dead_code)]
+    /// 按名查询(分派入口与一致性测试共用)。
     pub(in crate::codegen) fn lookup(name: &str) -> Option<&'static BuiltinSpec> {
         BUILTINS.iter().find(|s| s.name == name)
     }
@@ -61,10 +78,10 @@ impl BuiltinSpec {
 
 /// 建表宏:同一行展开为 `BUILTINS` 行与 `BUILTIN_NAMES` 项,杜绝手写副本漂移。
 macro_rules! builtin_table {
-    ($( $name:literal, $min:expr, $max:expr, $params:literal, $ret:expr, $sig:literal );* $(;)?) => {
-        /// 全 builtin 声明表(单源真相;行序与分派臂序一致)。
+    ($( $name:literal, $min:expr, $max:expr, $ret:expr, $hook:expr );* $(;)?) => {
+        /// 全 builtin 声明表(单源真相;行序与旧分派臂序一致)。
         pub(in crate::codegen) const BUILTINS: &[BuiltinSpec] = &[
-            $( BuiltinSpec { name: $name, min_arity: $min, max_arity: $max, params: $params, ret: $ret, doc_sig: $sig, highlight: HL_SUPPORT_FN, }, )*
+            $( BuiltinSpec { name: $name, min_arity: $min, max_arity: $max, hook: $hook, ret: $ret, }, )*
         ];
         /// 可见名/`did_you_mean` 候选:由上表生成(非手写副本)。
         pub(in crate::codegen) const BUILTIN_NAMES: &[&str] = &[ $( $name, )* ];
@@ -72,83 +89,170 @@ macro_rules! builtin_table {
 }
 
 builtin_table! {
-    "print", 0, VARIADIC, "args: any...", RetKind::Unit, "print(...) -> i32";
-    "read_line", 0, 0, "-", RetKind::Str, "read_line() -> str";
-    "read_int", 0, 0, "-", RetKind::I32, "read_int() -> i32";
-    "read_float", 0, 0, "-", RetKind::F64, "read_float() -> f64";
-    "len", 1, 1, "s: str", RetKind::I32, "len(s: str) -> i32";
-    "abs", 1, 1, "x: i32", RetKind::I32, "abs(x: i32) -> i32";
-    "sqrt", 1, 1, "x: f64", RetKind::F64, "sqrt(x: f64) -> f64";
-    "pow", 2, 2, "x: f64, y: f64", RetKind::F64, "pow(x: f64, y: f64) -> f64";
-    "sin", 1, 1, "x: f64", RetKind::F64, "sin(x: f64) -> f64";
-    "cos", 1, 1, "x: f64", RetKind::F64, "cos(x: f64) -> f64";
-    "tan", 1, 1, "x: f64", RetKind::F64, "tan(x: f64) -> f64";
-    "floor", 1, 1, "x: f64", RetKind::F64, "floor(x: f64) -> f64";
-    "ceil", 1, 1, "x: f64", RetKind::F64, "ceil(x: f64) -> f64";
-    "round", 1, 1, "x: f64", RetKind::F64, "round(x: f64) -> f64";
-    "concat", 2, VARIADIC, "a: str, b: str, ...", RetKind::Str, "concat(a: str, b: str, ...) -> str";
-    "split", 2, 2, "s: str, d: str", RetKind::VecStr, "split(s: str, d: str) -> vec<str>";
-    "substring", 3, 3, "s: str, start: i32, end: i32", RetKind::Str, "substring(s: str, start: i32, end: i32) -> str";
-    "trim", 1, 1, "s: str", RetKind::Str, "trim(s: str) -> str";
-    "contains", 2, 2, "s: str, sub: str", RetKind::Bool, "contains(s: str, sub: str) -> bool";
-    "to_string", 1, 1, "x: i32|f64", RetKind::Str, "to_string(x) -> str";
-    "parse_int", 1, 1, "s: str", RetKind::I32, "parse_int(s: str) -> (bool, i32)";
-    "parse_float", 1, 1, "s: str", RetKind::F64, "parse_float(s: str) -> (bool, f64)";
-    "arg_count", 0, 0, "-", RetKind::I32, "arg_count() -> i32";
-    "arg", 1, 1, "i: i32", RetKind::Str, "arg(i: i32) -> str";
-    "arg_ok", 1, 1, "i: i32", RetKind::Bool, "arg_ok(i: i32) -> bool";
-    "env_get", 1, 1, "key: str", RetKind::Untracked, "env_get(key: str) -> (bool, str)";
-    "is_eof", 0, 0, "-", RetKind::Bool, "is_eof() -> bool";
-    "rand", 0, 0, "-", RetKind::Untracked, "rand() -> i32";
-    "srand", 1, 1, "seed: i32", RetKind::Untracked, "srand(seed: i32) -> i32";
-    "time", 0, 0, "-", RetKind::I32, "time() -> i64";
-    "localtime", 1, 1, "ts: i64", RetKind::Untracked, "localtime(ts: i64) -> str";
-    "exit", 1, 1, "code: i32", RetKind::I32, "exit(code: i32) -> i32";
-    "panic", 1, 1, "msg: str", RetKind::Unit, "panic(msg: str)";
-    "sleep_ms", 1, 1, "ms: i32", RetKind::I32, "sleep_ms(ms: i32) -> i32";
-    "process_run", 1, 1, "cmd: str", RetKind::TupleI32Str, "process_run(cmd: str) -> (i32, str)";
-    "read_file", 1, 1, "path: str", RetKind::Str, "read_file(path: str) -> str";
-    "read_file_ok", 1, 1, "path: str", RetKind::Untracked, "read_file_ok(path: str) -> bool";
-    "read_file_err", 1, 1, "path: str", RetKind::Untracked, "read_file_err(path: str) -> str";
-    "write_file", 2, 2, "path: str, content: str", RetKind::I32, "write_file(path: str, content: str) -> bool";
-    "vec", 1, VARIADIC, "e1, ...", RetKind::Untracked, "vec(e1, ...) -> vec<T>";
-    "map_new", 0, 0, "-", RetKind::Untracked, "map_new() -> Map";
-    "map_put", 3, 3, "m: Map, k, v", RetKind::Untracked, "map_put(m: Map, k, v)";
-    "map_get", 2, 2, "m: Map, k", RetKind::Untracked, "map_get(m: Map, k) -> (bool, V)";
-    "map_has", 2, 2, "m: Map, k", RetKind::Bool, "map_has(m: Map, k) -> bool";
-    "map_remove", 2, 2, "m: Map, k", RetKind::Untracked, "map_remove(m: Map, k) -> bool";
-    "map_len", 1, 1, "m: Map", RetKind::I32, "map_len(m: Map) -> i32";
-    "map_keys", 1, 1, "m: Map", RetKind::Untracked, "map_keys(m: Map) -> vec<K>";
-    "push", 2, 2, "v: vec<T>, x: T", RetKind::I32, "push(v: vec<T>, x: T) -> i32";
-    "pop", 1, 1, "v: vec<T>", RetKind::Unit, "pop(v: vec<T>)";
-    "remove", 2, 2, "v: vec<T>, i: i32", RetKind::I32, "remove(v: vec<T>, i: i32) -> i32";
-    "insert", 3, 3, "v: vec<T>, i: i32, x: T", RetKind::I32, "insert(v: vec<T>, i: i32, x: T) -> i32";
-    "clear", 1, 1, "v: vec<T>", RetKind::I32, "clear(v: vec<T>) -> i32";
-    "free_str", 1, 1, "s: str", RetKind::Untracked, "free_str(s: str)";
-    "free_vec", 1, 1, "v: vec<T>", RetKind::Untracked, "free_vec(v: vec<T>)";
-    "free_box", 1, 1, "b: Box<T>", RetKind::Untracked, "free_box(b: Box<T>)";
-    "ref_count", 1, 1, "b: Box<T>", RetKind::Untracked, "ref_count(b: Box<T>) -> i32";
-    "weak_count", 1, 1, "b: Box<T>", RetKind::Untracked, "weak_count(b: Box<T>) -> i32";
-    "tcp_connect", 2, 2, "host: str, port: i32", RetKind::Untracked, "tcp_connect(host: str, port: i32) -> i32";
-    "tcp_send", 2, 2, "sock: i32, data: str", RetKind::Untracked, "tcp_send(sock: i32, data: str) -> i32";
-    "tcp_recv", 2, 2, "sock: i32, max_len: i32", RetKind::Untracked, "tcp_recv(sock: i32, max_len: i32) -> str";
-    "tcp_close", 1, 1, "sock: i32", RetKind::Untracked, "tcp_close(sock: i32) -> i32";
-    "tcp_listen", 1, 1, "port: i32", RetKind::Untracked, "tcp_listen(port: i32) -> i32";
-    "tcp_accept", 1, 1, "listener: i32", RetKind::Untracked, "tcp_accept(listener: i32) -> i32";
-    "spawn", 1, 2, "fn_name, [arg]", RetKind::Untracked, "spawn(fn_name, [arg: i32|i64]) -> i64";
-    "thread_spawn", 1, 2, "fn_name, [arg]", RetKind::Untracked, "thread_spawn(fn_name, [arg: i32|i64]) -> i64";
-    "join", 1, 1, "handle: i64", RetKind::Untracked, "join(handle: i64) -> i32";
-    "thread_join", 1, 1, "handle: i64", RetKind::Untracked, "thread_join(handle: i64) -> i32";
-    "chan_new", 1, 1, "cap: i32", RetKind::Untracked, "chan_new(cap: i32) -> i64";
-    "chan_send", 2, 2, "ch: i64, msg: str", RetKind::Untracked, "chan_send(ch: i64, msg: str) -> bool";
-    "chan_recv", 1, 1, "ch: i64", RetKind::Untracked, "chan_recv(ch: i64) -> str";
-    "str_from_bytes", 1, 1, "bytes: vec<i32>", RetKind::Untracked, "str_from_bytes(bytes: vec<i32>) -> str"
+    "print", 0, VARIADIC, RetKind::Unit, hook_print;
+    "read_line", 0, 0, RetKind::Str, hook_read_line;
+    "read_int", 0, 0, RetKind::I32, hook_read_int;
+    "read_float", 0, 0, RetKind::F64, hook_read_float;
+    "len", 1, 1, RetKind::I32, hook_len;
+    "abs", 1, 1, RetKind::I32, hook_abs;
+    "sqrt", 1, 1, RetKind::F64, hook_sqrt;
+    "pow", 2, 2, RetKind::F64, hook_pow;
+    "sin", 1, 1, RetKind::F64, hook_sin;
+    "cos", 1, 1, RetKind::F64, hook_cos;
+    "tan", 1, 1, RetKind::F64, hook_tan;
+    "floor", 1, 1, RetKind::F64, hook_floor;
+    "ceil", 1, 1, RetKind::F64, hook_ceil;
+    "round", 1, 1, RetKind::F64, hook_round;
+    "concat", 2, VARIADIC, RetKind::Str, hook_concat;
+    "split", 2, 2, RetKind::VecStr, hook_split;
+    "substring", 3, 3, RetKind::Str, hook_substring;
+    "trim", 1, 1, RetKind::Str, hook_trim;
+    "contains", 2, 2, RetKind::Bool, hook_contains;
+    "to_string", 1, 1, RetKind::Str, hook_to_string;
+    "parse_int", 1, 1, RetKind::I32, hook_parse_int;
+    "parse_float", 1, 1, RetKind::F64, hook_parse_float;
+    "arg_count", 0, 0, RetKind::I32, hook_arg_count;
+    "arg", 1, 1, RetKind::Str, hook_arg;
+    "arg_ok", 1, 1, RetKind::Bool, hook_arg_ok;
+    "env_get", 1, 1, RetKind::Untracked, hook_env_get;
+    "is_eof", 0, 0, RetKind::Bool, hook_is_eof;
+    "rand", 0, 0, RetKind::Untracked, hook_rand;
+    "srand", 1, 1, RetKind::Untracked, hook_srand;
+    "time", 0, 0, RetKind::I32, hook_time;
+    "localtime", 1, 1, RetKind::Untracked, hook_localtime;
+    "exit", 1, 1, RetKind::I32, hook_exit;
+    "panic", 1, 1, RetKind::Unit, hook_panic;
+    "sleep_ms", 1, 1, RetKind::I32, hook_sleep_ms;
+    "process_run", 1, 1, RetKind::TupleI32Str, hook_process_run;
+    "read_file", 1, 1, RetKind::Str, hook_read_file;
+    "read_file_ok", 1, 1, RetKind::Untracked, hook_read_file_ok;
+    "read_file_err", 1, 1, RetKind::Untracked, hook_read_file_err;
+    "write_file", 2, 2, RetKind::I32, hook_write_file;
+    "vec", 1, VARIADIC, RetKind::Untracked, hook_vec;
+    "map_new", 0, 0, RetKind::Untracked, hook_map_new;
+    "map_put", 3, 3, RetKind::Untracked, hook_map_put;
+    "map_get", 2, 2, RetKind::Untracked, hook_map_get;
+    "map_has", 2, 2, RetKind::Bool, hook_map_has;
+    "map_remove", 2, 2, RetKind::Untracked, hook_map_remove;
+    "map_len", 1, 1, RetKind::I32, hook_map_len;
+    "map_keys", 1, 1, RetKind::Untracked, hook_map_keys;
+    "push", 2, 2, RetKind::I32, hook_push;
+    "pop", 1, 1, RetKind::Unit, hook_pop;
+    "remove", 2, 2, RetKind::I32, hook_remove;
+    "insert", 3, 3, RetKind::I32, hook_insert;
+    "clear", 1, 1, RetKind::I32, hook_clear;
+    "free_str", 1, 1, RetKind::Untracked, hook_free_str;
+    "free_vec", 1, 1, RetKind::Untracked, hook_free_vec;
+    "free_box", 1, 1, RetKind::Untracked, hook_free_box;
+    "ref_count", 1, 1, RetKind::Untracked, hook_ref_count;
+    "weak_count", 1, 1, RetKind::Untracked, hook_weak_count;
+    "tcp_connect", 2, 2, RetKind::Untracked, hook_tcp_connect;
+    "tcp_send", 2, 2, RetKind::Untracked, hook_tcp_send;
+    "tcp_recv", 2, 2, RetKind::Untracked, hook_tcp_recv;
+    "tcp_close", 1, 1, RetKind::Untracked, hook_tcp_close;
+    "tcp_listen", 1, 1, RetKind::Untracked, hook_tcp_listen;
+    "tcp_accept", 1, 1, RetKind::Untracked, hook_tcp_accept;
+    "spawn", 1, 2, RetKind::Untracked, hook_spawn;
+    "thread_spawn", 1, 2, RetKind::Untracked, hook_thread_spawn;
+    "join", 1, 1, RetKind::Untracked, hook_join;
+    "thread_join", 1, 1, RetKind::Untracked, hook_thread_join;
+    "chan_new", 1, 1, RetKind::Untracked, hook_chan_new;
+    "chan_send", 2, 2, RetKind::Untracked, hook_chan_send;
+    "chan_recv", 1, 1, RetKind::Untracked, hook_chan_recv;
+    "str_from_bytes", 1, 1, RetKind::Untracked, hook_str_from_bytes
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::dispatch::NO_CENTRAL_ARITY;
     use super::*;
     use std::collections::HashSet;
+
+    /// 高亮分组(与 tmLanguage `support.function.stdlib.huzi` 对齐;当前全表同一分组)。
+    /// 仅测试消费(运行时表不再携带展示元数据)。
+    const HL_SUPPORT_FN: &str = "support.function.stdlib.huzi";
+
+    /// 文档元数据(仅测试消费):形参描述/文档签名/高亮分组,按名与 `BUILTINS` 连接。
+    struct BuiltinDoc {
+        name: &'static str,
+        params: &'static str,
+        doc_sig: &'static str,
+        highlight: &'static str,
+    }
+
+    const BUILTIN_DOCS: &[BuiltinDoc] = &[
+        BuiltinDoc { name: "print", params: "args: any...", doc_sig: "print(...) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_line", params: "-", doc_sig: "read_line() -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_int", params: "-", doc_sig: "read_int() -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_float", params: "-", doc_sig: "read_float() -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "len", params: "s: str", doc_sig: "len(s: str) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "abs", params: "x: i32", doc_sig: "abs(x: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "sqrt", params: "x: f64", doc_sig: "sqrt(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "pow", params: "x: f64, y: f64", doc_sig: "pow(x: f64, y: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "sin", params: "x: f64", doc_sig: "sin(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "cos", params: "x: f64", doc_sig: "cos(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tan", params: "x: f64", doc_sig: "tan(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "floor", params: "x: f64", doc_sig: "floor(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "ceil", params: "x: f64", doc_sig: "ceil(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "round", params: "x: f64", doc_sig: "round(x: f64) -> f64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "concat", params: "a: str, b: str, ...", doc_sig: "concat(a: str, b: str, ...) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "split", params: "s: str, d: str", doc_sig: "split(s: str, d: str) -> vec<str>", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "substring", params: "s: str, start: i32, end: i32", doc_sig: "substring(s: str, start: i32, end: i32) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "trim", params: "s: str", doc_sig: "trim(s: str) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "contains", params: "s: str, sub: str", doc_sig: "contains(s: str, sub: str) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "to_string", params: "x: i32|f64", doc_sig: "to_string(x) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "parse_int", params: "s: str", doc_sig: "parse_int(s: str) -> (bool, i32)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "parse_float", params: "s: str", doc_sig: "parse_float(s: str) -> (bool, f64)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "arg_count", params: "-", doc_sig: "arg_count() -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "arg", params: "i: i32", doc_sig: "arg(i: i32) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "arg_ok", params: "i: i32", doc_sig: "arg_ok(i: i32) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "env_get", params: "key: str", doc_sig: "env_get(key: str) -> (bool, str)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "is_eof", params: "-", doc_sig: "is_eof() -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "rand", params: "-", doc_sig: "rand() -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "srand", params: "seed: i32", doc_sig: "srand(seed: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "time", params: "-", doc_sig: "time() -> i64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "localtime", params: "ts: i64", doc_sig: "localtime(ts: i64) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "exit", params: "code: i32", doc_sig: "exit(code: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "panic", params: "msg: str", doc_sig: "panic(msg: str)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "sleep_ms", params: "ms: i32", doc_sig: "sleep_ms(ms: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "process_run", params: "cmd: str", doc_sig: "process_run(cmd: str) -> (i32, str)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_file", params: "path: str", doc_sig: "read_file(path: str) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_file_ok", params: "path: str", doc_sig: "read_file_ok(path: str) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "read_file_err", params: "path: str", doc_sig: "read_file_err(path: str) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "write_file", params: "path: str, content: str", doc_sig: "write_file(path: str, content: str) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "vec", params: "e1, ...", doc_sig: "vec(e1, ...) -> vec<T>", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_new", params: "-", doc_sig: "map_new() -> Map", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_put", params: "m: Map, k, v", doc_sig: "map_put(m: Map, k, v)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_get", params: "m: Map, k", doc_sig: "map_get(m: Map, k) -> (bool, V)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_has", params: "m: Map, k", doc_sig: "map_has(m: Map, k) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_remove", params: "m: Map, k", doc_sig: "map_remove(m: Map, k) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_len", params: "m: Map", doc_sig: "map_len(m: Map) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "map_keys", params: "m: Map", doc_sig: "map_keys(m: Map) -> vec<K>", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "push", params: "v: vec<T>, x: T", doc_sig: "push(v: vec<T>, x: T) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "pop", params: "v: vec<T>", doc_sig: "pop(v: vec<T>)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "remove", params: "v: vec<T>, i: i32", doc_sig: "remove(v: vec<T>, i: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "insert", params: "v: vec<T>, i: i32, x: T", doc_sig: "insert(v: vec<T>, i: i32, x: T) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "clear", params: "v: vec<T>", doc_sig: "clear(v: vec<T>) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "free_str", params: "s: str", doc_sig: "free_str(s: str)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "free_vec", params: "v: vec<T>", doc_sig: "free_vec(v: vec<T>)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "free_box", params: "b: Box<T>", doc_sig: "free_box(b: Box<T>)", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "ref_count", params: "b: Box<T>", doc_sig: "ref_count(b: Box<T>) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "weak_count", params: "b: Box<T>", doc_sig: "weak_count(b: Box<T>) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_connect", params: "host: str, port: i32", doc_sig: "tcp_connect(host: str, port: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_send", params: "sock: i32, data: str", doc_sig: "tcp_send(sock: i32, data: str) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_recv", params: "sock: i32, max_len: i32", doc_sig: "tcp_recv(sock: i32, max_len: i32) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_close", params: "sock: i32", doc_sig: "tcp_close(sock: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_listen", params: "port: i32", doc_sig: "tcp_listen(port: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "tcp_accept", params: "listener: i32", doc_sig: "tcp_accept(listener: i32) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "spawn", params: "fn_name, [arg]", doc_sig: "spawn(fn_name, [arg: i32|i64]) -> i64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "thread_spawn", params: "fn_name, [arg]", doc_sig: "thread_spawn(fn_name, [arg: i32|i64]) -> i64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "join", params: "handle: i64", doc_sig: "join(handle: i64) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "thread_join", params: "handle: i64", doc_sig: "thread_join(handle: i64) -> i32", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "chan_new", params: "cap: i32", doc_sig: "chan_new(cap: i32) -> i64", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "chan_send", params: "ch: i64, msg: str", doc_sig: "chan_send(ch: i64, msg: str) -> bool", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "chan_recv", params: "ch: i64", doc_sig: "chan_recv(ch: i64) -> str", highlight: HL_SUPPORT_FN },
+        BuiltinDoc { name: "str_from_bytes", params: "bytes: vec<i32>", doc_sig: "str_from_bytes(bytes: vec<i32>) -> str", highlight: HL_SUPPORT_FN },
+    ];
 
     /// `reference.md` 无 builtin 签名的已知项(§8 方法降解/别名/STATUS 覆盖,非 §4)。
     const REF_ALLOW_MISSING: &[&str] =
@@ -193,31 +297,6 @@ mod tests {
                 in_quote = !in_quote;
             } else if in_quote {
                 cur.push(ch);
-            }
-        }
-        out
-    }
-
-    /// 分派真相(`expr.rs::compile_builtin_call` 函数体内的 `"名" =>` 臂,保序)。
-    fn dispatch_names() -> Vec<String> {
-        const SRC: &str = include_str!("../expr.rs");
-        let mut in_dispatch = false;
-        let mut out = Vec::new();
-        for line in SRC.lines() {
-            if line.contains("fn compile_builtin_call") {
-                in_dispatch = true;
-            } else if in_dispatch {
-                if line == "}" {
-                    break;
-                }
-                if line.contains("=>") {
-                    let head = line.split("=>").next().unwrap_or("");
-                    for q in quoted_idents(head) {
-                        if !out.contains(&q) {
-                            out.push(q);
-                        }
-                    }
-                }
             }
         }
         out
@@ -303,26 +382,55 @@ mod tests {
         }
     }
 
-    /// 表 vs 分派(集合与顺序完全一致;分派增删 builtin 必红)。
+    /// 表 vs 分派(表驱动路由的结构断言):分派须经注册表查找并调钩子,
+    /// 不得回退为按名 match;区间行与中央门跳表须新鲜(分派增删 builtin 必红)。
     fn check_dispatch(drifts: &mut Vec<String>) {
-        let got = dispatch_names();
-        let want: Vec<String> = BUILTINS.iter().map(|s| s.name.to_string()).collect();
-        if got == want {
-            return;
-        }
-        let before = drifts.len();
-        for n in &want {
-            if !got.contains(n) {
-                drifts.push(format!("分派缺 builtin {:?}(注册表有,分派无)", n));
+        const SRC: &str = include_str!("dispatch.rs");
+        for needle in [
+            "fn compile_builtin_call",
+            "BuiltinSpec::lookup",
+            "spec.hook",
+            "expect_arg_count",
+            "NO_CENTRAL_ARITY",
+        ] {
+            if !SRC.contains(needle) {
+                drifts.push(format!("分派缺路由标记 {:?}", needle));
             }
         }
-        for n in &got {
-            if !want.contains(n) {
-                drifts.push(format!("注册表缺 builtin {:?}(分派有,注册表无)", n));
+        if SRC.contains("=> Some(self.compile_") {
+            drifts.push("分派仍含按名 match 臂,应走注册表路由".to_string());
+        }
+        // 注册表每行经 lookup 可路由;未知名返回 None。
+        for spec in BUILTINS {
+            if BuiltinSpec::lookup(spec.name).is_none() {
+                drifts.push(format!("分派不可路由 {:?}", spec.name));
             }
         }
-        if drifts.len() == before {
-            drifts.push("分派与注册表集合一致但顺序不一致".to_string());
+        // 区间行(中央门天然跳过,检查留钩子)须恰为已知集合。
+        const RANGE_ROWS: &[&str] = &["print", "concat", "vec", "spawn", "thread_spawn"];
+        for spec in BUILTINS {
+            if spec.min_arity != spec.max_arity && !RANGE_ROWS.contains(&spec.name) {
+                drifts.push(format!("非预期区间行 {:?}(中央门语义需复核)", spec.name));
+            }
+        }
+        for r in RANGE_ROWS {
+            match BuiltinSpec::lookup(r) {
+                None => drifts.push(format!("区间 allow-list 过期:{:?} 已移除", r)),
+                Some(spec) if spec.min_arity == spec.max_arity => {
+                    drifts.push(format!("区间 allow-list 过期:{:?} 已改为定元数", r))
+                }
+                _ => {}
+            }
+        }
+        // 中央门跳表新鲜度:条目须为现存定元数注册行。
+        for skipped in NO_CENTRAL_ARITY {
+            match BuiltinSpec::lookup(skipped) {
+                None => drifts.push(format!("中央门跳表过期:{:?} 已移除", skipped)),
+                Some(spec) if spec.min_arity != spec.max_arity => {
+                    drifts.push(format!("中央门跳表过期:{:?} 已改为区间行", skipped))
+                }
+                _ => {}
+            }
         }
     }
 
@@ -426,7 +534,7 @@ mod tests {
         }
     }
 
-    /// 抽查声明行(元数/种类)与全表字段卫生。
+    /// 抽查声明行(元数/种类)与运行时列卫生;文档元数据按名连接后做字段卫生。
     fn check_spot_rows(drifts: &mut Vec<String>) {
         for &(name, min, max, ret) in SPOT_ROWS {
             match BuiltinSpec::lookup(name) {
@@ -447,16 +555,35 @@ mod tests {
         if BUILTINS.len() != 71 {
             drifts.push(format!("声明表行数 {},期望 71", BUILTINS.len()));
         }
+        if BUILTIN_DOCS.len() != BUILTINS.len() {
+            drifts.push(format!(
+                "文档表行数 {},声明表 {}",
+                BUILTIN_DOCS.len(),
+                BUILTINS.len()
+            ));
+        }
         for spec in BUILTINS {
-            if spec.name.is_empty() || spec.params.is_empty() || spec.doc_sig.is_empty() {
-                drifts.push(format!("注册表行 {:?} 有空字段", spec.name));
+            match BUILTIN_DOCS.iter().find(|d| d.name == spec.name) {
+                None => drifts.push(format!("文档表缺行 {:?}", spec.name)),
+                Some(doc) => {
+                    if spec.name.is_empty() || doc.params.is_empty() || doc.doc_sig.is_empty() {
+                        drifts.push(format!("注册表行 {:?} 有空字段", spec.name));
+                    }
+                    if !doc.doc_sig.contains(spec.name) {
+                        drifts.push(format!("注册表行 {:?} 的文档签名缺名", spec.name));
+                    }
+                    if doc.highlight != HL_SUPPORT_FN {
+                        drifts.push(format!("注册表行 {:?} 的高亮分组异常", spec.name));
+                    }
+                }
             }
-            if !spec.doc_sig.contains(spec.name) {
-                drifts.push(format!("注册表行 {:?} 的文档签名缺名", spec.name));
+        }
+        for doc in BUILTIN_DOCS {
+            if BuiltinSpec::lookup(doc.name).is_none() {
+                drifts.push(format!("文档表多出非注册表项 {:?}", doc.name));
             }
-            if spec.highlight != HL_SUPPORT_FN {
-                drifts.push(format!("注册表行 {:?} 的高亮分组异常", spec.name));
-            }
+        }
+        for spec in BUILTINS {
             if spec.min_arity > spec.max_arity {
                 drifts.push(format!("注册表行 {:?} 的元数区间倒置", spec.name));
             }

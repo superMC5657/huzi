@@ -97,17 +97,17 @@ impl<'ctx> CodeGen<'ctx> {
                 (arg.into_pointer_value(), self.vec_struct_type().into())
             } else if is_weak {
                 let a = self.build_box_alloca(arg_type, &param.name)?;
-                self.register_droppable(a, arg_type, super::drop::DropKind::WeakBox);
+                self.acquire_handle(a, arg_type, super::drop::DropKind::WeakBox);
                 if arg.is_pointer_value() {
-                    self.emit_retain_weak(arg.into_pointer_value())?;
+                    self.alias_handle(arg.into_pointer_value(), super::drop::DropKind::WeakBox)?;
                 }
                 self.builder.build_store(a, arg).unwrap();
                 (a, arg_type)
             } else if box_inner.is_some() {
                 let a = self.build_box_alloca(arg_type, &param.name)?;
-                self.register_droppable(a, arg_type, super::drop::DropKind::Box);
+                self.acquire_handle(a, arg_type, super::drop::DropKind::Box);
                 if arg.is_pointer_value() {
-                    self.emit_retain_box(arg.into_pointer_value())?;
+                    self.alias_handle(arg.into_pointer_value(), super::drop::DropKind::Box)?;
                 }
                 self.builder.build_store(a, arg).unwrap();
                 (a, arg_type)
@@ -155,7 +155,7 @@ impl<'ctx> CodeGen<'ctx> {
         // 没有显式 return 的函数在末尾 fallthrough 返回所声明返回类型的零值。
         if self.at_open_end() {
             self.emit_defers()?;
-            self.emit_release_active_boxes(&[])?;
+            self.exempt_return(&[])?;
             self.builder
                 .build_return(Some(&return_type.const_zero()))
                 .unwrap();
@@ -188,12 +188,12 @@ impl<'ctx> CodeGen<'ctx> {
                 self.emit_defers()?;
 
                 let skip_ptrs = self.resolve_return_droppables(value_expr, value)?;
-                self.emit_release_active_boxes(&skip_ptrs)?;
+                self.exempt_return(&skip_ptrs)?;
                 self.builder.build_return(Some(&value)).unwrap();
             }
             None => {
                 self.emit_defers()?;
-                self.emit_release_active_boxes(&[])?;
+                self.exempt_return(&[])?;
                 self.builder
                     .build_return(Some(&ret_type.const_zero()))
                     .unwrap();
@@ -224,14 +224,14 @@ impl<'ctx> CodeGen<'ctx> {
                     let is_ret_box = ret_ast.as_ref().map(Self::is_box_ast).unwrap_or(false);
                     let is_ret_vec = ret_ast.as_ref().map(Self::is_vec_ast).unwrap_or(false);
                     if is_ret_box && value.is_pointer_value() {
-                        self.emit_retain_box(value.into_pointer_value())?;
+                        self.alias_handle(value.into_pointer_value(), super::drop::DropKind::Box)?;
                     } else if is_ret_vec && value.is_struct_value() {
                         let data = self
                             .builder
                             .build_extract_value(value.into_struct_value(), 0, "ret_vec_data")
                             .unwrap()
                             .into_pointer_value();
-                        self.emit_retain_box(data)?;
+                        self.alias_handle(data, super::drop::DropKind::Box)?;
                     }
                 }
             }
@@ -268,16 +268,16 @@ impl<'ctx> CodeGen<'ctx> {
                             .build_extract_value(value.into_struct_value(), i as u32, "tup_elem")
                             .unwrap();
                         if is_weak && fld.is_pointer_value() {
-                            self.emit_retain_weak(fld.into_pointer_value())?;
+                            self.alias_handle(fld.into_pointer_value(), super::drop::DropKind::WeakBox)?;
                         } else if is_box && fld.is_pointer_value() {
-                            self.emit_retain_box(fld.into_pointer_value())?;
+                            self.alias_handle(fld.into_pointer_value(), super::drop::DropKind::Box)?;
                         } else if is_vec && fld.is_struct_value() {
                             let data = self
                                 .builder
                                 .build_extract_value(fld.into_struct_value(), 0, "tup_vec_data")
                                 .unwrap()
                                 .into_pointer_value();
-                            self.emit_retain_box(data)?;
+                            self.alias_handle(data, super::drop::DropKind::Box)?;
                         }
                     }
                 }
@@ -288,13 +288,13 @@ impl<'ctx> CodeGen<'ctx> {
                 let is_ret_vec = ret_ast.as_ref().map(Self::is_vec_ast).unwrap_or(false);
                 if is_ret_weak {
                     if !matches!(value_expr, Expr::Null) && value.is_pointer_value() {
-                        self.emit_retain_weak(value.into_pointer_value())?;
+                        self.alias_handle(value.into_pointer_value(), super::drop::DropKind::WeakBox)?;
                     }
                 } else if is_ret_box {
                     if !matches!(value_expr, Expr::BoxAlloc(_) | Expr::Call(_) | Expr::Null)
                         && value.is_pointer_value()
                     {
-                        self.emit_retain_box(value.into_pointer_value())?;
+                        self.alias_handle(value.into_pointer_value(), super::drop::DropKind::Box)?;
                     }
                 } else if is_ret_vec {
                     if !matches!(value_expr, Expr::Call(_) | Expr::VecEmpty(_))
@@ -305,7 +305,7 @@ impl<'ctx> CodeGen<'ctx> {
                             .build_extract_value(value.into_struct_value(), 0, "ret_vec_data")
                             .unwrap()
                             .into_pointer_value();
-                        self.emit_retain_box(data)?;
+                        self.alias_handle(data, super::drop::DropKind::Box)?;
                     }
                 }
             }
@@ -320,7 +320,7 @@ impl<'ctx> CodeGen<'ctx> {
             self.compile_stmt(&stmt.node, stmt.span)?;
         }
         if self.at_open_end() {
-            self.emit_drop_current_scope()?;
+            self.drop_scope()?;
         }
         self.pop_scope();
         Ok(())

@@ -12,12 +12,11 @@
 //! (release), `drop_scope` (drop current), `exempt_return` (drop all except
 //! skip, for `return`/`?`/fallthrough; `defer` bodies stay in `defer.rs`).
 //! Creation (`heap_alloc_*`, `heap_realloc_*`) and queries (`heap_load_weak`,
-//! `heap_ref/weak_count`) are heap-owned compat helpers: out-of-scope files
-//! (`expr.rs`, `expr_place/*`, `builtins_*`, `map_*`, `stmt/mod.rs`, …) call
-//! the old names in `rc.rs`/`drop.rs`/`boxed/alloc.rs`, which delegate here,
-//! so no direct header/scope touches remain outside `heap/*` (except
-//! `mod.rs` field definitions + empty push/pop lifecycle, kept for compat;
-//! see deviation notes in return message).
+//! `heap_ref/weak_count`) are heap-owned compat helpers: all out-of-scope files
+//! call them (or the 5 handle ops above) directly; the old `rc.rs`/`drop.rs`
+//! shim names are deleted (zero callers proven repo-wide), so no direct
+//! header/scope touches remain outside `heap/*` (except `mod.rs` field
+//! definitions + empty push/pop lifecycle, kept for compat).
 
 mod layout;
 mod retain;

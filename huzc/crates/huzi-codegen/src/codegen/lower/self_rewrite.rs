@@ -157,25 +157,33 @@ fn rewrite_self_in_expr(expr: &mut Expr, target_type: &str) {
         }
         Expr::BoxAlloc(inner) => rewrite_self_in_expr(inner, target_type),
         Expr::FieldAccess(f) => rewrite_self_in_expr(&mut f.base, target_type),
-        Expr::If(i) => {
-            rewrite_self_in_expr(&mut i.condition, target_type);
-            rewrite_self_in_block(&mut i.then_branch, target_type);
-            rewrite_self_in_block(&mut i.else_branch, target_type);
-        }
-        Expr::Match(m) => {
-            rewrite_self_in_expr(&mut m.scrutinee, target_type);
-            for arm in &mut m.arms {
-                if let Some(guard) = &mut arm.guard {
-                    rewrite_self_in_expr(guard, target_type);
-                }
-                rewrite_self_in_block(&mut arm.body, target_type);
-            }
-        }
+        Expr::If(i) => rewrite_self_in_if_expr(i, target_type),
+        Expr::Match(m) => rewrite_self_in_match_expr(m, target_type),
         Expr::FString(fs) => {
             for a in &mut fs.args {
                 rewrite_self_in_expr(a, target_type);
             }
         }
         _ => {}
+    }
+}
+
+/// 条件表达式内的 `Self` 改写。
+/// (自 `rewrite_self_in_expr` 提炼,纯搬移,零逻辑变化。)
+fn rewrite_self_in_if_expr(i: &mut IfExpr, target_type: &str) {
+    rewrite_self_in_expr(&mut i.condition, target_type);
+    rewrite_self_in_block(&mut i.then_branch, target_type);
+    rewrite_self_in_block(&mut i.else_branch, target_type);
+}
+
+/// match 表达式内的 `Self` 改写:scrutinee/守卫/臂体。
+/// (自 `rewrite_self_in_expr` 提炼,纯搬移,零逻辑变化。)
+fn rewrite_self_in_match_expr(m: &mut MatchExpr, target_type: &str) {
+    rewrite_self_in_expr(&mut m.scrutinee, target_type);
+    for arm in &mut m.arms {
+        if let Some(guard) = &mut arm.guard {
+            rewrite_self_in_expr(guard, target_type);
+        }
+        rewrite_self_in_block(&mut arm.body, target_type);
     }
 }

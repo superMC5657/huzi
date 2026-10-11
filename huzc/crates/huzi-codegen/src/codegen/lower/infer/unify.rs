@@ -35,25 +35,7 @@ impl super::TypeInferrer {
                 }
             }
             Type::Applied(p_name, p_args) => {
-                if let Type::Applied(a_name, a_args) = arg_ty {
-                    if p_name == a_name && p_args.len() == a_args.len() {
-                        for (pa, aa) in p_args.iter().zip(a_args) {
-                            self.unify_type(pa, aa, type_params, inferred)?;
-                        }
-                    }
-                } else if let Type::Named(mangled) = arg_ty {
-                    if let Some((base_name, actual_args)) = self
-                        .instantiated_struct_types
-                        .get(mangled)
-                        .or_else(|| self.instantiated_enum_types.get(mangled))
-                    {
-                        if p_name == base_name && p_args.len() == actual_args.len() {
-                            for (pa, aa) in p_args.iter().zip(actual_args) {
-                                self.unify_type(pa, aa, type_params, inferred)?;
-                            }
-                        }
-                    }
-                }
+                self.unify_applied(p_name, p_args, arg_ty, type_params, inferred)?;
             }
             Type::Array(p_elem, _) => {
                 if let Type::Array(a_elem, _) = arg_ty {
@@ -80,6 +62,38 @@ impl super::TypeInferrer {
                 }
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// 统一应用类型实参:同名同长时逐项统一,具名单态化名回查原始实参。
+    /// (自 `unify_type` 提炼,纯搬移,零逻辑变化。)
+    pub(in super::super) fn unify_applied(
+        &self,
+        p_name: &str,
+        p_args: &[Type],
+        arg_ty: &Type,
+        type_params: &[String],
+        inferred: &mut HashMap<String, Type>,
+    ) -> Result<()> {
+        if let Type::Applied(a_name, a_args) = arg_ty {
+            if p_name == a_name && p_args.len() == a_args.len() {
+                for (pa, aa) in p_args.iter().zip(a_args) {
+                    self.unify_type(pa, aa, type_params, inferred)?;
+                }
+            }
+        } else if let Type::Named(mangled) = arg_ty {
+            if let Some((base_name, actual_args)) = self
+                .instantiated_struct_types
+                .get(mangled)
+                .or_else(|| self.instantiated_enum_types.get(mangled))
+            {
+                if p_name == base_name && p_args.len() == actual_args.len() {
+                    for (pa, aa) in p_args.iter().zip(actual_args) {
+                        self.unify_type(pa, aa, type_params, inferred)?;
+                    }
+                }
+            }
         }
         Ok(())
     }

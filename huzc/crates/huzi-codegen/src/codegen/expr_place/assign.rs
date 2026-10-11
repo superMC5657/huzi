@@ -49,9 +49,9 @@ impl<'ctx> CodeGen<'ctx> {
                 .unwrap()
                 .into_pointer_value();
             if !matches!(&*expr.value, Expr::Null) && value.is_pointer_value() {
-                self.emit_retain_weak(value.into_pointer_value())?;
+                self.alias_handle(value.into_pointer_value(), super::super::drop::DropKind::WeakBox)?;
             }
-            self.emit_release_weak(old_ptr)?;
+            self.move_handle(old_ptr, super::super::drop::DropKind::WeakBox)?;
         } else if is_box {
             let old_ptr = self
                 .builder
@@ -60,9 +60,9 @@ impl<'ctx> CodeGen<'ctx> {
                 .into_pointer_value();
             if !matches!(&*expr.value, Expr::BoxAlloc(_) | Expr::Call(_) | Expr::Null)
                 && value.is_pointer_value() {
-                    self.emit_retain_box(value.into_pointer_value())?;
+                    self.alias_handle(value.into_pointer_value(), super::super::drop::DropKind::Box)?;
                 }
-            self.emit_release_box(old_ptr)?;
+            self.move_handle(old_ptr, super::super::drop::DropKind::Box)?;
         }
 
         let value = self.coerce_value(slot.ty, value)?;
@@ -94,9 +94,9 @@ impl<'ctx> CodeGen<'ctx> {
                 .unwrap()
                 .into_pointer_value();
             if !matches!(&*expr.value, Expr::Null) && value.is_pointer_value() {
-                self.emit_retain_weak(value.into_pointer_value())?;
+                self.alias_handle(value.into_pointer_value(), super::super::drop::DropKind::WeakBox)?;
             }
-            self.emit_release_weak(old_ptr)?;
+            self.move_handle(old_ptr, super::super::drop::DropKind::WeakBox)?;
         } else if is_box_field {
             let old_ptr = self
                 .builder
@@ -105,9 +105,9 @@ impl<'ctx> CodeGen<'ctx> {
                 .into_pointer_value();
             if !matches!(&*expr.value, Expr::BoxAlloc(_) | Expr::Call(_) | Expr::Null)
                 && value.is_pointer_value() {
-                    self.emit_retain_box(value.into_pointer_value())?;
+                    self.alias_handle(value.into_pointer_value(), super::super::drop::DropKind::Box)?;
                 }
-            self.emit_release_box(old_ptr)?;
+            self.move_handle(old_ptr, super::super::drop::DropKind::Box)?;
         }
         let value = self.coerce_value(field_ty, value)?;
         self.builder.build_store(field_ptr, value).unwrap();

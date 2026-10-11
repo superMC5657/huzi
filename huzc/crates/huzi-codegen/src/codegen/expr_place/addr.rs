@@ -221,7 +221,7 @@ impl<'ctx> CodeGen<'ctx> {
         };
 
         if is_weak && loaded.is_pointer_value() {
-            let valid = self.emit_load_weak(loaded.into_pointer_value())?;
+            let valid = self.heap_load_weak(loaded.into_pointer_value())?;
             return Ok(valid.into());
         }
         Ok(loaded)

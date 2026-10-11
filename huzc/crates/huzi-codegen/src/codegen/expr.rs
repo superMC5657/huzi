@@ -13,7 +13,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .build_load(slot.ty, slot.ptr, "load")
                         .unwrap();
                     if self.is_weak_var(name) && loaded.is_pointer_value() {
-                        let valid = self.emit_load_weak(loaded.into_pointer_value())?;
+                        let valid = self.heap_load_weak(loaded.into_pointer_value())?;
                         return Ok(valid.into());
                     }
                     Ok(loaded)
@@ -316,83 +316,4 @@ impl<'ctx> CodeGen<'ctx> {
         }
     }
 
-    /// 内置函数调用分派。如果匹配到内置函数则返回 Some(Result)，否则返回 None。
-    fn compile_builtin_call(
-        &mut self,
-        name: &str,
-        arguments: &[Expr],
-    ) -> Option<Result<inkwell::values::BasicValueEnum<'ctx>>> {
-        match name {
-            "print" => Some(self.compile_print(arguments)),
-            "read_line" => Some(self.compile_read_line()),
-            "read_int" => Some(self.compile_read_int()),
-            "read_float" => Some(self.compile_read_float()),
-            "len" => Some(self.compile_len(arguments)),
-            "abs" => Some(self.compile_abs(arguments)),
-            "sqrt" => Some(self.compile_libm_unary("sqrt", arguments)),
-            "pow" => Some(self.compile_pow(arguments)),
-            "sin" => Some(self.compile_libm_unary("sin", arguments)),
-            "cos" => Some(self.compile_libm_unary("cos", arguments)),
-            "tan" => Some(self.compile_libm_unary("tan", arguments)),
-            "floor" => Some(self.compile_libm_unary("floor", arguments)),
-            "ceil" => Some(self.compile_libm_unary("ceil", arguments)),
-            "round" => Some(self.compile_libm_unary("round", arguments)),
-            "concat" => Some(self.compile_concat(arguments)),
-            "split" => Some(self.compile_split(arguments)),
-            "substring" => Some(self.compile_substring(arguments)),
-            "trim" => Some(self.compile_trim(arguments)),
-            "contains" => Some(self.compile_contains(arguments)),
-            "to_string" => Some(self.compile_to_string(arguments)),
-            "parse_int" => Some(self.compile_parse_int(arguments)),
-            "parse_float" => Some(self.compile_parse_float(arguments)),
-            "arg_count" => Some(self.compile_arg_count()),
-            "arg" => Some(self.compile_arg(arguments)),
-            "arg_ok" => Some(self.compile_arg_ok(arguments)),
-            "env_get" => Some(self.compile_env_get(arguments)),
-            "is_eof" => Some(self.compile_is_eof()),
-            "rand" => Some(self.compile_rand()),
-            "srand" => Some(self.compile_srand(arguments)),
-            "time" => Some(self.compile_time()),
-            "localtime" => Some(self.compile_localtime(arguments)),
-            "exit" => Some(self.compile_exit(arguments)),
-            "panic" => Some(self.compile_panic(arguments)),
-            "sleep_ms" => Some(self.compile_sleep_ms(arguments)),
-            "process_run" => Some(self.compile_process_run(arguments)),
-            "read_file" => Some(self.compile_read_file(arguments)),
-            "read_file_ok" => Some(self.compile_read_file_ok(arguments)),
-            "read_file_err" => Some(self.compile_read_file_err(arguments)),
-            "write_file" => Some(self.compile_write_file(arguments)),
-            "vec" => Some(self.compile_vec_ctor(arguments)),
-            "map_new" => Some(self.compile_map_new(arguments)),
-            "map_put" => Some(self.compile_map_put(arguments)),
-            "map_get" => Some(self.compile_map_get(arguments)),
-            "map_has" => Some(self.compile_map_has(arguments)),
-            "map_remove" => Some(self.compile_map_remove(arguments)),
-            "map_len" => Some(self.compile_map_len(arguments)),
-            "map_keys" => Some(self.compile_map_keys(arguments)),
-            "push" => Some(self.compile_vec_push(arguments)),
-            "pop" => Some(self.compile_vec_pop(arguments)),
-            "remove" => Some(self.compile_vec_remove(arguments)),
-            "insert" => Some(self.compile_vec_insert(arguments)),
-            "clear" => Some(self.compile_vec_clear(arguments)),
-            "free_str" => Some(self.compile_free_str(arguments)),
-            "free_vec" => Some(self.compile_free_vec(arguments)),
-            "free_box" => Some(self.compile_free_box(arguments)),
-            "ref_count" => Some(self.compile_ref_count(arguments)),
-            "weak_count" => Some(self.compile_weak_count(arguments)),
-            "tcp_connect" => Some(self.compile_tcp_connect(arguments)),
-            "tcp_send" => Some(self.compile_tcp_send(arguments)),
-            "tcp_recv" => Some(self.compile_tcp_recv(arguments)),
-            "tcp_close" => Some(self.compile_tcp_close(arguments)),
-            "tcp_listen" => Some(self.compile_tcp_listen(arguments)),
-            "tcp_accept" => Some(self.compile_tcp_accept(arguments)),
-            "spawn" | "thread_spawn" => Some(self.compile_spawn(arguments)),
-            "join" | "thread_join" => Some(self.compile_join(arguments)),
-            "chan_new" => Some(self.compile_chan_new(arguments)),
-            "chan_send" => Some(self.compile_chan_send(arguments)),
-            "chan_recv" => Some(self.compile_chan_recv(arguments)),
-            "str_from_bytes" => Some(self.compile_str_from_bytes(arguments)),
-            _ => None,
-        }
-    }
 }

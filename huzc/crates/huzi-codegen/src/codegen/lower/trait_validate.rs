@@ -181,6 +181,36 @@ impl Lowerer {
         Ok(())
     }
 
+    /// 检查缺漏方法:实现块须覆盖 trait 全部方法。
+    /// (自 `validate_trait_impl` 提炼,纯搬移,零逻辑变化。)
+    fn ensure_trait_methods_implemented(
+        &self,
+        i: &ImplBlock,
+        trait_def: &TraitDef,
+        span: Span,
+    ) -> Result<()> {
+        let at = |message: String| HuziError::new(message, span.line, span.column);
+        for tm in &trait_def.methods {
+            if !i.methods.iter().any(|m| m.name == tm.name) {
+                let all: Vec<&str> = trait_def
+                    .methods
+                    .iter()
+                    .map(|m| m.name.as_str())
+                    .collect();
+                return Err(at(format!(
+                    "类型 '{}' 实现 trait '{}' 缺少方法 '{}':期望实现全部 {} 个方法 [{}],实际缺失;请补上 `fn {}(...)` 实现",
+                    i.target_type,
+                    trait_def.name,
+                    tm.name,
+                    all.len(),
+                    all.join(", "),
+                    tm.name
+                )));
+            }
+        }
+        Ok(())
+    }
+
     fn validate_trait_impl(&mut self, i: &ImplBlock, trait_name: &str, span: Span) -> Result<()> {
         let at = |message: String| HuziError::new(message, span.line, span.column);
         let trait_def = self
@@ -203,24 +233,7 @@ impl Lowerer {
             })?;
 
         // 检查缺漏方法
-        for tm in &trait_def.methods {
-            if !i.methods.iter().any(|m| m.name == tm.name) {
-                let all: Vec<&str> = trait_def
-                    .methods
-                    .iter()
-                    .map(|m| m.name.as_str())
-                    .collect();
-                return Err(at(format!(
-                    "类型 '{}' 实现 trait '{}' 缺少方法 '{}':期望实现全部 {} 个方法 [{}],实际缺失;请补上 `fn {}(...)` 实现",
-                    i.target_type,
-                    trait_def.name,
-                    tm.name,
-                    all.len(),
-                    all.join(", "),
-                    tm.name
-                )));
-            }
-        }
+        self.ensure_trait_methods_implemented(i, &trait_def, span)?;
 
         // 检查多余方法、签名与冲突
         for m in &i.methods {
