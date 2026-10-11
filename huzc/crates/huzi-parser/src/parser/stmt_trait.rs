@@ -112,61 +112,56 @@ impl Parser {
         self.expect(&Token::Fn, "Expected 'fn' in impl block")?;
         let method_name = self.expect_ident("Expected method name in impl block")?;
         let type_params = self.parse_optional_type_params()?;
-        let num_params = type_params.len();
-        self.push_type_params(&type_params);
+        let (params, return_type, body) = self.with_type_params(&type_params, |p| {
+            p.expect(&Token::LParen, "Expected '(' after method name")?;
 
-        self.expect(&Token::LParen, "Expected '(' after method name")?;
+            let mut params = Vec::new();
+            if !p.check(&Token::RParen) {
+                let is_self = matches!(p.peek(), Token::Ident(pname) if pname == "self");
+                if is_self {
+                    p.advance();
+                    let self_type = if p.check(&Token::Colon) {
+                        p.advance();
+                        p.parse_type()?.substitute_self(target_type)
+                    } else {
+                        Type::Named(target_type.to_string())
+                    };
+                    params.push(FnParam {
+                        name: "self".to_string(),
+                        param_type: self_type,
+                    });
+                    if p.check(&Token::Comma) {
+                        p.advance();
+                    }
+                }
 
-        let mut params = Vec::new();
-        if !self.check(&Token::RParen) {
-            let is_self = matches!(self.peek(), Token::Ident(pname) if pname == "self");
-            if is_self {
-                self.advance();
-                let self_type = if self.check(&Token::Colon) {
-                    self.advance();
-                    self.parse_type()?.substitute_self(target_type)
-                } else {
-                    Type::Named(target_type.to_string())
-                };
-                params.push(FnParam {
-                    name: "self".to_string(),
-                    param_type: self_type,
-                });
-                if self.check(&Token::Comma) {
-                    self.advance();
+                while !p.check(&Token::RParen) && !p.is_at_end() {
+                    let pname = p.expect_ident("Expected parameter name")?;
+                    p.expect(&Token::Colon, "Expected ':' after parameter name")?;
+                    let ptype = p.parse_type()?.substitute_self(target_type);
+                    params.push(FnParam {
+                        name: pname,
+                        param_type: ptype,
+                    });
+                    if p.check(&Token::Comma) {
+                        p.advance();
+                    } else {
+                        break;
+                    }
                 }
             }
+            p.expect(&Token::RParen, "Expected ')' after parameters")?;
 
-            while !self.check(&Token::RParen) && !self.is_at_end() {
-                let pname = self.expect_ident("Expected parameter name")?;
-                self.expect(&Token::Colon, "Expected ':' after parameter name")?;
-                let ptype = self.parse_type()?.substitute_self(target_type);
-                params.push(FnParam {
-                    name: pname,
-                    param_type: ptype,
-                });
-                if self.check(&Token::Comma) {
-                    self.advance();
-                } else {
-                    break;
-                }
-            }
-        }
-        self.expect(&Token::RParen, "Expected ')' after parameters")?;
+            let return_type = if p.check(&Token::Arrow) {
+                p.advance();
+                Some(p.parse_type()?.substitute_self(target_type))
+            } else {
+                None
+            };
 
-        let return_type = if self.check(&Token::Arrow) {
-            self.advance();
-            Some(self.parse_type()?.substitute_self(target_type))
-        } else {
-            None
-        };
-
-        let prev_in_fn = self.in_function;
-        self.in_function = true;
-        let body_res = self.parse_block();
-        self.in_function = prev_in_fn;
-        self.pop_type_params(num_params);
-        let body = body_res?;
+            let body = p.with_function(|q| q.parse_block())?;
+            Ok((params, return_type, body))
+        })?;
 
         Ok(FnStmt {
             name: method_name,

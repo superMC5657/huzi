@@ -28,40 +28,39 @@ impl Parser {
 
         let name = self.expect_ident("Expected struct name")?;
         let type_params = self.parse_optional_type_params()?;
-        let num_params = type_params.len();
-        self.push_type_params(&type_params);
+        let fields = self.with_type_params(&type_params, |p| {
+            p.expect(&Token::LBrace, "Expected '{' after struct name")?;
 
-        self.expect(&Token::LBrace, "Expected '{' after struct name")?;
-
-        let fields = self.parse_comma_separated(&Token::RBrace, true, |p, _| {
-            let is_weak_prefix = if p.check(&Token::Weak) {
-                p.advance();
-                true
-            } else {
-                false
-            };
-            let field_name = p.expect_ident("Expected field name")?;
-            p.expect(&Token::Colon, "Expected ':' after field name")?;
-            let mut field_type = p.parse_type()?;
-            if is_weak_prefix {
-                match field_type {
-                    Type::Box(_) => field_type = Type::Weak(Box::new(field_type)),
-                    _ => {
-                        return Err(p.error(format!(
-                            "'weak' modifier can only be applied to 'Box<T>' (found '{}')",
-                            field_type
-                        )));
+            let fields = p.parse_comma_separated(&Token::RBrace, true, |p, _| {
+                let is_weak_prefix = if p.check(&Token::Weak) {
+                    p.advance();
+                    true
+                } else {
+                    false
+                };
+                let field_name = p.expect_ident("Expected field name")?;
+                p.expect(&Token::Colon, "Expected ':' after field name")?;
+                let mut field_type = p.parse_type()?;
+                if is_weak_prefix {
+                    match field_type {
+                        Type::Box(_) => field_type = Type::Weak(Box::new(field_type)),
+                        _ => {
+                            return Err(p.error(format!(
+                                "'weak' modifier can only be applied to 'Box<T>' (found '{}')",
+                                field_type
+                            )));
+                        }
                     }
                 }
-            }
-            Ok(StructField {
-                name: field_name,
-                field_type,
-            })
-        })?;
+                Ok(StructField {
+                    name: field_name,
+                    field_type,
+                })
+            })?;
 
-        self.expect(&Token::RBrace, "Expected '}' after struct fields")?;
-        self.pop_type_params(num_params);
+            p.expect(&Token::RBrace, "Expected '}' after struct fields")?;
+            Ok(fields)
+        })?;
 
         Ok(Stmt::Struct(StructDef {
             name,
@@ -75,30 +74,29 @@ impl Parser {
 
         let name = self.expect_ident("Expected enum name")?;
         let type_params = self.parse_optional_type_params()?;
-        let num_params = type_params.len();
-        self.push_type_params(&type_params);
+        let variants = self.with_type_params(&type_params, |p| {
+            p.expect(&Token::LBrace, "Expected '{' after enum name")?;
 
-        self.expect(&Token::LBrace, "Expected '{' after enum name")?;
+            let variants = p.parse_comma_separated(&Token::RBrace, true, |p, _| {
+                let variant_name = p.expect_ident("Expected variant name")?;
+                let payloads = if p.check(&Token::LParen) {
+                    p.advance();
+                    let payloads =
+                        p.parse_comma_separated(&Token::RParen, false, |q, _| q.parse_type())?;
+                    p.expect(&Token::RParen, "Expected ')' after variant payload types")?;
+                    payloads
+                } else {
+                    Vec::new()
+                };
+                Ok(EnumVariant {
+                    name: variant_name,
+                    payloads,
+                })
+            })?;
 
-        let variants = self.parse_comma_separated(&Token::RBrace, true, |p, _| {
-            let variant_name = p.expect_ident("Expected variant name")?;
-            let payloads = if p.check(&Token::LParen) {
-                p.advance();
-                let payloads =
-                    p.parse_comma_separated(&Token::RParen, false, |q, _| q.parse_type())?;
-                p.expect(&Token::RParen, "Expected ')' after variant payload types")?;
-                payloads
-            } else {
-                Vec::new()
-            };
-            Ok(EnumVariant {
-                name: variant_name,
-                payloads,
-            })
+            p.expect(&Token::RBrace, "Expected '}' after enum variants")?;
+            Ok(variants)
         })?;
-
-        self.expect(&Token::RBrace, "Expected '}' after enum variants")?;
-        self.pop_type_params(num_params);
 
         Ok(Stmt::Enum(EnumDef {
             name,
@@ -112,42 +110,37 @@ impl Parser {
 
         let name = self.expect_ident("Expected function name")?;
         let type_params = self.parse_optional_type_params()?;
-        let num_params = type_params.len();
-        self.push_type_params(&type_params);
+        let (params, return_type, body) = self.with_type_params(&type_params, |p| {
+            p.expect(&Token::LParen, "Expected '(' after function name")?;
 
-        self.expect(&Token::LParen, "Expected '(' after function name")?;
+            let mut params = Vec::new();
+            while !p.check(&Token::RParen) {
+                let param_name = p.expect_ident("Expected parameter name")?;
 
-        let mut params = Vec::new();
-        while !self.check(&Token::RParen) {
-            let param_name = self.expect_ident("Expected parameter name")?;
+                p.expect(&Token::Colon, "Expected ':' after parameter name")?;
+                let param_type = p.parse_type()?;
 
-            self.expect(&Token::Colon, "Expected ':' after parameter name")?;
-            let param_type = self.parse_type()?;
+                params.push(FnParam {
+                    name: param_name,
+                    param_type,
+                });
 
-            params.push(FnParam {
-                name: param_name,
-                param_type,
-            });
-
-            if self.check(&Token::Comma) {
-                self.advance();
+                if p.check(&Token::Comma) {
+                    p.advance();
+                }
             }
-        }
-        self.expect(&Token::RParen, "Expected ')' after parameters")?;
+            p.expect(&Token::RParen, "Expected ')' after parameters")?;
 
-        let return_type = if self.check(&Token::Arrow) {
-            self.advance();
-            Some(self.parse_type()?)
-        } else {
-            None
-        };
+            let return_type = if p.check(&Token::Arrow) {
+                p.advance();
+                Some(p.parse_type()?)
+            } else {
+                None
+            };
 
-        let prev_in_fn = self.in_function;
-        self.in_function = true;
-        let body_res = self.parse_block();
-        self.in_function = prev_in_fn;
-        self.pop_type_params(num_params);
-        let body = body_res?;
+            let body = p.with_function(|q| q.parse_block())?;
+            Ok((params, return_type, body))
+        })?;
 
         Ok(Stmt::Fn(FnStmt {
             name,

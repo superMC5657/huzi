@@ -82,7 +82,7 @@ impl Parser {
                     }
                     return self.parse_applied_type(name);
                 }
-                if self.is_type_param(&name) {
+                if self.guard().is_type_param(&name) {
                     Ok(Type::Generic(name))
                 } else {
                     Ok(Type::Named(name))

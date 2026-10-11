@@ -13,14 +13,13 @@ impl Parser {
         } else {
             None
         };
-        let prev_in_fn = self.in_function;
-        self.in_function = true;
-        let body = if self.check(&Token::LBrace) {
-            ClosureBody::Block(self.parse_block()?)
-        } else {
-            ClosureBody::Expr(Box::new(self.parse_expression()?))
-        };
-        self.in_function = prev_in_fn;
+        let body = self.with_function(|p| {
+            if p.check(&Token::LBrace) {
+                Ok(ClosureBody::Block(p.parse_block()?))
+            } else {
+                Ok(ClosureBody::Expr(Box::new(p.parse_expression()?)))
+            }
+        })?;
 
         Ok(Expr::Closure(ClosureExpr {
             params: Vec::new(),
@@ -57,14 +56,13 @@ impl Parser {
             None
         };
 
-        let prev_in_fn = self.in_function;
-        self.in_function = true;
-        let body = if self.check(&Token::LBrace) {
-            ClosureBody::Block(self.parse_block()?)
-        } else {
-            ClosureBody::Expr(Box::new(self.parse_expression()?))
-        };
-        self.in_function = prev_in_fn;
+        let body = self.with_function(|p| {
+            if p.check(&Token::LBrace) {
+                Ok(ClosureBody::Block(p.parse_block()?))
+            } else {
+                Ok(ClosureBody::Expr(Box::new(p.parse_expression()?)))
+            }
+        })?;
 
         Ok(Expr::Closure(ClosureExpr {
             params,

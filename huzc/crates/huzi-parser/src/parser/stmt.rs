@@ -106,7 +106,7 @@ impl Parser {
     }
 
     pub(super) fn parse_return_statement(&mut self) -> Result<Stmt> {
-        if self.in_defer {
+        if self.guard().is_in_defer() {
             return Err(self.error("return is not allowed inside defer"));
         }
         self.advance();
@@ -121,17 +121,14 @@ impl Parser {
     }
 
     pub(super) fn parse_defer_statement(&mut self) -> Result<Stmt> {
-        if !self.in_function {
+        if !self.guard().is_in_function() {
             return Err(self.error("defer is only allowed inside a function"));
         }
-        if self.in_defer {
+        if self.guard().is_in_defer() {
             return Err(self.error("nested defer is not allowed"));
         }
         self.advance(); // 消费 'defer'
-        self.in_defer = true;
-        let inner = self.parse_statement();
-        self.in_defer = false;
-        let inner = inner?;
+        let inner = self.with_defer(|p| p.parse_statement())?;
         Ok(Stmt::Defer(Box::new(inner)))
     }
 

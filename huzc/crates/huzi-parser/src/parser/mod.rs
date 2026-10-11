@@ -5,6 +5,8 @@ mod expr_generic;
 mod expr_if;
 mod expr_primary;
 mod pattern;
+mod recovery;
+mod scope_guard;
 mod stmt;
 mod stmt_def;
 mod stmt_trait;
@@ -17,50 +19,30 @@ use huzi_error::HuziError;
 use huzi_error::Result;
 use huzi_lexer::SpannedToken;
 use huzi_lexer::Token;
+use self::recovery::Recovery;
+use self::scope_guard::ScopeGuard;
 
 pub struct Parser {
     tokens: Vec<SpannedToken>,
     pos: usize,
-    in_function: bool,
-    in_defer: bool,
-    type_params_in_scope: Vec<String>,
-    expr_depth: usize,
-    max_expr_depth: usize,
+    scope: ScopeGuard,
+    recover: Recovery,
 }
-
-/// 单次 `parse_recoverable` 最多收集的错误数(防级联误报刷屏)。
-const MAX_RECOVERY_ERRORS: usize = 32;
 
 impl Parser {
     pub fn new(tokens: Vec<SpannedToken>) -> Self {
         Self {
             tokens,
             pos: 0,
-            in_function: false,
-            in_defer: false,
-            type_params_in_scope: Vec::new(),
-            expr_depth: 0,
-            max_expr_depth: 0,
+            scope: ScopeGuard::new(),
+            recover: Recovery::new(),
         }
     }
 
     /// 当前解析中的表达式嵌套峰值(对标 hzparse `pz_expr` 的 maxd)。
     /// 每次进入 `parse_expression` 即 +1,含括号/实参/块内语句的嵌套。
     pub fn max_expr_depth(&self) -> usize {
-        self.max_expr_depth
-    }
-
-    pub(super) fn push_type_params(&mut self, params: &[String]) {
-        self.type_params_in_scope.extend(params.iter().cloned());
-    }
-
-    pub(super) fn pop_type_params(&mut self, count: usize) {
-        let new_len = self.type_params_in_scope.len().saturating_sub(count);
-        self.type_params_in_scope.truncate(new_len);
-    }
-
-    pub(super) fn is_type_param(&self, name: &str) -> bool {
-        self.type_params_in_scope.iter().any(|p| p == name)
+        self.recover.max_expr_depth()
     }
 
     /// 语句级错误恢复入口:单条语句失败则记错并同步到下一
@@ -75,10 +57,12 @@ impl Parser {
                 Ok(stmt) => statements.push(stmt),
                 Err(err) => {
                     errors.push(err);
-                    if errors.len() >= MAX_RECOVERY_ERRORS {
+                    if self.recover.should_stop(errors.len()) {
                         break;
                     }
-                    self.synchronize();
+                    let (recover, tokens, pos) =
+                        (&mut self.recover, &self.tokens, &mut self.pos);
+                    recover.sync(tokens, pos);
                 }
             }
         }
@@ -93,30 +77,6 @@ impl Parser {
             return Err(first);
         }
         Ok(program)
-    }
-
-    /// 错误同步:跳到下一个 `;`/`}`/EOF 或下一行行首。
-    /// 至少前进一步,避免失败语句原地空转。
-    fn synchronize(&mut self) {
-        let start = self.pos;
-        let fail_line = self.tokens.get(start).map(|t| t.line);
-        while !self.is_at_end() {
-            if self.check(&Token::Semi) {
-                self.advance();
-                break;
-            }
-            if self.check(&Token::RBrace) {
-                break;
-            }
-            let line = self.tokens.get(self.pos).map(|t| t.line);
-            if line != fail_line {
-                break;
-            }
-            self.advance();
-        }
-        if self.pos == start && !self.is_at_end() {
-            self.advance();
-        }
     }
 
     /// 解析一条语句并记录其起止区间(供调试行号/断点使用)。

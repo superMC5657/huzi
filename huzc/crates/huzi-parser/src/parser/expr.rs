@@ -5,12 +5,9 @@ use huzi_lexer::Token;
 
 impl Parser {
     pub(super) fn parse_expression(&mut self) -> Result<Expr> {
-        self.expr_depth += 1;
-        if self.expr_depth > self.max_expr_depth {
-            self.max_expr_depth = self.expr_depth;
-        }
+        self.recover.enter_expr();
         let res = self.parse_assign_expression();
-        self.expr_depth -= 1;
+        self.recover.exit_expr();
         res
     }
 
