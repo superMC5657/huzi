@@ -9,7 +9,8 @@
 //!
 //! 内置签名单源:`builtins::registry::BUILTINS` 为唯一内置签名源,
 //! `trait_validate::builtin_fn_return_types` 与 `infer` 推导均薄读出它
-//! (值逐行一致,别名/方法族见 `trait_validate`,容器单态化直通见 `dispatch`);
+//! (值逐行一致,time 除外见 `infer` 注释;别名/方法族见 `trait_validate`,
+//! 容器单态化直通见 `dispatch`);
 //! `known_types` 初集为两者并集(accept-more-only),见 `INITIAL_KNOWN_TYPES`.
 //!
 //! 融合只在 pass 级(`collect`→`rewrite`→`emit`,见下):`desugar_*.rs`、
@@ -55,8 +56,9 @@ const INITIAL_KNOWN_TYPES: &[&str] = &[
     "map", "Map", "HashMap",
 ];
 
-/// 是否为内置容器名(`vec`/`map` 族):单源真相,`dispatch` 单态化直通与
-/// 类型检查共读此谓词,不各自硬编码名单(行为与旧字面量逐项一致)。
+/// 是否为内置容器名(`vec`/`map` 族):单源真相,`dispatch` 单态化直通
+/// 读此谓词,不各自硬编码名单(行为与旧字面量逐项一致;`types/llvm.rs`
+/// 的 LLVM 映射名单属布局切面,见该处注释,有意不同源)。
 pub(super) fn is_builtin_container(name: &str) -> bool {
     name == "vec" || name == "map" || name == "Map" || name == "HashMap"
 }

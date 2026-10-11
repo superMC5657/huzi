@@ -57,6 +57,8 @@ impl<'ctx> super::CodeGen<'ctx> {
                 "bool" => Ok(self.context.bool_type().into()),
                 "char" => Ok(self.context.i8_type().into()),
                 "str" => Ok(self.context.ptr_type(AddressSpace::default()).into()),
+                // 布局切面名单:与 `lower::is_builtin_container`(单态化直通)同值、
+                // 有意不同源(LLVM 映射 vs 降低直通,见该处注释);下 Applied 分支同。
                 "map" | "Map" | "HashMap" => Ok(self.vec_struct_type().into()),
                 other => {
                     if let Some((st, _)) = self.structs.get(other) {

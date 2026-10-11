@@ -1,4 +1,4 @@
-//! 泛型替换工具( lowering 内部细节,经由 `super::lower` 统一出口供 sibling 使用)。
+//! 泛型替换工具(`lower` 内部细节,内部经 `mangle::`/`subst::` 直径直引,不经重导出)。
 //! 调用方经 `lower(program, modules)` 单一入口进入降低;`generic` 垫片已退役。
 
 use huzi_ast::*;
