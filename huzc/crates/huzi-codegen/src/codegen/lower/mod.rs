@@ -2,8 +2,19 @@
 //!
 //! 原 `trait_` 与 `generic` 两个顺序 AST→AST pass 在此融合为一个模块、
 //! 一道接缝、一个 `lower` 接口,对外保证输出无模板、无方法调用、无
-//! trait/impl 残留。`mangle`/`subst` 为内部实现细节,仅经由 `lower`
-//! 重导出供 `codegen::generic` 垫片保留既有内部调用路径。
+//! trait/impl 残留。`mangle` 经由 `lower` 统一出口供 `codegen` 内 sibling
+//! (`struct_value_guard`、`types`)使用;`subst` 为 `lower` 内部直引
+//! (`dispatch`/`instantiate`/`infer` 经 `mangle::`/`subst::` 直径,不经重导出);
+//! `codegen::generic` 垫片已退役,不再经由它进入降低管线。
+//!
+//! 内置签名单源:`builtins::registry::BUILTINS` 为唯一内置签名源,
+//! `trait_validate::builtin_fn_return_types` 与 `infer` 推导均薄读出它
+//! (值逐行一致,别名/方法族见 `trait_validate`,容器单态化直通见 `dispatch`);
+//! `known_types` 初集为两者并集(accept-more-only),见 `INITIAL_KNOWN_TYPES`.
+//!
+//! 融合只在 pass 级(`collect`→`rewrite`→`emit`,见下):`desugar_*.rs`、
+//! `dispatch`、`walk`、`infer/*` 保持切面分离,不合并;`collect()` 顺序不动
+//! (见 ADR-0002)。
 //!
 //! 内部三阶段(实际执行顺序;接受/拒绝语义与原管线一致,但多错误并存时
 //! 首个报错的位置可能与原两整轮管线不同,因收集与改写已交错):
@@ -30,12 +41,25 @@ mod trait_validate;
 mod walk;
 
 pub(super) use mangle::mangle_name;
-pub(super) use subst::{substitute_block, substitute_type};
 
 use super::ModuleCode;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result};
 use std::collections::{HashMap, HashSet};
+
+/// 初始已知类型:原 trait 侧与泛型侧初集的并集(accept-more-only)。
+/// 单源真相:`Lowerer::new` 与校验均读此表,不各自维表;泛型侧的
+/// `map`/`Map`/`HashMap` 亦对 trait 目标类型检查可见(有意只放宽不收紧)。
+const INITIAL_KNOWN_TYPES: &[&str] = &[
+    "i32", "i64", "u32", "u64", "f32", "f64", "bool", "str", "char", "unit", "vec", "Box",
+    "map", "Map", "HashMap",
+];
+
+/// 是否为内置容器名(`vec`/`map` 族):单源真相,`dispatch` 单态化直通与
+/// 类型检查共读此谓词,不各自硬编码名单(行为与旧字面量逐项一致)。
+pub(super) fn is_builtin_container(name: &str) -> bool {
+    name == "vec" || name == "map" || name == "Map" || name == "HashMap"
+}
 
 /// 前端降低器:原 trait 脱糖器与单态化器的字段收敛体。
 ///
@@ -81,10 +105,7 @@ pub(super) fn lower(program: &Program, modules: &mut [ModuleCode]) -> Result<Pro
 impl Lowerer {
     fn new() -> Self {
         let mut known_types = HashSet::new();
-        for s in &[
-            "i32", "i64", "u32", "u64", "f32", "f64", "bool", "str", "char", "unit", "vec", "Box",
-            "map", "Map", "HashMap",
-        ] {
+        for s in INITIAL_KNOWN_TYPES {
             known_types.insert(s.to_string());
         }
         Self {

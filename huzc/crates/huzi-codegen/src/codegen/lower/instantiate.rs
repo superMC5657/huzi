@@ -2,8 +2,8 @@
 //! (自 `generic/mod.rs` 纯搬移,零逻辑变化。)
 
 use super::Lowerer;
-use super::mangle_name;
-use super::{substitute_block, substitute_type};
+use super::mangle::mangle_name;
+use super::subst::{substitute_block, substitute_type};
 use huzi_ast::*;
 use huzi_error::Result;
 use std::collections::HashMap;

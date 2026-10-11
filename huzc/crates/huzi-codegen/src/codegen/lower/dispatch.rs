@@ -2,8 +2,9 @@
 //! (`try_monomorphize_call`)。(自 `generic/mod.rs` 纯搬移,零逻辑变化。)
 
 use super::Lowerer;
-use super::mangle_name;
-use super::substitute_type;
+use super::is_builtin_container;
+use super::mangle::mangle_name;
+use super::subst::substitute_type;
 use crate::codegen::qname::bare_name;
 use huzi_ast::*;
 use huzi_error::{Result, did_you_mean};
@@ -16,8 +17,8 @@ impl Lowerer {
                 for a in args.iter_mut() {
                     self.monomorphize_type(a)?;
                 }
-                // 内置容器不做单态化:`vec<T>` 与 `Map<K,V>` 直接放行。
-                if name == "vec" || name == "map" || name == "Map" || name == "HashMap" {
+                // 内置容器不做单态化:`vec<T>` 与 `Map<K,V>` 直接放行(单源谓词,见 `super::is_builtin_container`)。
+                if is_builtin_container(name) {
                     return Ok(());
                 }
                 let mangled = if self.struct_templates.contains_key(name) {

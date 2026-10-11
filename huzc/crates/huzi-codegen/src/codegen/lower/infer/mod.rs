@@ -190,24 +190,87 @@ impl TypeInferrer {
         }
     }
 
+    /// 内置名推导(泛型侧):薄读出 `builtins::registry::BUILTINS`,不自维表。
+    ///
+    /// 单源:`BUILTINS` 为唯一内置签名源(值与 `trait_validate` 逐行一致,
+    /// 见 `registry_tests::check_return_table`);重叠项经注册表直通后归一为
+    /// 推导侧 `Named` 风格(与字面量/变量风格一致,避免 `I32` 与 `Named("i32")`
+    /// 的 `PartialEq` 分裂导致误报推导冲突)。
+    /// 并集保留(accept-more-only,逐项已核对,行为零变化):
+    /// - `time` 保持 `i64`(注册表为 `I32`,docs/LLVM 均为 `i64`,差异另开修复提交);
+    /// - `format` 非分派别名(注册表不收录)保持 `str`;
+    /// - `Untracked` 但旧推导已知的 `rand`/`ref_count`/`weak_count`(`i32`)、
+    ///   `read_file_ok`(`bool`)、`map_keys`(`vec<str>`)保持回落;
+    /// - `vec`/`Box`/`map_new` 特化见 `infer_call_expr_type`(随形参/首实参,
+    ///   非固定返回,不入表);`?`/闭包 typing 见各自遍历,不入表;
+    ///   `vec_*` 别名旧推导本就不知,此处不新增(保持缺键)。
+    /// 新增覆盖(原推导侧缺失,经注册表补齐,只放宽不收紧):
+    /// `pow`/`parse_float`(`f64`)、`parse_int`/`exit`/`sleep_ms`/`write_file`/
+    /// `push`/`remove`/`insert`/`clear`(`i32`)、`split`(`vec<str>`)等。
     fn infer_builtin_name_type(&self, name: &str) -> Option<Type> {
+        if name == "time" {
+            return Some(Type::Named("i64".to_string()));
+        }
+        if let Some(ty) = Self::registry_infer_type(name) {
+            return Some(ty);
+        }
+        Self::legacy_gap_type(name)
+    }
+
+    /// 注册表直通:非 `Untracked` 行经 `fn_return_entry` 取值后归一为 `Named` 风格。
+    /// `Unit`(`None` 内层)与缺键均返回 `None`(未知,与旧缺臂一致)。
+    /// (自旧 `match` 重叠项提炼,值与注册表逐行一致,零逻辑变化。)
+    fn registry_infer_type(name: &str) -> Option<Type> {
+        for spec in super::super::builtins::BUILTINS {
+            if spec.name == name {
+                let entry = spec.ret.fn_return_entry()?;
+                let ty = entry?;
+                return Some(Self::normalize_to_named(&ty));
+            }
+        }
+        None
+    }
+
+    /// 注册表单位变体归一为推导侧 `Named` 风格(显示/规范名/mangle 一致,仅变体统一)。
+    /// (自旧字面量提炼,纯搬移,零逻辑变化。)
+    fn normalize_to_named(ty: &Type) -> Type {
+        match ty {
+            Type::I32 => Type::Named("i32".to_string()),
+            Type::I64 => Type::Named("i64".to_string()),
+            Type::U32 => Type::Named("u32".to_string()),
+            Type::U64 => Type::Named("u64".to_string()),
+            Type::F32 => Type::Named("f32".to_string()),
+            Type::F64 => Type::Named("f64".to_string()),
+            Type::Bool => Type::Named("bool".to_string()),
+            Type::Str => Type::Named("str".to_string()),
+            Type::Char => Type::Named("char".to_string()),
+            Type::Unit => Type::Named("unit".to_string()),
+            Type::Applied(n, args) => {
+                Type::Applied(n.clone(), args.iter().map(Self::normalize_to_named).collect())
+            }
+            Type::Tuple(elems) => {
+                Type::Tuple(elems.iter().map(Self::normalize_to_named).collect())
+            }
+            Type::Box(inner) => Type::Box(Box::new(Self::normalize_to_named(inner))),
+            Type::Weak(inner) => Type::Weak(Box::new(Self::normalize_to_named(inner))),
+            Type::Array(elem, len) => {
+                Type::Array(Box::new(Self::normalize_to_named(elem)), *len)
+            }
+            Type::Fn(params, ret) => Type::Fn(
+                params.iter().map(Self::normalize_to_named).collect(),
+                Box::new(Self::normalize_to_named(ret)),
+            ),
+            other => other.clone(),
+        }
+    }
+
+    /// 并集回落:注册表 `Untracked`(缺键)/非收录但旧推导已知的固定项,逐项保留。
+    /// (自旧 `match` 纯搬移,零逻辑变化;`vec_*` 别名旧推导本就不知,此处不新增。)
+    fn legacy_gap_type(name: &str) -> Option<Type> {
         match name {
-            "len" | "abs" | "read_int" | "rand" | "arg_count" | "map_len" | "ref_count" | "weak_count" => {
-                Some(Type::Named("i32".to_string()))
-            }
-            "time" => Some(Type::Named("i64".to_string())),
-            "sqrt" | "sin" | "cos" | "tan" | "floor" | "ceil" | "round" | "read_float" => {
-                Some(Type::Named("f64".to_string()))
-            }
-            "to_string" | "concat" | "substring" | "trim" | "read_line" | "read_file"
-            | "arg" | "format" => Some(Type::Named("str".to_string())),
-            "contains" | "is_eof" | "arg_ok" | "read_file_ok" | "map_has" => {
-                Some(Type::Named("bool".to_string()))
-            }
-            "process_run" => Some(Type::Tuple(vec![
-                Type::Named("i32".to_string()),
-                Type::Named("str".to_string()),
-            ])),
+            "rand" | "ref_count" | "weak_count" => Some(Type::Named("i32".to_string())),
+            "format" => Some(Type::Named("str".to_string())),
+            "read_file_ok" => Some(Type::Named("bool".to_string())),
             "map_keys" => Some(Type::Applied(
                 "vec".to_string(),
                 vec![Type::Named("str".to_string())],

@@ -1,4 +1,9 @@
-//! 泛型模板与类型实参合法性校验。
+//! 泛型模板与类型实参合法性校验(读共享 `Lowerer::known_types`,不自维表)。
+//!
+//! 单源:`known_types` 初集见 `super::INITIAL_KNOWN_TYPES`(trait/泛型并集,
+//! accept-more-only);内置签名源为 `builtins::registry::BUILTINS`,本文件只做
+//! 类型形参/实参合法性判定,不另存内置返回表(返回知识由 `trait_validate` 与
+//! `infer` 薄读出注册表,见 `super::trait_validate`)。
 
 use super::Lowerer;
 use huzi_ast::*;

@@ -13,9 +13,12 @@ fn fmt_return(ty: &Option<Type>) -> String {
 
 /// 内置函数返回类型表(方法 UFCS 降解与接收者推导共用)。
 ///
-/// 单源真相:已收录行由 `builtins::registry` 逐行驱动(值与旧字面量逐行一致);
-/// `Untracked` 行保持缺键——缺键与 `None` 在 `infer_method_call` 的 `vec_` 回落中
-/// 语义不同,不可合并。非分派别名/方法族(下半)保留旧字面量,输出与旧表完全一致。
+/// 单源真相:已收录行由 `builtins::registry` 逐行驱动(值与旧字面量逐行一致,
+/// 见 `registry_tests::check_return_table` 锁死);`Untracked` 行保持缺键——
+/// 缺键与 `None` 在 `infer_method_call` 的 `vec_` 回落中语义不同,不可合并。
+/// 非分派别名/方法族(下半)保留旧字面量,输出与旧表完全一致。
+/// 泛型侧推导(`infer::infer_builtin_name_type`)读同一 `BUILTINS`(薄读出),
+/// 重叠项值一致,差异项(见該函数注释)为并集保留以保接受集不变。
 pub(super) fn builtin_fn_return_types() -> HashMap<String, Option<Type>> {
     let mut map = HashMap::new();
     for spec in super::super::builtins::BUILTINS {

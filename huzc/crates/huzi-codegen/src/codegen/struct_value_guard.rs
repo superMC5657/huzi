@@ -59,7 +59,7 @@ impl<'ctx> CodeGen<'ctx> {
                 if self.structs.contains_key(n) {
                     return self.struct_has_heap_inner(n, visited);
                 }
-                let mangled = super::generic::mangle_name(n, args);
+                let mangled = super::lower::mangle_name(n, args);
                 if self.structs.contains_key(&mangled) {
                     return self.struct_has_heap_inner(&mangled, visited);
                 }
@@ -103,7 +103,7 @@ impl<'ctx> CodeGen<'ctx> {
                 if self.structs.contains_key(n) && self.struct_has_heap_inner(n, visited) {
                     return Some(n.clone());
                 }
-                let mangled = super::generic::mangle_name(n, args);
+                let mangled = super::lower::mangle_name(n, args);
                 if self.structs.contains_key(&mangled)
                     && self.struct_has_heap_inner(&mangled, visited)
                 {

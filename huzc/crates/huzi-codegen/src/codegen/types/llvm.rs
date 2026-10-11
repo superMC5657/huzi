@@ -80,7 +80,7 @@ impl<'ctx> super::CodeGen<'ctx> {
                 if name == "vec" || name == "map" || name == "Map" || name == "HashMap" {
                     return Ok(self.vec_struct_type().into());
                 }
-                let mangled = crate::codegen::generic::mangle_name(name, args);
+                let mangled = crate::codegen::lower::mangle_name(name, args);
                 if let Some((st, _)) = self.structs.get(&mangled) {
                     return Ok((*st).into());
                 }
