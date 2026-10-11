@@ -30,7 +30,7 @@
 #                            覆盖率校验防假绿；hzparse 经 `huzc build` 构建，产物固定在
 #                            examples/hzparse/hzparse.exe（*.exe 已被 gitignore 覆盖））
 #   7. ast_diff.py            自举 ast 对拍 C2（huzc --ast-json-test vs 自举 hzast --dump-json，
-#                            16 向量单行紧凑 JSON 逐字节一致 + 未知 ID 双非零，共 17/17；
+#                            36 向量单行紧凑 JSON 逐字节一致 + 未知 ID 双非零，共 37/37；
 #                            口径见 examples/hzast/CONTRACT_DRAFT.md 冻结 1-3
 #                            （转义 5 种/键序/换行 split_lines）；
 #                            hzast 经 `huzc build` 构建，产物固定在
@@ -41,7 +41,7 @@
 #                            口径见 examples/hzparse/RFC_P2B_DRAFT.md §3，与 CONTRACT 冻结 1-3 同源；
 #                            hzparse 经 `huzc build` 构建复用 examples/hzparse/hzparse.exe（*.exe 已被 gitignore 覆盖））
 #   9. p3file_mode         P3 hzast 文件模式（hzast --dump-json -i <json> 读 P2-b 落盘 JSON 重输出；
-#                            ast_diff 17/17 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，
+#                            ast_diff 37/37 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，
 #                            不扩子集；口径见 examples/hzast/src/dump.hz dump_json_file；
 #                            hzast 经 `huzc build` 构建复用 examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖）；
 #                            内置正/超临时文件只放 examples/hzast/target/tmp/p3file/（**/target/ 已忽略））
@@ -52,7 +52,7 @@
 #                            examples/hzir/target/hzir.exe（**/target/ 已忽略））
 #   注：[n/10] 编号保持不动，7b 为例外编号（执行顺序紧随阶段 7，即 7→7b→8，不占 1-10 计数）。
 #   7b. eval_diff.py         自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval，
-#                            6 行 name=value 逐字节一致，6/6；
+#                            20 行 name=value 逐字节一致，20/20；
 #                            口径见 examples/hzast/RFC.md §1；
 #                            hzast 经 `huzc build` 构建复用 examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖））
 #
@@ -203,7 +203,7 @@ else
   PASS_LIST="$PASS_LIST 6.自举parser对拍"
 fi
 
-# 阶段 7：自举 ast 对拍 C2（huzc --ast-json-test vs 自举 hzast --dump-json；C2 已验 17/17 绿）
+# 阶段 7：自举 ast 对拍 C2（huzc --ast-json-test vs 自举 hzast --dump-json；C2 已验 37/37 绿）
 echo "===== [7/10] 自举 ast 对拍 ast_diff.py ====="
 if [ "$SKIP_ASTDIFF" = "1" ]; then
   echo "SKIP [7/10]: 已按要求跳过自举 ast 对拍"
@@ -230,7 +230,7 @@ else
   PASS_LIST="$PASS_LIST 7.自举ast对拍"
 fi
 
-# 阶段 7b：自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval；6/6）
+# 阶段 7b：自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval；20/20）
 echo "===== [7b/10] 自举 eval 对拍 eval_diff.py ====="
 if [ "$SKIP_EVALDIFF" = "1" ]; then
   echo "SKIP [7b/10]: 已按要求跳过自举 eval 对拍"
@@ -285,7 +285,7 @@ else
 fi
 
 # 阶段 9：P3 hzast 文件模式（hzast --dump-json -i <json> 读 P2-b 落盘 JSON 重输出；
-#          ast_diff 17/17 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，不扩子集）
+#          ast_diff 37/37 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，不扩子集）
 echo "===== [9/10] P3 文件模式 hzast --dump-json -i ====="
 if [ "$SKIP_P3FILEMODE" = "1" ]; then
   echo "SKIP [9/10]: 已按要求跳过 P3 文件模式"
@@ -307,8 +307,8 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [9/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  # C2 回归：16 向量 + 未知 ID 双非零，共 17/17（P3 未扩变体，不断言 eval）
-  "$PY" examples/hzast/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [9/10]: 自举 ast 对拍未通过（17/17 回归）"; exit 1; }
+  # C2 回归：36 向量 + 未知 ID 双非零，共 37/37（P3 未扩变体，不断言 eval）
+  "$PY" examples/hzast/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [9/10]: 自举 ast 对拍未通过（37/37 回归）"; exit 1; }
   # P3 文件模式两例（内置正/超各一；临时文件只放仓库树内
   # examples/hzast/target/tmp/p3file/，已被 **/target/ 忽略，不用系统 Temp）：
   #   正例 P1 最小 fact+main：huzc 落盘 JSON 与 hzast 重输出须双零且经 split_lines
@@ -405,7 +405,7 @@ else
   PASS_LIST="$PASS_LIST 10.P4a对拍"
 fi
 
-# 阶段 11：Canonical 契约门禁（examples/contract 五表 + contract_check.py：
+# 阶段 11：Canonical 契约门禁（examples/contract 六表 + contract_check.py：
 #           转义/键序/向量/语料/换行与生产者一致 + 三回声字节一致；
 #           旧 [n/10] 编号保持不动，本阶段记 [11/10]；仅追加本段，未改动既有阶段）
 echo "===== [11/10] 契约门禁 contract_check.py ====="
