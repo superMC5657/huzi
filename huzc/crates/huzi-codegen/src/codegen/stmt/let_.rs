@@ -122,14 +122,14 @@ impl<'ctx> CodeGen<'ctx> {
             },
         );
         if elem.is_some() && var_type.is_struct_type() {
-            self.register_droppable(alloca, var_type, DropKind::Vec);
+            self.acquire_handle(alloca, var_type, DropKind::Vec);
             if !matches!(value_expr, Expr::Call(_) | Expr::VecEmpty(_)) && value.is_struct_value() {
                 let data = self
                     .builder
                     .build_extract_value(value.into_struct_value(), 0, "vec_data_retain")
                     .unwrap()
                     .into_pointer_value();
-                self.emit_retain_box(data)?;
+                self.alias_handle(data, DropKind::Vec)?;
             }
         }
         self.declare_local(&stmt.name, alloca, var_type, span);
@@ -162,11 +162,11 @@ impl<'ctx> CodeGen<'ctx> {
         let is_weak = self.is_weak_var(&stmt.name);
         let alloca = if is_weak {
             let a = self.build_box_alloca(var_type, &stmt.name)?;
-            self.register_droppable(a, var_type, DropKind::WeakBox);
+            self.acquire_handle(a, var_type, DropKind::WeakBox);
             a
         } else if is_box {
             let a = self.build_box_alloca(var_type, &stmt.name)?;
-            self.register_droppable(a, var_type, DropKind::Box);
+            self.acquire_handle(a, var_type, DropKind::Box);
             a
         } else {
             self.build_alloca(var_type, &stmt.name)?
@@ -175,12 +175,12 @@ impl<'ctx> CodeGen<'ctx> {
 
         if is_weak {
             if !matches!(value_expr, Expr::Null) && value.is_pointer_value() {
-                self.emit_retain_weak(value.into_pointer_value())?;
+                self.alias_handle(value.into_pointer_value(), DropKind::WeakBox)?;
             }
         } else if is_box
             && !matches!(value_expr, Expr::BoxAlloc(_) | Expr::Call(_) | Expr::Null)
                 && value.is_pointer_value() {
-                    self.emit_retain_box(value.into_pointer_value())?;
+                    self.alias_handle(value.into_pointer_value(), DropKind::Box)?;
                 }
         Ok(alloca)
     }
@@ -294,7 +294,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         let alloca = if box_inner.is_some() || is_weak {
             let a = self.build_box_alloca(ty, &stmt.name)?;
-            self.register_droppable(a, ty, drop_kind);
+            self.acquire_handle(a, ty, drop_kind);
             a
         } else {
             self.build_alloca(ty, &stmt.name)?

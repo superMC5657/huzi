@@ -35,7 +35,7 @@ impl<'ctx> CodeGen<'ctx> {
             }
             None => self.infer_box_alloc_nest(inner, val)?,
         };
-        let user_ptr = self.alloc_box_cell(val, &nest)?;
+        let user_ptr = self.heap_alloc_box_cell(val, &nest)?;
         Ok((user_ptr.into(), nest))
     }
 
@@ -82,51 +82,6 @@ impl<'ctx> CodeGen<'ctx> {
             ultimate: content.ultimate,
             depth: content.depth + 1,
         })
-    }
-
-    /// 堆单元分配:malloc(内容 + 16 字节双计数头)+ 计数器初始化 + 存入内容。
-    /// 单层单元存结构体,嵌套单元存下一层指针;返回指向用户区的指针。
-    fn alloc_box_cell(
-        &mut self,
-        val: BasicValueEnum<'ctx>,
-        nest: &BoxNest<'ctx>,
-    ) -> Result<PointerValue<'ctx>> {
-        // 堆单元类型:单层为结构体,嵌套为指针(持有下一层指针)。
-        let cell_ty = if nest.depth == 1 {
-            nest.ultimate
-        } else {
-            self.context.ptr_type(inkwell::AddressSpace::default()).into()
-        };
-        let cell_bytes = self.elem_bytes_i32(cell_ty)?;
-        let sixteen = self.context.i32_type().const_int(16, false);
-        let eight = self.context.i32_type().const_int(8, false);
-        let total_bytes = self.builder.build_int_add(cell_bytes, sixteen, "box_sz").unwrap();
-        let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
-        let raw_ptr = self
-            .builder
-            .build_call(malloc_fn, &[total_bytes.into()], "box_raw")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
-        let one_i64 = self.context.i64_type().const_int(1, false);
-        // raw_ptr + 0: weak_count = 1
-        self.builder.build_store(raw_ptr, one_i64).unwrap();
-        // raw_ptr + 8: strong_count = 1
-        let strong_ptr = unsafe {
-            self.builder
-                .build_gep(self.context.i8_type(), raw_ptr, &[eight], "box_strong_init")
-                .unwrap()
-        };
-        self.builder.build_store(strong_ptr, one_i64).unwrap();
-        // raw_ptr + 16: user_ptr
-        let user_ptr = unsafe {
-            self.builder
-                .build_gep(self.context.i8_type(), raw_ptr, &[sixteen], "box_user")
-                .unwrap()
-        };
-        self.builder.build_store(user_ptr, val).unwrap();
-        Ok(user_ptr)
     }
 
     /// 空指针常量(LLVM 层面与 `str` 同为指针,合法性由各期望位置校验)。

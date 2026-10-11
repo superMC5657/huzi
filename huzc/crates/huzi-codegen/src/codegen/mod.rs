@@ -49,6 +49,7 @@ mod map_keys;
 mod match_expr;
 mod opt;
 mod drop;
+mod heap;
 mod mem_free;
 mod runtime;
 mod rc;

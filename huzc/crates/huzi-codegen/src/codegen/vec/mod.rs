@@ -262,7 +262,7 @@ impl<'ctx> CodeGen<'ctx> {
         let vec_val = self.vec_assemble_empty(elem_type)?;
         let vec_ty = vec_val.get_type();
         let alloca = self.build_alloca(vec_ty, &stmt.name)?;
-        self.register_droppable(alloca, vec_ty, super::drop::DropKind::Vec);
+        self.acquire_handle(alloca, vec_ty, super::drop::DropKind::Vec);
         self.builder.build_store(alloca, vec_val).unwrap();
         self.scope_insert(
             stmt.name.clone(),
@@ -307,7 +307,7 @@ impl<'ctx> CodeGen<'ctx> {
         let vec_val = self.vec_assemble(coerced, elem_type)?;
         let vec_ty = vec_val.get_type();
         let alloca = self.build_alloca(vec_ty, &stmt.name)?;
-        self.register_droppable(alloca, vec_ty, super::drop::DropKind::Vec);
+        self.acquire_handle(alloca, vec_ty, super::drop::DropKind::Vec);
         self.builder.build_store(alloca, vec_val).unwrap();
         self.scope_insert(
             stmt.name.clone(),

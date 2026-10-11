@@ -29,7 +29,7 @@ impl<'ctx> CodeGen<'ctx> {
         } else {
             super::super::drop::DropKind::Box
         };
-        self.register_droppable(alloca, ptr_ty, drop_kind);
+        self.acquire_handle(alloca, ptr_ty, drop_kind);
         self.builder.build_store(alloca, ptr_ty.const_zero()).unwrap();
         self.scope_insert(
             stmt.name.clone(),
@@ -75,7 +75,7 @@ impl<'ctx> CodeGen<'ctx> {
         span: Span,
     ) -> Result<()> {
         let alloca = self.build_box_alloca(slot_ty, name)?;
-        self.register_droppable(alloca, slot_ty, super::super::drop::DropKind::Box);
+        self.acquire_handle(alloca, slot_ty, super::super::drop::DropKind::Box);
         self.builder.build_store(alloca, val).unwrap();
         self.scope_insert(
             name.to_string(),

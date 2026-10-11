@@ -106,7 +106,7 @@ impl<'ctx> CodeGen<'ctx> {
             ));
         }
         let parts = self.load_vec_parts(&slot)?;
-        self.emit_release_box(parts.data)?;
+        self.move_handle(parts.data, super::drop::DropKind::Vec)?;
         let vec_ty = self.vec_struct_type();
         let null_data = self.context.ptr_type(AddressSpace::default()).const_null();
         let zero = self.context.i32_type().const_int(0, false);
@@ -135,7 +135,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_load(slot.ty, slot.ptr, "free_box_cur")
             .unwrap()
             .into_pointer_value();
-        self.emit_release_box(cur)?;
+        self.move_handle(cur, super::drop::DropKind::Box)?;
         let null = self.context.ptr_type(AddressSpace::default()).const_null();
         self.builder.build_store(slot.ptr, null).unwrap();
         Ok(self.context.i32_type().const_int(0, false).into())
