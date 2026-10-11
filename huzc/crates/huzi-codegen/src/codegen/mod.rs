@@ -72,7 +72,7 @@ pub(super) mod generic;
 // `visible_names` 候选供未知函数拼写建议;`did_you_mean` 行为不变。
 use builtins::BUILTIN_NAMES;
 
-// `MapKind` 定义与键控布局决策收敛至 `map_kind.rs`,此处仅重导出以兼容
+// `MapKind` 定义与键控布局决策收敛至 `map_kind.rs`,此处仅私有别名以兼容
 // `super::MapKind` 调用路径(零调用方改动,纯搬移)。
 use map_kind::MapKind;
 

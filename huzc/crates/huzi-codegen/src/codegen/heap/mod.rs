@@ -21,7 +21,8 @@
 //! thin delegation, `*_impl` stays `pub(super)`): all out-of-scope files
 //! call them (or the 5 handle ops above) directly; the old `rc.rs`/`drop.rs`
 //! shim names are deleted (zero callers proven repo-wide), so no direct
-//! header/scope touches remain outside `heap/*`.
+//! header/scope touches remain outside `heap/*` (except the struct field
+//! definition in `mod.rs`, which Rust requires to stay with `CodeGen`).
 
 mod layout;
 mod retain;
