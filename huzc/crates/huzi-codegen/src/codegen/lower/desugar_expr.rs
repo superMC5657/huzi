@@ -1,12 +1,12 @@
 //! 表达式改写分发:方法调用/`format`/f-string/枚举构造/match。
 
-use super::super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result, did_you_mean};
 use std::collections::HashMap;
 
-impl TraitDesugarer {
-    pub(in super::super) fn resolve_expr(&self, expr: &mut Expr, env: &HashMap<String, Type>) -> Result<()> {
+impl Lowerer {
+    pub(super) fn resolve_expr(&self, expr: &mut Expr, env: &HashMap<String, Type>) -> Result<()> {
         match expr {
             Expr::MethodCall(mc) => {
                 self.resolve_expr(&mut mc.receiver, env)?;

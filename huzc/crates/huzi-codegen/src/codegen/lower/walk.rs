@@ -1,12 +1,12 @@
 //! 泛型单态化的 AST 遍历:表达式/语句/块的递归下降,在调用点
 //! (含与 `Enum::Variant` 同形的限定调用)触发推导与实例化。
 
-use super::Monomorphizer;
+use super::Lowerer;
 use crate::codegen::qname::qualified;
 use huzi_ast::*;
 use huzi_error::Result;
 
-impl Monomorphizer {
+impl Lowerer {
     pub(super) fn monomorphize_expr(&mut self, expr: &mut Expr) -> Result<()> {
         match expr {
             Expr::Call(c) => self.monomorphize_call_expr(c)?,
@@ -380,6 +380,36 @@ impl Monomorphizer {
         for stmt in &mut block.statements {
             self.current_span = Some(stmt.span);
             self.monomorphize_stmt(&mut stmt.node)?;
+        }
+        Ok(())
+    }
+
+    /// 顶层具体函数的单态化步骤(原顶层语句驱动的 Fn 分支,逐行同义):
+    /// 形参/返回类型替换、签名登记、函数体遍历;模板函数原样跳过。
+    pub(super) fn monomorphize_top_fn(&mut self, f: &mut FnStmt, span: Span) -> Result<()> {
+        self.current_span = Some(span);
+        if f.type_params.is_empty() {
+            for p in &mut f.params {
+                self.monomorphize_type(&mut p.param_type)?;
+            }
+            if let Some(ret) = &mut f.return_type {
+                self.monomorphize_type(ret)?;
+            }
+            self.inferrer.fn_signatures.insert(
+                f.name.clone(),
+                (
+                    f.params.iter().map(|p| p.param_type.clone()).collect(),
+                    f.return_type.clone(),
+                ),
+            );
+            self.current_fn_return = f.return_type.clone();
+            self.inferrer.enter_scope();
+            for p in &f.params {
+                self.inferrer.insert_var(&p.name, p.param_type.clone());
+            }
+            self.monomorphize_block(&mut f.body)?;
+            self.inferrer.leave_scope();
+            self.current_fn_return = None;
         }
         Ok(())
     }

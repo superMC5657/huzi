@@ -65,8 +65,8 @@ mod type_cycles;
 mod types;
 mod vec;
 mod vec_ops;
+pub(super) mod lower;
 pub(super) mod generic;
-pub(super) mod trait_;
 
 
 /// 内置函数名只读表:并入 `visible_names` 候选,供未知函数拼写建议使用。
@@ -272,9 +272,10 @@ impl<'ctx> CodeGen<'ctx> {
     }
 
     pub fn compile(&mut self, program: &Program) -> Result<()> {
-        let desugared = trait_::desugar_traits(program, &mut self.modules)?;
-        let monomorphized = generic::monomorphize_all(&desugared, &mut self.modules)?;
-        let program = &monomorphized;
+        // 前端降低由 `lower` 接口统一编排(trait 脱糖 + 泛型单态化),
+        // 排序由接口强制,此处不再分步调用。
+        let lowered = lower::lower(program, &mut self.modules)?;
+        let program = &lowered;
 
         self.prelude()?;
 

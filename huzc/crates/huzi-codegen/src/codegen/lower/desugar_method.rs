@@ -1,12 +1,12 @@
 //! 方法解析与 UFCS 降解:固有/Trait 方法、vec 前缀、全局函数、报错。
 
-use super::is_vec_type;
-use super::super::TraitDesugarer;
+use super::desugar::is_vec_type;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result, did_you_mean};
 use std::collections::HashMap;
 
-impl TraitDesugarer {
+impl Lowerer {
     pub(super) fn desugar_method_call(
         &self,
         mc: &MethodCallExpr,

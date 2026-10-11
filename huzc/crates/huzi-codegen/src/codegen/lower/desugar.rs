@@ -1,19 +1,15 @@
 //! 方法调用脱糖的语句/块遍历入口。
 //!
-//! 子模块:`stmt`(for 语句)、`expr`(表达式改写分发)、`method`
-//! (方法解析与 UFCS 降解)、`infer`(接收者类型推导)。
+//! 同组改写见平级模块:`desugar_stmt`(for 语句)、`desugar_expr`(表达式改写分发)、
+//! `desugar_method`(方法解析与 UFCS 降解)、`desugar_infer`(接收者类型推导)。
+//! (自原 `trait_/desugar/mod.rs` 纯搬移,零逻辑变化。)
 
-mod expr;
-mod infer;
-mod method;
-mod stmt;
-
-use super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::Result;
 use std::collections::HashMap;
 
-impl TraitDesugarer {
+impl Lowerer {
     pub(super) fn resolve_stmt(&self, stmt: &mut Stmt) -> Result<()> {
         let mut local_env = HashMap::new();
         self.resolve_stmt_scoped(stmt, &mut local_env)
@@ -89,7 +85,8 @@ impl TraitDesugarer {
     }
 }
 
-fn is_vec_type(ty: &Type) -> bool {
+/// 同组内置函数判定(与 `desugar_method` 共享的谓词)。
+pub(super) fn is_vec_type(ty: &Type) -> bool {
     match ty {
         Type::Applied(name, _) => name == "vec",
         Type::Named(name) => name == "vec",

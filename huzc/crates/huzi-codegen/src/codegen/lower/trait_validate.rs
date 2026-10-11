@@ -1,5 +1,5 @@
 use super::super::ModuleCode;
-use super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result, did_you_mean};
 use std::collections::{HashMap, HashSet};
@@ -11,7 +11,61 @@ fn fmt_return(ty: &Option<Type>) -> String {
         .unwrap_or_else(|| "无标注(默认 i32)".to_string())
 }
 
-impl TraitDesugarer {
+/// 内置函数返回类型表(方法 UFCS 降解与接收者推导共用)。
+pub(super) fn builtin_fn_return_types() -> HashMap<String, Option<Type>> {
+    let mut map = HashMap::new();
+    let i32_fns = [
+        "len", "push", "clear", "remove", "insert", "abs", "read_int", "write_file",
+        "parse_int", "time", "arg_count", "exit", "sleep_ms", "map_len",
+    ];
+    for f in i32_fns {
+        map.insert(f.to_string(), Some(Type::I32));
+    }
+    let str_fns = [
+        "to_string", "concat", "trim", "substring", "read_line", "read_file", "arg", "format",
+    ];
+    for f in str_fns {
+        map.insert(f.to_string(), Some(Type::Str));
+    }
+    let bool_fns = ["contains", "arg_ok", "is_eof", "map_has"];
+    for f in bool_fns {
+        map.insert(f.to_string(), Some(Type::Bool));
+    }
+    let f64_fns = [
+        "sqrt", "sin", "cos", "tan", "floor", "ceil", "round", "pow", "read_float", "parse_float",
+    ];
+    for f in f64_fns {
+        map.insert(f.to_string(), Some(Type::F64));
+    }
+    map.insert(
+        "split".to_string(),
+        Some(Type::Applied("vec".to_string(), vec![Type::Str])),
+    );
+    map.insert(
+        "process_run".to_string(),
+        Some(Type::Tuple(vec![Type::I32, Type::Str])),
+    );
+    for f in ["vec_map", "vec_filter", "map", "filter", "vec_take", "take", "vec_skip", "skip"] {
+        map.insert(
+            f.to_string(),
+            Some(Type::Applied("vec".to_string(), vec![])),
+        );
+    }
+    for f in ["vec_any", "any", "vec_all", "all"] {
+        map.insert(f.to_string(), Some(Type::Bool));
+    }
+    for f in ["vec_count", "count", "vec_for_each", "for_each"] {
+        map.insert(f.to_string(), Some(Type::I32));
+    }
+    for f in [
+        "pop", "print", "println", "eprint", "eprintln", "panic", "assert", "vec_fold", "fold",
+    ] {
+        map.insert(f.to_string(), None);
+    }
+    map
+}
+
+impl Lowerer {
     pub(super) fn collect_types_and_traits(
         &mut self,
         program: &Program,

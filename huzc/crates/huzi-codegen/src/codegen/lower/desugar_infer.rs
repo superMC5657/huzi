@@ -1,11 +1,11 @@
 //! 接收者类型推导:供方法解析前确定接收者具名类型。
 
-use super::super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use std::collections::HashMap;
 
-impl TraitDesugarer {
-    pub(in super::super) fn infer_expr_type(&self, expr: &Expr, env: &HashMap<String, Type>) -> Option<Type> {
+impl Lowerer {
+    pub(super) fn infer_expr_type(&self, expr: &Expr, env: &HashMap<String, Type>) -> Option<Type> {
         match expr {
             Expr::Ident(name) => env.get(name).cloned(),
             Expr::Literal(lit) => match lit {

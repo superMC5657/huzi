@@ -1,4 +1,4 @@
-use super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result};
 use std::collections::HashMap;
@@ -8,7 +8,7 @@ enum FormatPart {
     Placeholder,
 }
 
-impl TraitDesugarer {
+impl Lowerer {
     /// 将 `format("...", args...)` 内置调用编译期脱糖展开为高效的 `concat(...)` 与 `to_string(...)` 调用。
     pub(super) fn desugar_format_call(
         &self,

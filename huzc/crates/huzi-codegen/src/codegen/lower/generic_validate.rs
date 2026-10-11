@@ -1,10 +1,10 @@
 //! 泛型模板与类型实参合法性校验。
 
-use super::Monomorphizer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result, did_you_mean};
 
-impl Monomorphizer {
+impl Lowerer {
     pub(super) fn collect_templates(&mut self, program: &Program) -> Result<()> {
         self.collect_scoped_templates(None, program)
     }

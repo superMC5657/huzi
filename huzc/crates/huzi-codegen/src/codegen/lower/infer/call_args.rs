@@ -33,7 +33,7 @@ impl super::TypeInferrer {
             }
         }
         for (idx, (param, arg)) in template.params.iter().zip(args.iter()).enumerate() {
-            let expected_ty = crate::codegen::generic::subst::substitute_type(&param.param_type, &inferred);
+            let expected_ty = crate::codegen::lower::subst::substitute_type(&param.param_type, &inferred);
             let arg_ty = match arg {
                 Expr::Closure(c) => self.infer_closure_type(c, Some(&expected_ty)),
                 _ => self.infer_expr_type(arg),

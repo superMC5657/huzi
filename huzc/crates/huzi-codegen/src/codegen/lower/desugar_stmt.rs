@@ -1,11 +1,11 @@
 //! for 语句脱糖:区间/数组源改写并绑定循环变量类型。
 
-use super::super::TraitDesugarer;
+use super::Lowerer;
 use huzi_ast::*;
 use huzi_error::Result;
 use std::collections::HashMap;
 
-impl TraitDesugarer {
+impl Lowerer {
     pub(super) fn resolve_for_stmt(&self, f: &mut ForStmt, env: &mut HashMap<String, Type>) -> Result<()> {
         match &mut f.source {
             ForSource::Range { start, end } => {

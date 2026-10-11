@@ -1,7 +1,7 @@
 //! 单态化分派:类型遍历(`monomorphize_type`)与调用点泛型推导加实例化触发
 //! (`try_monomorphize_call`)。(自 `generic/mod.rs` 纯搬移,零逻辑变化。)
 
-use super::Monomorphizer;
+use super::Lowerer;
 use super::mangle_name;
 use super::substitute_type;
 use crate::codegen::qname::bare_name;
@@ -9,7 +9,7 @@ use huzi_ast::*;
 use huzi_error::{Result, did_you_mean};
 use std::collections::HashMap;
 
-impl Monomorphizer {
+impl Lowerer {
     pub(super) fn monomorphize_type(&mut self, ty: &mut Type) -> Result<()> {
         match ty {
             Type::Applied(name, args) => {
