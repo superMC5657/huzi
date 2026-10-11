@@ -15,15 +15,16 @@ pub use comments::{collect_comments, CommentInfo};
 pub use run::run_fmt;
 use huzi_ast::*;
 use huzi_error::HuziError;
-use huzi_lexer::Lexer;
-use huzi_parser::Parser as HuziParser;
 
 pub fn format_source(source: &str) -> Result<String, HuziError> {
     let comments = collect_comments(source);
-    let mut lexer = Lexer::new(source.to_string());
-    let tokens = lexer.tokenize()?;
-    let mut parser = HuziParser::new(tokens);
-    let program = parser.parse()?;
+    // 经共享查询复用 lex→parse;符号表对 fmt 无用但查询统一返回
+    // (单次线性收集,相对 lex+parse 可忽略),保持 ONE-function 入口。
+    // 首错即停等价于旧 `Parser::parse`(recoverable 首条)。
+    let (program, _symbols, errors) = huzi_parser::parse_with_symbols(source);
+    if let Some(first) = errors.into_iter().next() {
+        return Err(first);
+    }
     Ok(format_program(&program, comments))
 }
 
