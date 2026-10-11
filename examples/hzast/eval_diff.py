@@ -33,7 +33,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 20 行名前缀（顺序固定，含 `=` 后缀原文；机读家 examples/contract/vector_ids.json[eval]）。
+# 20 行名前缀（顺序固定，含 `=` 后缀原文；机读家 examples/contract/vector_ids.json[eval]；管线阶段见 pipeline.json[symbols_eval]，本脚本为该阶段适配器）。
 EVAL_NAMES = _contract_load("vector_ids.json")["eval"]
 
 

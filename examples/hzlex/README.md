@@ -28,8 +28,8 @@ python examples/hzlex/dump_diff.py ./huzc/target/debug/huzc ./examples/hzlex/hzl
 python examples/hzlex/dump_diff.py ./huzc/target/debug/huzc ./examples/hzlex/hzlex huzi-src
 ```
 
-脚本只做文本对拍(逐文件跑双方 dump 并 `diff --strip-trailing-cr`,
-汇总 PASS/FAIL 计数,有 FAIL 即非零退出),不解析语义。交叉对拍的
+脚本只做文本对拍(逐文件跑双方 dump 并按 `split_lines` 二进制安全切分比较,
+汇总 PASS/FAIL 计数,有 FAIL 即非零退出),不解析语义。换行口径见 `examples/contract/split_lines.json`，管线 lex 阶段见 `examples/contract/pipeline.json`。交叉对拍的
 validation owner 为 orchestrator(需等 Rust 侧 `--dump-tokens` 落盘)。
 
 ## 用法

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-# contract_check.py —— Canonical JSON / eval / parse-stats 契约门禁（examples/contract 五表的唯一校验器）。
+# contract_check.py —— Canonical JSON / eval / parse-stats 契约门禁（examples/contract 六表的唯一校验器）。
 #
 # 用法（仓库根）:
 #   python examples/contract/contract_check.py
 #   HUZC_BIN=... HZAST_BIN=... HZPARSE_BIN=... python examples/contract/contract_check.py
 #
 # 校验内容（执行优先于解析）:
-#   (a) 五表与实际生产者一致：转义/键序对双侧二进制实际输出断言；
+#   (a) 六表与实际生产者一致：转义/键序对双侧二进制实际输出断言；
 #       向量 ID / 行名 / 语料与 Rust、Huzi、Python 三侧来源三方一致；
-#       split_lines 七处文本一致并执行十六进制向量。
+#       split_lines 七处文本一致并执行十六进制向量；
+#       管线深模块 pipeline.json 声明的 lex→parse→symbols→lower 六阶段与各表/适配器一致。
 #   (b) 三回声字节一致：直接运行 ast_diff.py / eval_diff.py / parse_diff.py（rc 须 0）。
+#
+# 三态语义（冻结）：exec.*（双侧运行字节断言）+ agree.*（三方一致，含 agree.pipeline.*）
+# + oracle.*（三回声）。新增只落在 agree.pipeline.*，不动既有三态。
 #
 # 退出码: 全部 PASS 返回 0；任一 FAIL 返回 1。仅 Python 3 标准库，无新依赖。
 
@@ -306,6 +310,59 @@ def check_split_lines():
 # 迁移等值性证明在重构当时已成立，现由执行门禁承接同值验证（exec.* 双侧运行
 # 字节断言 + agree.* 三方一致 + oracle.* 三回声），它们对活二进制断言而非死字面量。
 
+def check_pipeline():
+    pipe = load("pipeline.json")
+    stages = pipe.get("stages", {})
+    note(set(stages) == {"lex", "parse", "parse_ast", "symbols_json", "symbols_eval", "lower"},
+         "agree.pipeline.stages", ",".join(sorted(stages)))
+    corp = load("corpus.json")
+    vec = load("vector_ids.json")
+    split = load("split_lines.json")
+    ok_counts = (
+        stages.get("lex", {}).get("count", {}).get("split_vectors") == len(split["vectors"]) == 5
+        and stages.get("lex", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 132
+        and stages.get("parse", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 132
+        and stages.get("parse", {}).get("count", {}).get("negatives") == len(corp["negatives"]) == 4
+        and stages.get("symbols_json", {}).get("count", {}).get("ast") == len(vec["ast"]) == 36
+        and stages.get("symbols_eval", {}).get("count", {}).get("eval") == len(vec["eval"]) == 20
+        and stages.get("lower", {}).get("count", {}).get("cases") == len(corp["hzir"]["cases"]) == 3
+        and stages.get("lower", {}).get("count", {}).get("templates") == len(corp["hzir"]["templates"]) == 5
+    )
+    note(ok_counts, "agree.pipeline.counts", "lex5/corpus132/neg4/ast36/eval20/hzir3+5")
+    adapters = [stages[k].get("adapter", "") for k in
+                ("lex", "parse", "parse_ast", "symbols_json", "symbols_eval", "lower")]
+    ok_ad = all(a and os.path.isfile(os.path.join(REPO, *a.split("/"))) for a in adapters)
+    note(ok_ad, "agree.pipeline.adapters", "%d adapters" % len(adapters))
+    with open(os.path.join(REPO, "check.sh"), encoding="utf-8") as f:
+        sh = f.read()
+    m_pos = re.search(r'POS_SRC\s*=\s*"([^"]+)"', sh)
+    m_neg = re.search(r'NEG_SRC\s*=\s*"([^"]+)"', sh)
+    m_js = re.search(r"NEG_JSON\s*=\s*'([^']+)'", sh)
+    ok_probes = (
+        m_pos is not None and m_neg is not None and m_js is not None
+        and m_pos.group(1) == corp["parse_ast_builtin"]["pos_src"]
+        and m_neg.group(1) == corp["parse_ast_builtin"]["neg_src"]
+        and m_js.group(1) == pipe["probes"]["neg_json"]
+        and pipe["probes"]["pos_src_ref"] == "corpus.json:parse_ast_builtin.pos_src"
+        and pipe["probes"]["neg_src_ref"] == "corpus.json:parse_ast_builtin.neg_src"
+    )
+    note(ok_probes, "agree.pipeline.p1_probes", "pos/neg/neg_json == check.sh P3EOF")
+    try:
+        dump_mod = import_script(os.path.join("examples", "hzlex"), "dump_diff")
+        dump_mod.check_contract_single_source()
+        ok_dump = True
+    except Exception as e:
+        ok_dump = False
+        print("  pipeline.dump_gate %s" % e)
+    note(ok_dump, "agree.pipeline.lex_gate", "dump_diff split gate silent-pass")
+    try:
+        ast_mod = import_script(os.path.join("examples", "hzast"), "ast_diff")
+        ok_unk = ast_mod.UNKNOWN_ID == vec["unknown_id"]
+    except Exception:
+        ok_unk = False
+    note(ok_unk, "agree.pipeline.unknown_id", "ast_diff.UNKNOWN_ID == table")
+
+
 def check_oracles(huzc, hzast, hzparse):
     scripts = [
         ("ast", os.path.join(REPO, "examples", "hzast", "ast_diff.py"), [huzc, hzast]),
@@ -331,6 +388,7 @@ def main():
     check_filemode_exec(huzc, hzast)
     check_three_way()
     check_split_lines()
+    check_pipeline()
     check_oracles(huzc, hzast, hzparse)
     print("-----------------------------")
     if FAILED:

@@ -54,7 +54,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 对拍/模板用例机读家 examples/contract/corpus.json[hzir]（值与原来字面量一致）。
+# 对拍/模板用例机读家 examples/contract/corpus.json[hzir]（值与原来字面量一致）；管线阶段见 pipeline.json[lower]，本脚本为该阶段适配器。
 CASES = [tuple(c) for c in _contract_load("corpus.json")["hzir"]["cases"]]
 
 # 模板用例（P4-b 起；tag 为 hzir_s<tag> 后缀，无 json 项）。

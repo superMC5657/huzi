@@ -39,6 +39,9 @@ def _contract_load(name):
 
 IDS = _contract_load("vector_ids.json")["ast"]
 
+# 双非零否定探针（机读家 examples/contract/vector_ids.json[unknown_id]；管线阶段见 pipeline.json[symbols_json]）。
+UNKNOWN_ID = _contract_load("vector_ids.json")["unknown_id"]
+
 
 def split_lines(raw):
     parts = raw.split(b'\n')
@@ -86,8 +89,8 @@ def main(argv):
             passed += 1
         else:
             failed += 1
-    pa = subprocess.run([huzc, "--ast-json-test", "no_such_id"], capture_output=True)
-    pb = subprocess.run([hzast, "--dump-json", "no_such_id"], capture_output=True)
+    pa = subprocess.run([huzc, "--ast-json-test", UNKNOWN_ID], capture_output=True)
+    pb = subprocess.run([hzast, "--dump-json", UNKNOWN_ID], capture_output=True)
     if pa.returncode != 0 and pb.returncode != 0:
         print("PASS(neg): unknown id both non-zero")
         passed += 1

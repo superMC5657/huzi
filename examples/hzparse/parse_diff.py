@@ -45,7 +45,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 覆盖域 / 内置负例机读家 examples/contract/corpus.json（语料清单仍读 corpus.hz 本体，防假绿）。
+# 覆盖域 / 内置负例机读家 examples/contract/corpus.json（语料清单仍读 corpus.hz 本体，防假绿）；管线阶段见 pipeline.json[parse]，本脚本为该阶段适配器。
 SPEC = _contract_load("corpus.json")
 NEGATIVES = SPEC["negatives"]
 

@@ -48,7 +48,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 内置正/超例机读家 examples/contract/corpus.json[parse_ast_builtin]（与本地验证同文件）。
+# 内置正/超例机读家 examples/contract/corpus.json[parse_ast_builtin]（与本地验证同文件）；管线阶段见 pipeline.json[parse_ast]，本脚本为该阶段适配器。
 POS_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["pos_src"]
 NEG_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["neg_src"]
 

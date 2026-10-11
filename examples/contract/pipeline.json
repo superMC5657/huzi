@@ -1,0 +1,52 @@
+{
+  "note": "管线阶段断言期望深模块：lex→parse→symbols→lower 各阶段期望向量收敛到 contract 共享表，各 hz* 示例退化为该期望上的阶段适配器。只共享期望数据（json）+ 运行脚本，无示例之间或对编译器的代码依赖，各示例仍可独立闭环运行。全部值逐字派生自当前表/脚本/check.sh P3EOF，未重设计；行为冻结，改值即改字节。",
+  "stages": {
+    "lex": {
+      "table": "split_lines.json",
+      "keys": ["rule", "vectors"],
+      "adapter": "examples/hzlex/dump_diff.py",
+      "corpus_ref": "corpus.json:corpus_files",
+      "count": {"split_vectors": 5, "corpus_files": 132},
+      "note": "lex 文本对拍：corpus 全量 dump 字节一致 + split_lines 换行归一；dump_diff 无其他硬编码常量，启动即验 split_lines.json 向量，删 contract 则 FAIL（单源证明）。"
+    },
+    "parse": {
+      "table": "corpus.json",
+      "keys": ["corpus_files", "coverage", "negatives"],
+      "adapter": "examples/hzparse/parse_diff.py",
+      "count": {"corpus_files": 132, "negatives": 4},
+      "note": "parse 九维统计 + 首错行列 + fd==corpus 覆盖；语料清单仍读 corpus.hz 本体防假绿，覆盖域/负例单源自本表。"
+    },
+    "parse_ast": {
+      "table": "corpus.json",
+      "keys": ["parse_ast_builtin"],
+      "adapter": "examples/hzparse/parse_ast_diff.py",
+      "note": "P1 子集交集 + 内置正/超各一；正例须双零逐字节，超例须双非零；check.sh P3EOF 同值由校验器锁死（不改 check.sh）。"
+    },
+    "symbols_json": {
+      "tables": ["vector_ids.json:ast,unknown_id", "escapes.json:table", "key_order.json:order"],
+      "adapter": "examples/hzast/ast_diff.py",
+      "count": {"ast": 36},
+      "note": "36 向量单行紧凑 JSON 逐字节 + 未知 ID 双非零探针；探针 ID 单源自 vector_ids.json[unknown_id]。"
+    },
+    "symbols_eval": {
+      "table": "vector_ids.json",
+      "keys": ["eval"],
+      "adapter": "examples/hzast/eval_diff.py",
+      "count": {"eval": 20},
+      "note": "20 行 name=value（含 = 后缀原文）双侧字节一致 + 行名前缀断言；顺序与 eval_ref.hz 前缀一致。"
+    },
+    "lower": {
+      "table": "corpus.json",
+      "keys": ["hzir"],
+      "adapter": "examples/hzir/hzir_diff.py",
+      "count": {"cases": 3, "templates": 5},
+      "note": "JSON 3：direct==json==expected + 旧.ll==新.ll + expected 末尾换行；模板 5：direct==template==expected + json-neg；期望字节仍在 expected/*.stdout 与 json/*.json 原位，contract 只 pin 清单三元组。"
+    }
+  },
+  "probes": {
+    "note": "P1 正/超探针：pos_src/neg_src 唯一机读家仍为 corpus.json[parse_ast_builtin]，本节只声明引用；neg_json 为 check.sh P3 文件模式超集 JSON 探针的逐字抄录（此前无家），现以本表为家，check.sh 内联值须与之同值（由校验器锁死，不改 check.sh）。",
+    "pos_src_ref": "corpus.json:parse_ast_builtin.pos_src",
+    "neg_src_ref": "corpus.json:parse_ast_builtin.neg_src",
+    "neg_json": "{\"fns\":[],\"main\":[{\"kind\":\"match\",\"expr\":{\"kind\":\"num\",\"value\":1}}]}"
+  }
+}

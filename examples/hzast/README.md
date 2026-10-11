@@ -48,15 +48,15 @@ huzc/target/debug/huzc build --path examples/hzast --output /tmp/hzast
 /tmp/hzast --selftest
 /tmp/hzast   # 同上，缺省参数默认跑自测
 
-# 3. C1 对拍：--dump-eval 6 行 vs 原生 eval_ref.hz（直写算式、不经 eval）
+# 3. C1 对拍：--dump-eval 20 行 vs 原生 eval_ref.hz（直写算式、不经 eval；行名前缀见 `examples/contract/vector_ids.json[eval]`，管线 symbols_eval 阶段）
 python examples/hzast/eval_diff.py ./huzc/target/debug/huzc /tmp/hzast
 
-# 4. C2 对拍：16 个固定向量 ID 的单行 JSON 逐字节比较
+# 4. C2 对拍：36 个固定向量 ID 的单行 JSON 逐字节比较（向量见 `examples/contract/vector_ids.json[ast]`，管线 symbols_json 阶段）
 python examples/hzast/ast_diff.py ./huzc/target/debug/huzc /tmp/hzast
 ```
 
-- `--dump-eval` 打印 6 行 `name=value`
-  （`arithmetic/variables/conditional/while/fact/str`），顺序固定；
+- `--dump-eval` 打印 20 行 `name=value`
+  （顺序固定，见 `examples/contract/vector_ids.json[eval]`）；
   `eval_ref.hz` 由脚本即时编译执行，两侧按 `b'\n'` 切分、二进制安全比较，不 strip。
 - `--dump-json <id>` 打印单个向量 ID 的单行紧凑 JSON；
   未知 ID 两侧均非零退出（Rust 侧 `eprintln+exit1`，Huzi 侧 `panic`）。
@@ -71,7 +71,7 @@ python examples/hzast/ast_diff.py ./huzc/target/debug/huzc /tmp/hzast
 | `src/ast.hz` | Expr/Stmt/值构造子（Box 透明、无 Span 建模） |
 | `src/eval.hz` | 树遍历求值器（环境 + 函数表） |
 | `src/json.hz` | Canonical JSON 手写序列化（含 5 种转义） |
-| `src/vectors.hz` | 16 个固定向量 ID 的 JSON 语料 |
+| `src/vectors.hz` | 36 个固定向量 ID 的 JSON 语料（见 `examples/contract/vector_ids.json[ast]`） |
 | `src/dump.hz` | `--dump-eval/--dump-json` 打印（与自测同构，不断言） |
 | `eval_ref.hz` | C1 原生参照（huzc 直编译，不经 eval） |
 | `ast_diff.py` / `eval_diff.py` | C2 / C1 对拍脚本 |
