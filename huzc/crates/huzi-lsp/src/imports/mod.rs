@@ -190,7 +190,7 @@ fn double_colon_at(line: &str, char_col: usize) -> Option<(String, String)> {
     None
 }
 
-/// 全文 import 表中找绑定名为 `bind` 的点分名(末段匹配)。
+/// 全文 import 表中找绑定名为 `bind` 的点分名(末段匹配,单一定義于共享 `bind_name`)。
 pub(crate) fn find_import_for_bind(text: &str, bind: &str) -> Option<String> {
     let rope = Rope::from_str(text);
     for idx in 0..rope.len_lines() {
@@ -200,7 +200,7 @@ pub(crate) fn find_import_for_bind(text: &str, bind: &str) -> Option<String> {
             .take_while(|c| *c != '\n' && *c != '\r')
             .collect();
         if let Some(name) = import_path_on_line(&line) {
-            if name.rsplit('.').next() == Some(bind) || name == bind {
+            if huzi_resolve::bind_name(&name) == bind {
                 return Some(name);
             }
         }

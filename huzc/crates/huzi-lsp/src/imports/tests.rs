@@ -4,11 +4,7 @@ use super::*;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// 相对路径试探的纯逻辑:点分名 -> 子路径(供单测锁定映射规则)。
-fn import_to_relpath(import_name: &str) -> PathBuf {
-    let rel: PathBuf = import_name.split('.').collect();
-    rel.with_extension("hz")
-}
+/// 相对路径映射单一定義于共享 `huzi_resolve::import_to_rel`,此处直接复用锁定。
 
 /// 并行安全的唯一临时目录。
 fn unique_dir(tag: &str) -> PathBuf {
@@ -30,10 +26,10 @@ fn dotted_name_maps_to_nested_hz_path() {
     // When: 转相对路径
     // Then: 段转子目录并加 .hz 后缀
     assert_eq!(
-        import_to_relpath("mods.helpers"),
+        huzi_resolve::import_to_rel("mods.helpers"),
         Path::new("mods/helpers.hz")
     );
-    assert_eq!(import_to_relpath("math"), Path::new("math.hz"));
+    assert_eq!(huzi_resolve::import_to_rel("math"), Path::new("math.hz"));
 }
 
 #[test]
