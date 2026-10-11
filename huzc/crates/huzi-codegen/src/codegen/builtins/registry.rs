@@ -41,7 +41,7 @@ pub(in crate::codegen) type BuiltinHook =
 /// `Unit` = 无标注记 `None`;`Untracked` = 保持缺键(与 `None` 在方法回落中语义不同)。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(in crate::codegen) enum RetKind {
-    I32, Str, Bool, F64, VecStr, TupleI32Str, Unit, Untracked,
+    I32, I64, Str, Bool, F64, VecStr, TupleI32Str, Unit, Untracked,
 }
 
 impl RetKind {
@@ -49,6 +49,7 @@ impl RetKind {
     pub(in crate::codegen) fn fn_return_entry(self) -> Option<Option<Type>> {
         match self {
             RetKind::I32 => Some(Some(Type::I32)),
+            RetKind::I64 => Some(Some(Type::I64)),
             RetKind::Str => Some(Some(Type::Str)),
             RetKind::Bool => Some(Some(Type::Bool)),
             RetKind::F64 => Some(Some(Type::F64)),
@@ -119,7 +120,7 @@ builtin_table! {
     "is_eof", 0, 0, RetKind::Bool, hook_is_eof;
     "rand", 0, 0, RetKind::Untracked, hook_rand;
     "srand", 1, 1, RetKind::Untracked, hook_srand;
-    "time", 0, 0, RetKind::I32, hook_time;
+    "time", 0, 0, RetKind::I64, hook_time;
     "localtime", 1, 1, RetKind::Untracked, hook_localtime;
     "exit", 1, 1, RetKind::I32, hook_exit;
     "panic", 1, 1, RetKind::Unit, hook_panic;

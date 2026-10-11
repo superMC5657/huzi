@@ -295,6 +295,7 @@ mod tests {
             }
         }
         expect_return(drifts, "len", Some(Some(Type::I32)));
+        expect_return(drifts, "time", Some(Some(Type::I64)));
         expect_return(drifts, "split", Some(Some(Type::Applied("vec".to_string(), vec![Type::Str]))));
         expect_return(
             drifts,

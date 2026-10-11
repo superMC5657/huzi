@@ -197,7 +197,7 @@ impl TypeInferrer {
     /// 推导侧 `Named` 风格(与字面量/变量风格一致,避免 `I32` 与 `Named("i32")`
     /// 的 `PartialEq` 分裂导致误报推导冲突)。
     /// 并集保留(accept-more-only,逐项已核对,行为零变化):
-    /// - `time` 保持 `i64`(注册表为 `I32`,docs/LLVM 均为 `i64`,差异另开修复提交);
+    /// - `time` 经注册表直通 `i64`(`RetKind::I64`,与 docs/LLVM 一致);
     /// - `format` 非分派别名(注册表不收录)保持 `str`;
     /// - `Untracked` 但旧推导已知的 `rand`/`ref_count`/`weak_count`(`i32`)、
     ///   `read_file_ok`(`bool`)、`map_keys`(`vec<str>`)保持回落;
@@ -208,9 +208,6 @@ impl TypeInferrer {
     /// `pow`/`parse_float`(`f64`)、`parse_int`/`exit`/`sleep_ms`/`write_file`/
     /// `push`/`remove`/`insert`/`clear`(`i32`)、`split`(`vec<str>`)等。
     fn infer_builtin_name_type(&self, name: &str) -> Option<Type> {
-        if name == "time" {
-            return Some(Type::Named("i64".to_string()));
-        }
         if let Some(ty) = Self::registry_infer_type(name) {
             return Some(ty);
         }
