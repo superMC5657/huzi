@@ -176,6 +176,25 @@ fn parse_still_returns_first_error() {
     assert_eq!((err.line(), err.column()), (1, 9));
 }
 
+/// 形参栈泄漏锁定：坏 struct 的 `<T>` 在错误路径也必须弹出，后续 `T` 应为具名类型而非泛型。
+#[test]
+fn recoverable_pops_type_params_on_struct_error() {
+    let (program, errors) = parse_recoverable("struct Foo<T> {\nbad\n}\nlet x: T = 1");
+    assert!(!errors.is_empty(), "broken struct field must error");
+    let let_stmt = program
+        .statements
+        .iter()
+        .find_map(|s| match &s.node {
+            Stmt::Let(l) if l.name == "x" => Some(l),
+            _ => None,
+        })
+        .expect("let x after the broken struct must survive recovery");
+    assert!(
+        matches!(&let_stmt.type_annotation, Some(Type::Named(name)) if name == "T"),
+        "T outside the broken struct must be Named, not Generic"
+    );
+}
+
 /// 行首 `*` 为前缀解引用,不与上一行粘连成乘法;同行 `*` 仍为乘法。
 #[test]
 fn leading_star_is_deref_not_mul_continuation() {
