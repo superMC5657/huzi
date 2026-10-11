@@ -21,6 +21,7 @@ huzi-lexer = { path = "../huzi-lexer" }
 huzi-parser = { path = "../huzi-parser" }
 huzi-codegen = { path = "../huzi-codegen" }
 huzi-error = { path = "../huzi-error" }
+huzi-resolve = { path = "../huzi-resolve" }
 clap = { version = "4.5", features = ["derive"] }
 hex = "0.4"
 sha2 = "0.10"

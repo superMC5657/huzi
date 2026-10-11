@@ -19,7 +19,7 @@ impl<'ctx> CodeGen<'ctx> {
 
                 if exp.is_wildcard {
                     // 例如：export calc::*
-                    let target_prefix = format!("{}::", exp.path);
+                    let target_prefix = huzi_resolve::export_target_prefix(&exp.path);
 
                     let matching_structs: Vec<(String, String)> = self
                         .structs
@@ -27,7 +27,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let item_name = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}", pkg_prefix, item_name))
+                            (k.clone(), huzi_resolve::export_alias_leaf(pkg_prefix, item_name))
                         })
                         .collect();
                     for (src_key, alias_key) in matching_structs {
@@ -42,7 +42,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let item_name = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}", pkg_prefix, item_name))
+                            (k.clone(), huzi_resolve::export_alias_leaf(pkg_prefix, item_name))
                         })
                         .collect();
                     for (src_key, alias_key) in matching_enums {
@@ -54,7 +54,7 @@ impl<'ctx> CodeGen<'ctx> {
                     // 例如：export calc::MyStruct
                     let src_key = &exp.path;
                     let item_name = exp.path.rsplit("::").next().unwrap_or(&exp.path);
-                    let alias_key = format!("{}::{}", pkg_prefix, item_name);
+                    let alias_key = huzi_resolve::export_alias_leaf(pkg_prefix, item_name);
 
                     if let Some(st) = self.structs.get(src_key).cloned() {
                         self.structs.insert(alias_key.clone(), st);
@@ -64,7 +64,7 @@ impl<'ctx> CodeGen<'ctx> {
                     }
                 } else {
                     // 例如：export calc
-                    let target_prefix = format!("{}::", exp.path);
+                    let target_prefix = huzi_resolve::export_target_prefix(&exp.path);
 
                     let matching_structs: Vec<(String, String)> = self
                         .structs
@@ -72,7 +72,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let sub_path = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}::{}", pkg_prefix, exp.path, sub_path))
+                            (k.clone(), huzi_resolve::export_alias_nested(pkg_prefix, &exp.path, sub_path))
                         })
                         .collect();
                     for (src_key, alias_key) in matching_structs {
@@ -87,7 +87,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let sub_path = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}::{}", pkg_prefix, exp.path, sub_path))
+                            (k.clone(), huzi_resolve::export_alias_nested(pkg_prefix, &exp.path, sub_path))
                         })
                         .collect();
                     for (src_key, alias_key) in matching_enums {
@@ -112,7 +112,7 @@ impl<'ctx> CodeGen<'ctx> {
 
                 if exp.is_wildcard {
                     // 例如：export calc::*
-                    let target_prefix = format!("{}::", exp.path);
+                    let target_prefix = huzi_resolve::export_target_prefix(&exp.path);
 
                     let matching_fns: Vec<(String, String)> = self
                         .functions
@@ -120,7 +120,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let item_name = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}", pkg_prefix, item_name))
+                            (k.clone(), huzi_resolve::export_alias_leaf(pkg_prefix, item_name))
                         })
                         .collect();
 
@@ -142,7 +142,7 @@ impl<'ctx> CodeGen<'ctx> {
                     // 例如：export calc::add
                     let src_key = &exp.path;
                     let item_name = exp.path.rsplit("::").next().unwrap_or(&exp.path);
-                    let alias_key = format!("{}::{}", pkg_prefix, item_name);
+                    let alias_key = huzi_resolve::export_alias_leaf(pkg_prefix, item_name);
 
                     if let Some(fn_val) = self.functions.get(src_key).cloned() {
                         self.functions.insert(alias_key.clone(), fn_val);
@@ -159,7 +159,7 @@ impl<'ctx> CodeGen<'ctx> {
                 } else {
                     // 例如：export calc
                     // 重导出子模块层级：calc::add -> my_math::calc::add
-                    let target_prefix = format!("{}::", exp.path);
+                    let target_prefix = huzi_resolve::export_target_prefix(&exp.path);
 
                     let matching_fns: Vec<(String, String)> = self
                         .functions
@@ -167,7 +167,7 @@ impl<'ctx> CodeGen<'ctx> {
                         .filter(|k| k.starts_with(&target_prefix))
                         .map(|k| {
                             let sub_path = k.strip_prefix(&target_prefix).unwrap();
-                            (k.clone(), format!("{}::{}::{}", pkg_prefix, exp.path, sub_path))
+                            (k.clone(), huzi_resolve::export_alias_nested(pkg_prefix, &exp.path, sub_path))
                         })
                         .collect();
 

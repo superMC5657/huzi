@@ -1,0 +1,8 @@
+[package]
+name = "huzi-resolve"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Shared module-resolution policy tables and pure probe helpers for the Huzi toolchain"
+repository.workspace = true

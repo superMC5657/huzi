@@ -106,12 +106,12 @@ pub fn resolve_import_uri(
 }
 
 /// 点分 import 名 -> 模块文件路径(经共享候选根逐个探查)。
+/// 相对路径映射单一定義于 `huzi_resolve`,此处只组合候选根顺序。
 fn resolve_module_path(
     import_name: &str,
     current_uri: Option<&Uri>,
 ) -> Option<PathBuf> {
-    let rel: PathBuf = import_name.split('.').collect();
-    let file = rel.with_extension("hz");
+    let file = huzi_resolve::import_to_rel(import_name);
     for root in crate::stditems::module_file_roots(current_uri) {
         if let Some(hit) = crate::stditems::probe_entry_file(&root, &file) {
             return Some(hit);

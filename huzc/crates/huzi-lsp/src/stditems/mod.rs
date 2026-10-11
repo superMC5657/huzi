@@ -1,6 +1,6 @@
 //! L3/L4 级能力:std import 感知与 trait/impl 成员(补全与跳转共用)。
 //!
-//! - L3:按 `huzc modules.rs probe_entry_file` 语义解析模块文件
+//! - L3:按共享 `huzi_resolve` 探查语义解析模块文件
 //!   (直连 `<root>/<a/b.hz>` → `<stem>/huzi.toml` 的 `lib_entry` →
 //!   `<stem>/{src/lib.hz, lib.hz, src/mod.hz, mod.hz}`);读
 //!   `std/lib.hz` export 表做 `std::` 补全,`<bind>::` 读目标文件
@@ -10,17 +10,11 @@
 //!
 //! 子模块:`roots`(模块入口探查与候选根)、`binds`(`<bind>::` 与文件符号补全)、
 //! `members`(目标文件方法与 std 前缀/impl/trait 补全)。
+//! 顺序表单一定義于 `huzi_resolve::tables`,此处不再重复。
 
 mod binds;
 mod members;
 mod roots;
-
-/// `<stem>` 下的入口候选(与 `modules.rs` 顺序一致)。
-const STEM_CANDIDATES: &[&str] = &["src/lib.hz", "lib.hz", "src/mod.hz", "mod.hz"];
-
-/// `huzi-src` 相对探查后缀(与 `imports.rs` 存量顺序一致)。
-const HUZI_SRC_SUBS: &[&str] =
-    &["huzi-src", "../huzi-src", "../../huzi-src", "../../../huzi-src"];
 
 pub(crate) use binds::bind_items;
 pub(crate) use members::{impl_method_items, std_prefix_items, trait_method_items};

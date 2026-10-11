@@ -8,6 +8,7 @@ members = [
     "crates/huzi-codegen",
     "crates/huzi-error",
     "crates/huzi-lsp",
+    "crates/huzi-resolve",
 ]
 
 [workspace.package]

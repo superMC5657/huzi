@@ -79,8 +79,7 @@ pub(super) fn extract_imports(program: &mut Program) -> Vec<String> {
     });
     for stmt in &program.statements {
         if let Stmt::Export(exp) = &stmt.node {
-            let root_mod = exp.path.split("::").next().unwrap_or(&exp.path);
-            let root_mod = root_mod.split('.').next().unwrap_or(root_mod);
+            let root_mod = huzi_resolve::export_root(&exp.path);
             if !names.contains(&root_mod.to_string()) {
                 names.push(root_mod.to_string());
             }
@@ -90,8 +89,9 @@ pub(super) fn extract_imports(program: &mut Program) -> Vec<String> {
 }
 
 /// import 名的符号绑定名:点分路径取末段(`mods.helpers` -> `helpers`)。
+/// 单一定義于 `huzi_resolve`,此处薄包装供内存加载器复用。
 pub(super) fn module_bind_name(import_name: &str) -> &str {
-    import_name.rsplit('.').next().unwrap_or(import_name)
+    huzi_resolve::bind_name(import_name)
 }
 
 /// 解析并加载单个磁盘模块(递归处理其自身依赖),失败返回 `Err`。
@@ -115,7 +115,10 @@ fn load_module_result(
         return Ok(());
     }
 
-    let path = resolve::resolve_module_file_result(import_name, base_dir)?;
+    let resolved = resolve::resolve_module_full(import_name, base_dir)?;
+    // 与上文预检的 `name` 同值(同出自共享 `bind_name`),下游统一用携带体。
+    let name = resolved.bind_name;
+    let path = resolved.path;
     if let Some(prev) = state.loaded.get(&name) {
         if prev != &path {
             return Err(format!(

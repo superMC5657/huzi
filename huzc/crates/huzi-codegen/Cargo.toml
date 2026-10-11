@@ -10,4 +10,5 @@ repository.workspace = true
 [dependencies]
 huzi-ast = { path = "../huzi-ast" }
 huzi-error = { path = "../huzi-error" }
+huzi-resolve = { path = "../huzi-resolve" }
 inkwell = { version = "0.5.0", features = ["llvm18-0"] }

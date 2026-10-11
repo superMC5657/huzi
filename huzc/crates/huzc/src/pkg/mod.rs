@@ -23,6 +23,7 @@ pub use hash::{dir_checksum, verify_dir};
 pub use lock::{HuziLock, LockEntry, format_lock, lock_path_for, parse_lock, read_lock_file, write_lock_file};
 pub use manifest::{Dependency, Manifest, format_manifest, parse_manifest};
 pub use resolve::{copy_dir_all, find_manifest_file, resolve_package_module};
+pub(crate) use resolve::resolve_package_full;
 pub use solve::{SelectedDep, SourceKind, resolve_closure, resolve_closure_with};
 pub use source::{IndexEntry, auth_token_for, default_registry, fetch_tarball, is_builtin_pkg, parse_index_toml, read_index, registry_for, vendor_dir_for};
 pub use update::{UpdatePlan, UpdateRow, apply_update, plan_update, render_matrix, run_update};

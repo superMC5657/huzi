@@ -25,9 +25,9 @@ pub fn registry_for(decl: Option<&str>) -> Option<String> {
     default_registry()
 }
 /// 内置保留:std/core/alloc及`std/*`等走编译器内置,不进注册表.
+/// 单一定義于 `huzi_resolve`,此处薄包装保留原路径(求解器仍经由本模块调用)。
 pub fn is_builtin_pkg(name: &str) -> bool {
-    name == "std" || name == "core" || name == "alloc"
-        || name.starts_with("std/") || name.starts_with("core/") || name.starts_with("alloc/")
+    huzi_resolve::is_builtin_pkg(name)
 }
 /// 落盘目录:vendor/<pkg>/<ver>/,含/全名即嵌套(scope/name).
 pub fn vendor_dir_for(vendor_root: &Path, pkg: &str, ver: &SemVersion) -> PathBuf {

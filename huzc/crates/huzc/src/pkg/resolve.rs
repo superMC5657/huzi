@@ -8,6 +8,7 @@
 use super::lock::{lock_path_for, read_lock_file};
 use super::manifest::parse_manifest;
 use super::version::SemVersion;
+use huzi_resolve::{ResolveOrigin, ResolvedModule};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -48,16 +49,45 @@ pub fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
 }
 
 /// 在 `vendor/` 或 `~/.huzi/packages/` 中查找包模块文件。
+/// 公开入口为全量解析的路径投影;需(来源, 锁版本, 绑定名)时用同模块的
+/// `resolve_package_full`。
 pub fn resolve_package_module(
     pkg_name: &str,
     sub_segs: &[&str],
     base_dir: &Path,
 ) -> Option<PathBuf> {
+    resolve_package_full(pkg_name, sub_segs, base_dir).map(|r| r.path)
+}
+
+/// 全量包解析:结果携带(路径, 来源, 锁版本, 绑定名),供模块加载器一次取全。
+/// 搜索顺序(path 显式依赖 -> `vendor/` -> 全局缓存)与旧版一致。
+pub(crate) fn resolve_package_full(
+    pkg_name: &str,
+    sub_segs: &[&str],
+    base_dir: &Path,
+) -> Option<ResolvedModule> {
+    let (path, lock_version) = resolve_package_inner(pkg_name, sub_segs, base_dir)?;
+    Some(ResolvedModule {
+        path,
+        origin: ResolveOrigin::Package,
+        lock_version,
+        bind_name: sub_segs.last().copied().unwrap_or(pkg_name).to_string(),
+    })
+}
+
+/// 包解析内层:返回(路径, 锁选定版本串),与旧 `resolve_package_module` 本体一致。
+fn resolve_package_inner(
+    pkg_name: &str,
+    sub_segs: &[&str],
+    base_dir: &Path,
+) -> Option<(PathBuf, Option<String>)> {
     let mut search_dirs = Vec::new();
     let mut locked_ver: Option<SemVersion> = None;
+    let mut lock_name: Option<String> = None;
     if let Some(m_file) = find_manifest_file(base_dir) {
         if let Some(p) = m_file.parent() {
             locked_ver = read_locked_version(p, pkg_name);
+            lock_name = locked_ver.as_ref().map(|v| v.to_string());
             search_dirs.push(p.join("vendor"));
             // 若 manifest 中声明了显式 path 依赖，支持直接从本地源码路径解析
             if let Ok(content) = fs::read_to_string(&m_file) {
@@ -69,7 +99,7 @@ pub fn resolve_package_module(
                                 if let Some(hit) =
                                     find_in_package_dir(&direct_path, sub_segs, locked_ver.as_ref())
                                 {
-                                    return Some(hit);
+                                    return Some((hit, lock_name.clone()));
                                 }
                             }
                         }
@@ -87,7 +117,7 @@ pub fn resolve_package_module(
             continue;
         }
         if let Some(hit) = find_in_package_dir(&pkg_root, sub_segs, locked_ver.as_ref()) {
-            return Some(hit);
+            return Some((hit, lock_name.clone()));
         }
     }
 
@@ -96,7 +126,7 @@ pub fn resolve_package_module(
     let global_cache = PathBuf::from(home).join(".huzi").join("packages").join(pkg_name);
     if global_cache.is_dir() {
         if let Some(hit) = find_in_package_dir(&global_cache, sub_segs, locked_ver.as_ref()) {
-            return Some(hit);
+            return Some((hit, lock_name.clone()));
         }
     }
 
@@ -131,7 +161,9 @@ fn find_in_package_dir(
             .collect();
         ver_dirs.sort();
         ver_dirs.reverse(); // 优先尝试最高版本
-        for vdir in ver_dirs {
+        // 锁选定名置顶(缺失则顺序不变,回退降序):与旧“锁优先”分支同命中。
+        let locked_name = locked.map(|v| v.to_string());
+        for vdir in huzi_resolve::prefer_locked(ver_dirs, locked_name.as_deref()) {
             if let Some(hit) = find_in_version_dir(&vdir, pkg_dir, sub_segs) {
                 return Some(hit);
             }
@@ -149,7 +181,7 @@ fn find_in_version_dir(vdir: &Path, pkg_dir: &Path, sub_segs: &[&str]) -> Option
     }
     if sub_segs.is_empty() {
         if let Some(pkg_stem) = pkg_dir.file_name().and_then(|n| n.to_str()) {
-            for candidate in &[format!("src/{}.hz", pkg_stem), format!("{}.hz", pkg_stem)] {
+            for candidate in huzi_resolve::pkg_stem_candidates(pkg_stem) {
                 let p = vdir.join(candidate);
                 if p.is_file() {
                     return Some(p);
@@ -187,7 +219,7 @@ fn match_module_file(root: &Path, sub_segs: &[&str]) -> Option<PathBuf> {
             }
         }
         // 1. 规范库入口优先级: src/lib.hz -> lib.hz -> src/mod.hz -> mod.hz
-        for candidate in &["src/lib.hz", "lib.hz", "src/mod.hz", "mod.hz"] {
+        for candidate in huzi_resolve::STEM_CANDIDATES {
             let p = root.join(candidate);
             if p.is_file() {
                 return Some(p);
@@ -195,10 +227,7 @@ fn match_module_file(root: &Path, sub_segs: &[&str]) -> Option<PathBuf> {
         }
         // 2. 包名同名文件: src/<pkg>.hz -> <pkg>.hz
         if let Some(pkg_stem) = root.file_name().and_then(|n| n.to_str()) {
-            for candidate in &[
-                format!("src/{}.hz", pkg_stem),
-                format!("{}.hz", pkg_stem),
-            ] {
+            for candidate in huzi_resolve::pkg_stem_candidates(pkg_stem) {
                 let p = root.join(candidate);
                 if p.is_file() {
                     return Some(p);

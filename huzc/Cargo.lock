@@ -370,6 +370,7 @@ dependencies = [
  "huzi-error",
  "huzi-lexer",
  "huzi-parser",
+ "huzi-resolve",
  "inkwell",
  "sha2",
 ]
@@ -384,6 +385,7 @@ version = "0.1.0"
 dependencies = [
  "huzi-ast",
  "huzi-error",
+ "huzi-resolve",
  "inkwell",
 ]
 
@@ -408,6 +410,7 @@ dependencies = [
  "huzi-error",
  "huzi-lexer",
  "huzi-parser",
+ "huzi-resolve",
  "ropey",
  "serde",
  "serde_json",
@@ -426,6 +429,10 @@ dependencies = [
  "huzi-error",
  "huzi-lexer",
 ]
+
+[[package]]
+name = "huzi-resolve"
+version = "0.1.0"
 
 [[package]]
 name = "icu_collections"

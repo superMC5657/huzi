@@ -80,7 +80,7 @@ fn lookup_memory_source<'a>(
         }
     }
     let rel_stem = import_name.replace('.', "/");
-    for candidate in &["src/lib.hz", "lib.hz", "src/mod.hz", "mod.hz"] {
+    for candidate in huzi_resolve::STEM_CANDIDATES {
         let rel_cand = format!("{}/{}", rel_stem, candidate);
         for (key, source) in files {
             let normalized = key.replace('\\', "/");

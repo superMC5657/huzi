@@ -115,7 +115,7 @@ fn export_module_names(content: &str) -> Vec<String> {
             continue;
         };
         let name = path.split_whitespace().next().unwrap_or("");
-        let first = name.split("::").next().unwrap_or("");
+        let first = huzi_resolve::export_first_segment(name);
         if !first.is_empty() && first.chars().all(|c| c.is_alphanumeric() || c == '_') && !out.contains(&first.to_string()) {
             out.push(first.to_string());
         }
