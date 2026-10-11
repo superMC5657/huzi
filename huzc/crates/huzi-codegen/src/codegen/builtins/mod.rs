@@ -1,12 +1,16 @@
 //! 内置函数前置声明与小助手:libc/libm/网络/线程/参数声明 + 布尔串与串缓冲。
 //!
-//! 子模块:`libc`(C 运行时声明)、`libm_net_thread`(数学/网络/线程声明)。
+//! 子模块:`libc`(C 运行时声明)、`libm_net_thread`(数学/网络/线程声明)、
+//! `emit`(瞬态分配与 C 串驻留接缝)、`registry`(声明式总表)、`dispatch`(表驱动分派)。
 //! (自 `builtins.rs` 纯搬移,零逻辑变化。)
 
+mod emit;
 mod libc;
 mod libm_net_thread;
 mod registry;
 mod dispatch;
+#[cfg(test)]
+mod registry_tests;
 
 // 单源真相:builtin 声明表(名/元数/钩子/返回)唯一归 registry;
 // `BUILTIN_NAMES`(可见名/`did_you_mean` 候选)与返回表(`lower::trait_validate`)
@@ -38,17 +42,11 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<PointerValue<'ctx>> {
         let true_ptr = match self.module.get_global("huzi_str_true") {
             Some(g) => g.as_pointer_value(),
-            None => unsafe { self.builder.build_global_string("true", "huzi_str_true").unwrap() }
-                .as_pointer_value(),
+            None => self.intern_cstr("true", "huzi_str_true"),
         };
         let false_ptr = match self.module.get_global("huzi_str_false") {
             Some(g) => g.as_pointer_value(),
-            None => unsafe {
-                self.builder
-                    .build_global_string("false", "huzi_str_false")
-                    .unwrap()
-            }
-            .as_pointer_value(),
+            None => self.intern_cstr("false", "huzi_str_false"),
         };
 
         let selected = self
@@ -59,17 +57,9 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(selected.into_pointer_value())
     }
 
-    /// 通过 malloc 分配给定大小的字符串缓冲区。
+    /// 通过 malloc 分配给定大小的字符串缓冲区(经瞬态分配接缝,tag 不变)。
     pub(super) fn alloc_str_buffer(&mut self, size: u64) -> Result<PointerValue<'ctx>> {
-        let malloc_fn = self.module.get_function("malloc").unwrap();
         let buffer_size = self.context.i32_type().const_int(size, false);
-        let buffer = self
-            .builder
-            .build_call(malloc_fn, &[buffer_size.into()], "str_buffer")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
-        Ok(buffer)
+        Ok(self.alloc_transient(buffer_size, "str_buffer"))
     }
 }

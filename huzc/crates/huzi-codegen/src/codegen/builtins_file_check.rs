@@ -73,8 +73,8 @@ impl<'ctx> CodeGen<'ctx> {
         let result = self.build_alloca(ptr_ty.into(), "diag_res")?;
         self.builder.build_conditional_branch(is_null, fail_bb, ok_bb).unwrap();
         self.builder.position_at_end(fail_bb);
-        let msg = unsafe { self.builder.build_global_string("cannot open file", "rfe_msg").unwrap() };
-        self.builder.build_store(result, msg.as_pointer_value()).unwrap();
+        let msg = self.intern_cstr("cannot open file", "rfe_msg");
+        self.builder.build_store(result, msg).unwrap();
         self.builder.build_unconditional_branch(done_bb).unwrap();
         self.builder.position_at_end(ok_bb);
         self.emit_fclose(file);
@@ -89,9 +89,9 @@ impl<'ctx> CodeGen<'ctx> {
     /// 以 `rb` 模式打开文件,返回 FILE* (可能为空指针)。
     fn try_fopen(&mut self, path: PointerValue<'ctx>) -> PointerValue<'ctx> {
         let fopen_fn = self.module.get_function("fopen").expect("fopen in prelude");
-        let mode = unsafe { self.builder.build_global_string("rb", "probe_mode").unwrap() };
+        let mode = self.intern_cstr("rb", "probe_mode");
         self.builder
-            .build_call(fopen_fn, &[path.into(), mode.as_pointer_value().into()], "probe_file")
+            .build_call(fopen_fn, &[path.into(), mode.into()], "probe_file")
             .unwrap()
             .try_as_basic_value()
             .unwrap_left()

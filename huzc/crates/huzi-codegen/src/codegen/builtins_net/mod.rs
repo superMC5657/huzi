@@ -109,12 +109,7 @@ impl<'ctx> CodeGen<'ctx> {
         let strcmp_fn = self.module.get_function("strcmp").unwrap();
         let local_str = match self.module.get_global("huzi_str_localhost") {
             Some(g) => g.as_pointer_value(),
-            None => unsafe {
-                self.builder
-                    .build_global_string("localhost", "huzi_str_localhost")
-                    .unwrap()
-            }
-            .as_pointer_value(),
+            None => self.intern_cstr("localhost", "huzi_str_localhost"),
         };
         let cmp = self
             .builder

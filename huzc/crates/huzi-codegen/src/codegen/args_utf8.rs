@@ -79,7 +79,6 @@ impl<'ctx> CodeGen<'ctx> {
             .module
             .get_function("LocalFree")
             .expect("LocalFree in prelude");
-        let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
 
         // 解析宽字符参数：LPWSTR *wargv = CommandLineToArgvW(GetCommandLineW(), &n);
         let cmdline = self
@@ -120,7 +119,7 @@ impl<'ctx> CodeGen<'ctx> {
             .into_int_value();
         let argc_global = self.windows_arg_global("huzi_argc");
         self.builder.build_store(argc_global, n).unwrap();
-        let new_argv = self.alloc_argv_array(malloc_fn, n);
+        let new_argv = self.alloc_argv_array(n);
         self.fill_argv_array(wargv, new_argv, n);
         self.publish_argv_array(new_argv, wargv, free_fn, skip_block);
 
@@ -145,10 +144,10 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
     }
 
-    /// `malloc((n + 1) * 8)`：为 n 个 UTF-8 参数外加一个 NUL 结尾分配指针插槽。
+    /// `malloc((n + 1) * 8)`：为 n 个 UTF-8 参数外加一个 NUL 结尾分配指针插槽
+    /// (经瞬态分配接缝,tag 不变)。
     fn alloc_argv_array(
         &mut self,
-        malloc_fn: inkwell::values::FunctionValue<'ctx>,
         n: inkwell::values::IntValue<'ctx>,
     ) -> PointerValue<'ctx> {
         let i32_type = self.context.i32_type();
@@ -160,12 +159,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_mul(slots, i32_type.const_int(8, false), "argv_bytes")
             .unwrap();
-        self.builder
-            .build_call(malloc_fn, &[bytes.into()], "utf8_argv")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value()
+        self.alloc_transient(bytes, "utf8_argv")
     }
 
     /// 将每个 `wargv[i]` 转换为 UTF-8，发布该数组并以 NUL 结尾。
@@ -274,7 +268,6 @@ impl<'ctx> CodeGen<'ctx> {
             .module
             .get_function("WideCharToMultiByte")
             .expect("WideCharToMultiByte in prelude");
-        let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
 
         // 查询所需缓冲区大小：int need = WideCharToMultiByte(CP_UTF8, 0, wstr, -1, NULL, 0, ...);
         let null_out = ptr_type.const_null();
@@ -297,13 +290,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
 
         self.builder.position_at_end(conv_block);
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[need.into()], "u8_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(need, "u8_buf");
         self.emit_wctmb_call(convert_fn, wstr, buf, need, "u8_write");
         self.builder
             .build_unconditional_branch(merge_block)

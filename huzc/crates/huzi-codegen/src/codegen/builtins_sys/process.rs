@@ -48,18 +48,10 @@ impl<'ctx> CodeGen<'ctx> {
         let ts_alloca = self.build_alloca(i64_t.into(), "localtime_ts")?;
         self.builder.build_store(ts_alloca, ts_i64).unwrap();
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
         let i32_t = self.context.i32_type();
         let malloc_size = i32_t.const_int(32, false);
         let buf_size = i64_t.const_int(32, false);
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[malloc_size.into()], "localtime_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .left()
-            .unwrap()
-            .into_pointer_value();
+        let buf = self.alloc_transient(malloc_size, "localtime_buf");
 
         let localtime_fn = self.module.get_function("localtime").unwrap();
         let tm_ptr = self
@@ -81,12 +73,12 @@ impl<'ctx> CodeGen<'ctx> {
 
         self.builder.position_at_end(format_bb);
         let strftime_fn = self.module.get_function("strftime").unwrap();
-        let fmt_str = self.builder.build_global_string_ptr("%Y-%m-%d %H:%M:%S", "tm_fmt").unwrap().as_pointer_value();
+        let fmt_str = self.intern_cstr("%Y-%m-%d %H:%M:%S", "tm_fmt");
         self.builder.build_call(strftime_fn, &[buf.into(), buf_size.into(), fmt_str.into(), tm_ptr.into()], "strftime_call").unwrap();
         self.builder.build_unconditional_branch(done_bb).unwrap();
 
         self.builder.position_at_end(fail_bb);
-        let fallback_str = self.builder.build_global_string_ptr("1970-01-01 00:00:00", "tm_fallback").unwrap().as_pointer_value();
+        let fallback_str = self.intern_cstr("1970-01-01 00:00:00", "tm_fallback");
         let strcpy_fn = self.module.get_function("strcpy").unwrap_or_else(|| {
             let fn_t = ptr_t.fn_type(&[ptr_t.into(), ptr_t.into()], false);
             self.module.add_function("strcpy", fn_t, None)
@@ -104,7 +96,6 @@ impl<'ctx> CodeGen<'ctx> {
         let i64_t = self.context.i64_type();
         let ptr_t = self.context.ptr_type(AddressSpace::default());
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
         let realloc_fn = self.module.get_function("realloc").unwrap();
         let fread_fn = self.module.get_function("fread").unwrap();
 
@@ -116,13 +107,7 @@ impl<'ctx> CodeGen<'ctx> {
         let cap_alloca = self.build_alloca(i32_t.into(), "pipe_cap")?;
         let len_alloca = self.build_alloca(i32_t.into(), "pipe_len")?;
 
-        let init_buf = self
-            .builder
-            .build_call(malloc_fn, &[init_cap.into()], "pipe_init_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let init_buf = self.alloc_transient(init_cap, "pipe_init_buf");
 
         self.builder.build_store(buf_alloca, init_buf).unwrap();
         self.builder.build_store(cap_alloca, init_cap).unwrap();

@@ -34,18 +34,10 @@ impl<'ctx> CodeGen<'ctx> {
         let cap_raw = self.i32_builtin_arg(arguments, "chan_new")?;
         let cap = self.clamp_chan_cap(cap_raw)?;
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
-        let chan_ptr = self
-            .builder
-            .build_call(
-                malloc_fn,
-                &[self.context.i32_type().const_int(CHAN_SIZE, false).into()],
-                "chan_struct",
-            )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let chan_ptr = self.alloc_transient(
+            self.context.i32_type().const_int(CHAN_SIZE, false),
+            "chan_struct",
+        );
 
         let zero32 = self.context.i32_type().const_int(0, false);
         self.store_chan_i32(chan_ptr, CHAN_CAP, cap)?;
@@ -57,13 +49,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_mul(cap, self.context.i32_type().const_int(8, false), "slot_bytes")
             .unwrap();
-        let slots = self
-            .builder
-            .build_call(malloc_fn, &[slot_bytes.into()], "chan_slots")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let slots = self.alloc_transient(slot_bytes, "chan_slots");
         self.store_chan_ptr(chan_ptr, CHAN_SLOTS, slots)?;
         self.unlock_chan(chan_ptr)?;
 

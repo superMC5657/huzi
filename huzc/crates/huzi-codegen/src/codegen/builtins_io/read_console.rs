@@ -137,12 +137,8 @@ impl<'ctx> CodeGen<'ctx> {
     pub(in crate::codegen) fn compile_read_int(&mut self) -> Result<inkwell::values::BasicValueEnum<'ctx>> {
         let scanf_fn = self.module.get_function("scanf").unwrap();
 
-        // %d 的格式化字符串
-        let format_str = unsafe {
-            self.builder
-                .build_global_string("%d", "scanf_format_int")
-                .unwrap()
-        };
+        // %d 的格式化字符串(经瞬态发射接缝,字面量与全局名不变)。
+        let format_str = self.scanf_int_fmt();
 
         // 为 int 分配空间
         let int_ptr = self.build_alloca(self.context.i32_type().into(), "int_input")?;
@@ -152,7 +148,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(
                 scanf_fn,
                 &[
-                    format_str.as_pointer_value().into(),
+                    format_str.into(),
                     int_ptr.into(),
                 ],
                 "scanf_int",
@@ -185,12 +181,8 @@ impl<'ctx> CodeGen<'ctx> {
     pub(in crate::codegen) fn compile_read_float(&mut self) -> Result<inkwell::values::BasicValueEnum<'ctx>> {
         let scanf_fn = self.module.get_function("scanf").unwrap();
 
-        // %lf 的格式化字符串
-        let format_str = unsafe {
-            self.builder
-                .build_global_string("%lf", "scanf_format_float")
-                .unwrap()
-        };
+        // %lf 的格式化字符串(经瞬态发射接缝,字面量与全局名不变)。
+        let format_str = self.scanf_float_fmt();
 
         // 为 double 分配空间
         let float_ptr = self.build_alloca(self.context.f64_type().into(), "float_input")?;
@@ -200,7 +192,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(
                 scanf_fn,
                 &[
-                    format_str.as_pointer_value().into(),
+                    format_str.into(),
                     float_ptr.into(),
                 ],
                 "scanf_float",

@@ -19,7 +19,6 @@ impl<'ctx> CodeGen<'ctx> {
             return Err(HuziError::new_global("concat() requires at least 2 arguments"));
         }
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
         let strcpy_fn = self.module.get_function("strcpy").unwrap();
 
         let (arg_ptrs, arg_lens) = self.concat_string_args(arguments)?;
@@ -37,13 +36,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_add(total_len, i32_type.const_int(1, false), "alloc_size")
             .unwrap();
-        let buffer = self
-            .builder
-            .build_call(malloc_fn, &[alloc_size.into()], "concat_buffer")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buffer = self.alloc_transient(alloc_size, "concat_buffer");
 
         self.concat_copy_into(buffer, strcpy_fn, &arg_ptrs, &arg_lens)?;
 

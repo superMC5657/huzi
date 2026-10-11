@@ -24,14 +24,7 @@ impl<'ctx> CodeGen<'ctx> {
         let one = self.context.i32_type().const_int(1, false);
         let buf_size = self.builder.build_int_add(max_len, one, "buf_size").unwrap();
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[buf_size.into()], "recv_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(buf_size, "recv_buf");
 
         let sock_arg = self.sock_to_param(sock_val);
         let recv_fn = self.module.get_function("recv").unwrap();

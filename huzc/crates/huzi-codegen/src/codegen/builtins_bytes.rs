@@ -35,17 +35,10 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap()
             .into_int_value();
 
-        let malloc_fn = self.module.get_function("malloc").unwrap();
         let i32_ty = self.context.i32_type();
         let one = i32_ty.const_int(1, false);
         let size = self.builder.build_int_add(len, one, "sfb_size").unwrap();
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[size.into()], "sfb_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(size, "sfb_buf");
 
         let function = self.current_function()?;
         let loop_bb = self.context.append_basic_block(function, "sfb_loop");

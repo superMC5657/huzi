@@ -97,14 +97,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_add(len, i32_type.const_int(1, false), "range_size")
             .unwrap();
-        let malloc_fn = self.module.get_function("malloc").unwrap();
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[size.into()], "range_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(size, "range_buf");
         let function = self.current_function()?;
         let loop_bb = self.context.append_basic_block(function, "range_loop");
         let body_bb = self.context.append_basic_block(function, "range_body");

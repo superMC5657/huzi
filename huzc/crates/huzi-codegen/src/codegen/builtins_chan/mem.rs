@@ -167,14 +167,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_add(n, one, "chan_msg_size")
             .unwrap();
-        let malloc_fn = self.module.get_function("malloc").unwrap();
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[size.into()], "chan_msg_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(size, "chan_msg_buf");
         Ok(buf)
     }
 }

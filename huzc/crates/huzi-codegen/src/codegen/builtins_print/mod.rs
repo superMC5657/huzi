@@ -249,9 +249,9 @@ impl<'ctx> CodeGen<'ctx> {
         args: Vec<BasicMetadataValueEnum<'ctx>>,
     ) -> BasicValueEnum<'ctx> {
         let printf_fn = self.module.get_function("printf").unwrap();
-        let format_ptr = unsafe { self.builder.build_global_string(format, "print_str").unwrap() };
+        let format_ptr = self.intern_cstr(format, "print_str");
         let mut call_args: Vec<BasicMetadataValueEnum<'ctx>> =
-            vec![format_ptr.as_pointer_value().into()];
+            vec![format_ptr.into()];
         call_args.extend(args);
         self.builder
             .build_call(printf_fn, &call_args, "print_call")

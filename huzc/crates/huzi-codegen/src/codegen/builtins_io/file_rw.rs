@@ -33,7 +33,6 @@ impl<'ctx> CodeGen<'ctx> {
         ftell_fn: FunctionValue<'ctx>,
         fread_fn: FunctionValue<'ctx>,
         fclose_fn: FunctionValue<'ctx>,
-        malloc_fn: FunctionValue<'ctx>,
         result_ptr: PointerValue<'ctx>,
         end_block: inkwell::basic_block::BasicBlock<'ctx>,
     ) {
@@ -63,13 +62,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_add(size, self.context.i32_type().const_int(1, false), "rf_buf_len")
             .unwrap();
-        let buf = self
-            .builder
-            .build_call(malloc_fn, &[size_plus_one.into()], "rf_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_left()
-            .into_pointer_value();
+        let buf = self.alloc_transient(size_plus_one, "rf_buf");
         let size64 = self
             .builder
             .build_int_s_extend(size, self.context.i64_type(), "rf_size64")

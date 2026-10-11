@@ -70,7 +70,7 @@ impl<'ctx> CodeGen<'ctx> {
             "%g" => "fmt_f32",
             _ => "fmt_f64",
         };
-        let fmt = unsafe { self.builder.build_global_string(spec, tag).unwrap() };
-        Ok((fmt.as_pointer_value(), value))
+        let fmt = self.intern_cstr(spec, tag);
+        Ok((fmt, value))
     }
 }

@@ -29,7 +29,6 @@ impl<'ctx> CodeGen<'ctx> {
         let ftell_fn = self.module.get_function("ftell").expect("ftell in prelude");
         let fread_fn = self.module.get_function("fread").expect("fread in prelude");
         let fclose_fn = self.module.get_function("fclose").expect("fclose in prelude");
-        let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
 
         let function = self.current_function()?;
         let ok_block = self.context.append_basic_block(function, "rf_ok");
@@ -55,7 +54,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         self.emit_read_file_fail(fail_block, result_ptr, end_block);
 
-        self.emit_read_file_ok(ok_block, file, fseek_fn, ftell_fn, fread_fn, fclose_fn, malloc_fn, result_ptr, end_block);
+        self.emit_read_file_ok(ok_block, file, fseek_fn, ftell_fn, fread_fn, fclose_fn, result_ptr, end_block);
 
         self.builder.position_at_end(end_block);
         let result = self
@@ -122,9 +121,8 @@ impl<'ctx> CodeGen<'ctx> {
         }
     }
 
-    /// 取(或惰性创建)模块级 C 字符串常量。
+    /// 取(或惰性创建)模块级 C 字符串常量(经瞬态发射接缝,tag 不变)。
     pub(super) fn cstr_const(&mut self, s: &str) -> inkwell::values::PointerValue<'ctx> {
-        let global = unsafe { self.builder.build_global_string(s, "huzi_cstr").unwrap() };
-        global.as_pointer_value()
+        self.intern_cstr(s, "huzi_cstr")
     }
 }
