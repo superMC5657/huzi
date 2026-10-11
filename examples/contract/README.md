@@ -31,6 +31,14 @@
   由校验器覆盖其 `split_lines` 与本目录一致。
 - Rust `huzc/crates/huzc/src/ast_json/*` 未动（`include_str!` 有摩擦风险，零警告优先），由校验器覆盖。
 
+## 校验器门禁说明（verbatim.* 已退役）
+
+校验器曾含 `verbatim.*` 五门禁（正则搜 `git HEAD` 源码硬编码字面量，与表逐字
+比对，作迁移等值证明）。ica-4 本体把五脚本改为从表加载后，HEAD 再无字面量
+可搜，门禁按构造提交后永不过（commit-fragile），故已移除。等值性由执行门禁
+承接：`exec.*`（双侧运行字节断言）+ `agree.*`（三方一致）+ `oracle.*`（三回声），
+它们对活二进制断言，覆盖与 verbatim 相同的取值。
+
 ## 来源（派生链，校验器逐项执行 prefer executing）
 
 - 转义：`ast_json/mod.rs escape`、`hzast/src/json.hz json_escape` 的实际输出（`expr_str_esc` 双侧运行比对）。

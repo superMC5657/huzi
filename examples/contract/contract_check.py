@@ -299,40 +299,12 @@ def check_split_lines():
     note(ok, "agree.split_lines.vectors", "%d vectors x 5 impls" % len(spec["vectors"]))
 
 
-def check_git_verbatim():
-    try:
-        def show(path):
-            r = run(["git", "show", "HEAD:" + path])
-            if r.returncode != 0:
-                raise RuntimeError(path)
-            return r.stdout.decode("utf-8")
-    except Exception as e:
-        note(True, "verbatim.git", "SKIP git unavailable (%s)" % e)
-        return
-    try:
-        vec = load("vector_ids.json")
-        corp = load("corpus.json")
-        ids = re.findall(r'"((?:expr|stmt|prog|type)_[a-z0-9_]+)"', show("examples/hzast/ast_diff.py"))
-        note(ids == vec["ast"], "verbatim.ast_ids", "%d ids" % len(ids))
-        names = re.findall(r'b"([a-z_]+=)"', show("examples/hzast/eval_diff.py"))
-        note(names == vec["eval"], "verbatim.eval_names", "%d names" % len(names))
-        negs = re.findall(r'"(fn [^"]*)"', show("examples/hzparse/parse_diff.py"))
-        note(negs == corp["negatives"], "verbatim.negatives")
-        tags = [t for t in re.findall(r'"(s\d+_[a-z_]+)"', show("examples/hzir/hzir_diff.py"))]
-        seen, ordered = set(), []
-        for t in [x.split(".")[0] for x in tags]:
-            if t not in seen:
-                seen.add(t)
-                ordered.append(t)
-        want_tags = [c[0] for c in corp["hzir"]["cases"]] + [t[0] for t in corp["hzir"]["templates"]]
-        note(ordered == want_tags, "verbatim.hzir_tags", "%d tags" % len(ordered))
-        pos = re.findall(r'POS_SRC = "([^"]*)"', show("examples/hzparse/parse_ast_diff.py"))
-        neg = re.findall(r'NEG_SRC = "([^"]*)"', show("examples/hzparse/parse_ast_diff.py"))
-        note(pos == [corp["parse_ast_builtin"]["pos_src"]]
-             and neg == [corp["parse_ast_builtin"]["neg_src"]], "verbatim.parse_ast_builtin")
-    except Exception as e:
-        note(False, "verbatim.git", "error: %s" % e)
-
+# 注：verbatim.* 门禁已移除（ica-4 后续修复）。该组门禁曾用正则在 `git HEAD`
+# 源码中搜硬编码字面量并与 JSON 表逐字比对，以证明“表值 == 迁移前字面量”。
+# 但 ica-4 本体已把五脚本改为从表加载（`_contract_load`），提交后 HEAD 再无
+# 字面量可搜——门禁按构造必然失败（提交前过、提交后永不过），属 commit-fragile。
+# 迁移等值性证明在重构当时已成立，现由执行门禁承接同值验证（exec.* 双侧运行
+# 字节断言 + agree.* 三方一致 + oracle.* 三回声），它们对活二进制断言而非死字面量。
 
 def check_oracles(huzc, hzast, hzparse):
     scripts = [
@@ -359,7 +331,6 @@ def main():
     check_filemode_exec(huzc, hzast)
     check_three_way()
     check_split_lines()
-    check_git_verbatim()
     check_oracles(huzc, hzast, hzparse)
     print("-----------------------------")
     if FAILED:
