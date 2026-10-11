@@ -81,7 +81,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.current_return_type = Some(return_type);
         self.current_return_ast = stmt.return_type.clone();
         self.scopes = vec![HashMap::new()];
-        self.droppable_scopes = vec![Vec::new()];
+        self.heap_reset_scopes();
         self.defer_stack.clear();
         self.local_ast.clear();
 
@@ -213,9 +213,7 @@ impl<'ctx> CodeGen<'ctx> {
         match value_expr {
             Expr::Ident(name) => {
                 let slot_ptr = self.scope_lookup(name).map(|s| s.ptr);
-                let is_local = slot_ptr.map_or(false, |p| {
-                    self.droppable_scopes.iter().any(|sc| sc.iter().any(|s| s.ptr == p))
-                });
+                let is_local = slot_ptr.map_or(false, |p| self.heap_is_tracking(p));
                 if is_local {
                     if let Some(p) = slot_ptr {
                         skip_ptrs.push(p);
@@ -250,9 +248,7 @@ impl<'ctx> CodeGen<'ctx> {
                     }
                     if let Expr::Ident(name) = elem_expr {
                         let slot_ptr = self.scope_lookup(name).map(|s| s.ptr);
-                        let is_local = slot_ptr.map_or(false, |p| {
-                            self.droppable_scopes.iter().any(|sc| sc.iter().any(|s| s.ptr == p))
-                        });
+                        let is_local = slot_ptr.map_or(false, |p| self.heap_is_tracking(p));
                         if is_local {
                             if let Some(p) = slot_ptr {
                                 skip_ptrs.push(p);

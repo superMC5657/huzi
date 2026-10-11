@@ -1,6 +1,8 @@
-//! Droppable-scope register/drop (private details; only `heap/mod.rs`
-//! exposes 5 ops). Pure relocation from `drop.rs` (register + drop slot/box/
-//! vec/weak + drop-current/all); release calls rerouted to
+//! Droppable-scope register/drop + scope-stack lifecycle (private details;
+//! only `heap/mod.rs` exposes ops). Register/drop bodies pure relocation from
+//! `drop.rs`; scope lifecycle (`initial/push/pop/reset/is_tracking`) pure
+//! relocation from `mod.rs` (`new` init + empty push/pop) and `stmt/mod.rs`
+//! (fn-entry reset + return `is_local` checks); release calls rerouted to
 //! `heap/retain.rs` impls (same behavior, zero IR change).
 
 use super::super::drop::{DropKind, DroppableSlot};
@@ -9,6 +11,36 @@ use inkwell::types::BasicTypeEnum;
 use inkwell::values::PointerValue;
 
 impl<'ctx> super::CodeGen<'ctx> {
+    /// Initial droppable-scope stack (single empty scope; moved from
+    /// `CodeGen::new` init literal, same value, zero IR change).
+    pub(super) fn heap_initial_scopes_impl() -> Vec<Vec<DroppableSlot<'ctx>>> {
+        vec![Vec::new()]
+    }
+
+    /// Push one empty droppable scope (moved from `push_scope` droppable line).
+    pub(super) fn heap_push_scope_impl(&mut self) {
+        self.droppable_scopes.push(Vec::new());
+    }
+
+    /// Pop one droppable scope (moved from `pop_scope` droppable line).
+    pub(super) fn heap_pop_scope_impl(&mut self) {
+        self.droppable_scopes.pop();
+    }
+
+    /// Reset to a single empty scope (moved from `compile_fn` entry reset).
+    pub(super) fn heap_reset_scopes_impl(&mut self) {
+        self.droppable_scopes = vec![Vec::new()];
+    }
+
+    /// Whether `ptr` is tracked in any active droppable scope (moved from
+    /// `resolve_return_droppables` `is_local` checks; single `ptr` param,
+    /// no same-type ordering hazard).
+    pub(super) fn heap_is_tracking_impl(&self, ptr: PointerValue<'ctx>) -> bool {
+        self.droppable_scopes
+            .iter()
+            .any(|sc| sc.iter().any(|s| s.ptr == ptr))
+    }
+
     /// Register a droppable handle in the innermost scope.
     pub(super) fn heap_register_impl(
         &mut self,

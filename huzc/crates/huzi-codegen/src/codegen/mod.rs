@@ -72,17 +72,9 @@ pub(super) mod generic;
 // `visible_names` 候选供未知函数拼写建议;`did_you_mean` 行为不变。
 use builtins::BUILTIN_NAMES;
 
-/// Map 键值特化种类:当前支持三种单态化形态。
-/// 复用泛型单态化/修饰名思路,每种对应一套条目布局。
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum MapKind {
-    /// `str -> i32`(默认,裸 `Map` 即此种)。
-    StrI32,
-    /// 映射形态 `str -> str`。
-    StrStr,
-    /// `i32 -> i32`。
-    I32I32,
-}
+// `MapKind` 定义与键控布局决策收敛至 `map_kind.rs`,此处仅重导出以兼容
+// `super::MapKind` 调用路径(零调用方改动,纯搬移)。
+use map_kind::MapKind;
 
 /// 变量槽：`ptr` 始终持有一个指针，其加载后的值类型为 `ty`。
 /// 对于数组，`ptr` 持有数组数据的地址（作为指针加载），`elem`
@@ -159,6 +151,9 @@ pub struct CodeGen<'ctx> {
     /// 供 `r.1` 这类元组字段访问推断元素类型。
     local_ast: HashMap<String, Type>,
     /// 作用域层级可析构槽位栈，内层块退出时自动调用析构。
+    /// 拥有权归 `heap/scope.rs`:字面量与接触点只活在 `heap/*` 内,
+    /// 此处仅保留结构定义( Rust 要求字段随结构声明 ),生命周期经
+    /// `heap_*_scope` 薄委托收敛。
     pub(super) droppable_scopes: Vec<Vec<drop::DroppableSlot<'ctx>>>,
     /// 无返回值函数表(限定名 -> 是否省略返回类型):`fn foo() {...}` 仍按
     /// i32 隐式 `return 0` 生成代码,但其调用值不可用于变量赋值等值位置。
@@ -216,7 +211,7 @@ impl<'ctx> CodeGen<'ctx> {
             fn_param_ast: HashMap::new(),
             fn_return_ast: HashMap::new(),
             local_ast: HashMap::new(),
-            droppable_scopes: vec![Vec::new()],
+            droppable_scopes: Self::heap_initial_scopes(),
             fn_no_return: HashMap::new(),
             current_return_ast: None,
             loop_stack: Vec::new(),
@@ -320,12 +315,12 @@ impl<'ctx> CodeGen<'ctx> {
 
     fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
-        self.droppable_scopes.push(Vec::new());
+        self.heap_push_scope();
     }
 
     fn pop_scope(&mut self) {
         self.scopes.pop();
-        self.droppable_scopes.pop();
+        self.heap_pop_scope();
     }
 
     fn scope_insert(&mut self, name: String, slot: VarSlot<'ctx>) {

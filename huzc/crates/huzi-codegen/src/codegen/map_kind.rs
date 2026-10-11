@@ -3,8 +3,23 @@
 //! 复用泛型单态化/修饰名思路:每种特化对应一套条目布局,LLVM 句柄统一为
 //! `{ ptr, len, cap }`,条目按种类区分键/值字段类型。AST 层面 `Map` 裸写为
 //! 默认 `str->i32`,`Map<K,V>` 显式指定另外两种。
+//!
+//! `MapKind` 定义与键控布局决策同住此处(`mod.rs` 仅重导出以兼容
+//! `super::MapKind` 路径);调用方不再在 `mod.rs` 直触定义。
 
-use super::{CodeGen, MapKind};
+/// Map 键值特化种类:当前支持三种单态化形态。
+/// 复用泛型单态化/修饰名思路,每种对应一套条目布局。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum MapKind {
+    /// `str -> i32`(默认,裸 `Map` 即此种)。
+    StrI32,
+    /// 映射形态 `str -> str`。
+    StrStr,
+    /// `i32 -> i32`。
+    I32I32,
+}
+
+use super::CodeGen;
 use huzi_ast::*;
 use huzi_error::{HuziError, Result};
 use inkwell::values::{BasicValueEnum, IntValue, PointerValue};
