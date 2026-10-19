@@ -75,6 +75,7 @@
     "huzc/test/cases/72_process_run.hz",
     "huzc/test/cases/73_auto_drop_vec.hz",
     "huzc/test/cases/74_weak_reference.hz",
+    "huzc/test/cases/env_box_ok.hz",
     "huzc/test/cases/mods/calc_core.hz",
     "huzc/test/cases/mods/calc_input.hz",
     "huzc/test/cases/mods/helpers.hz",

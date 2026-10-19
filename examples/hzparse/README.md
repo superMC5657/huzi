@@ -11,8 +11,8 @@
   `trait`/`impl`/`match`、泛型/`vec<T>()`/`box`/`null`/`?`/方法调用/元组下标/
   `if` 表达式、闭包 `|...|`/函数类型 `fn(...) -> ...`/固有方法块 `impl Type`/
   泛型枚举 `enum Name<T>`/Match Guards 守卫，外加残缺输入负例）全过；
-- 对语料 132 个文件（见 `examples/contract/corpus.json`，与 `src/corpus.hz` 一致；管线 parse 阶段见 `examples/contract/pipeline.json`）执行
-  “词法 + 语法”两段分析：**132 个文件全部通过，零失败**（验收线 ≥ 90）。
+- 对语料 133 个文件（见 `examples/contract/corpus.json`，与 `src/corpus.hz` 一致；管线 parse 阶段见 `examples/contract/pipeline.json`）执行
+  “词法 + 语法”两段分析：**133 个文件全部通过，零失败**（验收线 ≥ 90）。
 
 ## 用法
 
@@ -38,7 +38,7 @@ cd examples/hzparse
 | `RFC.md` | 一页冻结语法子集（EBNF + IN/OUT + 验收线） |
 | `src/lexer.hz` | 与 `hzlex` 同源、经 `huzc fmt` 归一化的词法器（复用 token 约定，不重造轮子） |
 | `src/parser.hz` | 递归下降子集：游标原语 → 类型 → 表达式优先级链 → 语句 → 入口 |
-| `src/corpus.hz` | 132 个自解析语料路径清单（见 `examples/contract/corpus.json`） |
+| `src/corpus.hz` | 133 个自解析语料路径清单（见 `examples/contract/corpus.json`） |
 | `src/main.hz` | CLI + 自测断言（风格对标 `hzlex` 的 `selftest`） |
 
 ## 语义范围

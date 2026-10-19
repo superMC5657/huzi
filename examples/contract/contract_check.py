@@ -126,7 +126,7 @@ def check_shapes():
          and all(n.endswith("=") for n in vec["eval"]), "tables.vector_ids.eval",
          "%d names" % len(vec["eval"]))
     corp = load("corpus.json")
-    note(len(corp["corpus_files"]) == 132 and len(set(corp["corpus_files"])) == 132,
+    note(len(corp["corpus_files"]) == 133 and len(set(corp["corpus_files"])) == 133,
          "tables.corpus.files", "%d files" % len(corp["corpus_files"]))
     note(len(corp["negatives"]) == 4 and len(corp["hzir"]["cases"]) == 3
          and len(corp["hzir"]["templates"]) == 5, "tables.corpus.groups")
@@ -320,15 +320,15 @@ def check_pipeline():
     split = load("split_lines.json")
     ok_counts = (
         stages.get("lex", {}).get("count", {}).get("split_vectors") == len(split["vectors"]) == 5
-        and stages.get("lex", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 132
-        and stages.get("parse", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 132
+        and stages.get("lex", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 133
+        and stages.get("parse", {}).get("count", {}).get("corpus_files") == len(corp["corpus_files"]) == 133
         and stages.get("parse", {}).get("count", {}).get("negatives") == len(corp["negatives"]) == 4
         and stages.get("symbols_json", {}).get("count", {}).get("ast") == len(vec["ast"]) == 36
         and stages.get("symbols_eval", {}).get("count", {}).get("eval") == len(vec["eval"]) == 20
         and stages.get("lower", {}).get("count", {}).get("cases") == len(corp["hzir"]["cases"]) == 3
         and stages.get("lower", {}).get("count", {}).get("templates") == len(corp["hzir"]["templates"]) == 5
     )
-    note(ok_counts, "agree.pipeline.counts", "lex5/corpus132/neg4/ast36/eval20/hzir3+5")
+    note(ok_counts, "agree.pipeline.counts", "lex5/corpus133/neg4/ast36/eval20/hzir3+5")
     adapters = [stages[k].get("adapter", "") for k in
                 ("lex", "parse", "parse_ast", "symbols_json", "symbols_eval", "lower")]
     ok_ad = all(a and os.path.isfile(os.path.join(REPO, *a.split("/"))) for a in adapters)

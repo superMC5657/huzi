@@ -87,6 +87,7 @@ fn corpus_files(root: str) -> vec<str> {
     push(out, with_root(root, "huzc/test/cases/72_process_run.hz"))
     push(out, with_root(root, "huzc/test/cases/73_auto_drop_vec.hz"))
     push(out, with_root(root, "huzc/test/cases/74_weak_reference.hz"))
+    push(out, with_root(root, "huzc/test/cases/env_box_ok.hz"))
     push(out, with_root(root, "huzc/test/cases/mods/calc_core.hz"))
     push(out, with_root(root, "huzc/test/cases/mods/calc_input.hz"))
     push(out, with_root(root, "huzc/test/cases/mods/helpers.hz"))

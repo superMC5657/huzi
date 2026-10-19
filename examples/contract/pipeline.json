@@ -6,14 +6,14 @@
       "keys": ["rule", "vectors"],
       "adapter": "examples/hzlex/dump_diff.py",
       "corpus_ref": "corpus.json:corpus_files",
-      "count": {"split_vectors": 5, "corpus_files": 132},
+      "count": {"split_vectors": 5, "corpus_files": 133},
       "note": "lex 文本对拍：corpus 全量 dump 字节一致 + split_lines 换行归一；dump_diff 无其他硬编码常量，启动即验 split_lines.json 向量，删 contract 则 FAIL（单源证明）。corpus_files 为引用声明（与 corpus.json 同值），dump_diff 按 root 分跑、不做 fd==corpus 强校验（与 parse 阶段不对称）。"
     },
     "parse": {
       "table": "corpus.json",
       "keys": ["corpus_files", "coverage", "negatives"],
       "adapter": "examples/hzparse/parse_diff.py",
-      "count": {"corpus_files": 132, "negatives": 4},
+      "count": {"corpus_files": 133, "negatives": 4},
       "note": "parse 九维统计 + 首错行列 + fd==corpus 覆盖；语料清单仍读 corpus.hz 本体防假绿，覆盖域/负例单源自本表。"
     },
     "parse_ast": {

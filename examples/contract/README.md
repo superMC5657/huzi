@@ -8,7 +8,7 @@
 - `escapes.json`：Canonical JSON 转义表（仅 5 种：`"` `\` `\n` `\r` `\t`）。
 - `key_order.json`：Canonical JSON 键序（30 形紧凑无空白，末尾单 LF 由 `print` 带）。
 - `vector_ids.json`：合成向量 ID（`ast` 36 向量 + `eval` 20 行名前缀 + `unknown_id` 双非零探针）。
-- `corpus.json`：语料清单（132 文件，顺序与 `corpus.hz` 一致）/ fd==corpus 覆盖域 /
+- `corpus.json`：语料清单（133 文件，顺序与 `corpus.hz` 一致）/ fd==corpus 覆盖域 /
   parser 4 内置负例 / parse-ast 内置正超例 / hzir 3 对拍 + 5 模板用例。
 - `split_lines.json`：行切分规则 + 十六进制向量（参照本为 `dump_diff.py split_lines`）。
 - `pipeline.json`：管线深模块（lex→parse→parse_ast→symbols_json→symbols_eval→lower 六阶段的表/适配器/计数 + P1 探针引用；`neg_json` 为 `check.sh` P3 超集 JSON 的逐字抄录归家）。
