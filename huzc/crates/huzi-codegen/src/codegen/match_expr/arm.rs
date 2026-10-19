@@ -114,15 +114,7 @@ impl<'ctx> CodeGen<'ctx> {
         arm: &MatchArm,
         rest: &[MatchArm],
     ) -> Result<BasicValueEnum<'ctx>> {
-        let cond = match &arm.pattern {
-            Pattern::Variant { variant, .. } => {
-                let info = self.require(enum_info, "enum info for a variant pattern")?;
-                let vinfo = find_variant(info, variant)?;
-                self.emit_tag_compare(scrut_val.into_int_value(), vinfo.tag)?
-            }
-            Pattern::Literal(lit) => self.emit_literal_compare(scrut_val, scrut_ty, lit)?,
-            _ => unreachable!(),
-        };
+        let cond = self.emit_pattern_condition(&arm.pattern, scrut_val, scrut_ty, enum_info)?;
 
         let function = self.current_function()?;
         let matched_bb = self.context.append_basic_block(function, "arm_matched");
@@ -180,6 +172,25 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(result)
     }
 
+    /// 发射模式分支的条件比对（枚举变体判别码或字面量比对）。
+    fn emit_pattern_condition(
+        &mut self,
+        pattern: &Pattern,
+        scrut_val: BasicValueEnum<'ctx>,
+        scrut_ty: BasicTypeEnum<'ctx>,
+        enum_info: Option<&EnumInfo<'ctx>>,
+    ) -> Result<inkwell::values::IntValue<'ctx>> {
+        match pattern {
+            Pattern::Variant { variant, .. } => {
+                let info = self.require(enum_info, "enum info for a variant pattern")?;
+                let vinfo = find_variant(info, variant)?;
+                self.emit_tag_compare(scrut_val.into_int_value(), vinfo.tag)
+            }
+            Pattern::Literal(lit) => self.emit_literal_compare(scrut_val, scrut_ty, lit),
+            _ => unreachable!(),
+        }
+    }
+
     /// 发射字面量比对（整数、布尔、字符、浮点或字符串）。
     fn emit_literal_compare(
         &mut self,
@@ -188,23 +199,7 @@ impl<'ctx> CodeGen<'ctx> {
         lit: &Literal,
     ) -> Result<inkwell::values::IntValue<'ctx>> {
         match lit {
-            Literal::Int(n) => {
-                let lit_int = if scrut_ty == self.context.i64_type().into() {
-                    self.context.i64_type().const_int(*n as u64, true)
-                } else {
-                    self.context.i32_type().const_int(*n as u64, true)
-                };
-                let cond = self
-                    .builder
-                    .build_int_compare(
-                        inkwell::IntPredicate::EQ,
-                        scrut_val.into_int_value(),
-                        lit_int,
-                        "int_match",
-                    )
-                    .unwrap();
-                Ok(cond)
-            }
+            Literal::Int(n) => self.emit_int_literal_compare(scrut_val, scrut_ty, *n),
             Literal::Bool(b) => {
                 let lit_bool = self.context.bool_type().const_int(if *b { 1 } else { 0 }, false);
                 let cond = self
@@ -254,6 +249,30 @@ impl<'ctx> CodeGen<'ctx> {
                 Ok(cmp_val.into_int_value())
             }
         }
+    }
+
+    /// 发射整数字面量比对（兼容 i32 / i64 判别式类型）。
+    fn emit_int_literal_compare(
+        &self,
+        scrut_val: BasicValueEnum<'ctx>,
+        scrut_ty: BasicTypeEnum<'ctx>,
+        n: i64,
+    ) -> Result<inkwell::values::IntValue<'ctx>> {
+        let lit_int = if scrut_ty == self.context.i64_type().into() {
+            self.context.i64_type().const_int(n as u64, true)
+        } else {
+            self.context.i32_type().const_int(n as u64, true)
+        };
+        let cond = self
+            .builder
+            .build_int_compare(
+                inkwell::IntPredicate::EQ,
+                scrut_val.into_int_value(),
+                lit_int,
+                "int_match",
+            )
+            .unwrap();
+        Ok(cond)
     }
 
     /// 发射枚举判别码比较。

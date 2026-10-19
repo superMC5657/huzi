@@ -46,6 +46,13 @@ fn synth_let(name: &str, value: Expr) -> Stmt {
 
 /// 向量 ID 的表达式 JSON（8+8+6 个，与 `vectors.hz` 同构；中 8 为 P3 复合，后 6 为 P3b 结构类型）。
 pub(crate) fn test_expr_json(id: &str) -> Option<Result<String, String>> {
+    test_basic_expr_json(id)
+        .or_else(|| test_compound_expr_json(id))
+        .or_else(|| test_struct_and_type_json(id))
+}
+
+/// 基础表达式向量 JSON（前 8 个：字面量、变量、一二元运算、函数调用）。
+fn test_basic_expr_json(id: &str) -> Option<Result<String, String>> {
     match id {
         "expr_num" => Some(super::expr::expr_to_json(&synth_num(42))),
         "expr_bool" => Some(super::expr::expr_to_json(&Expr::Literal(Literal::Bool(
@@ -76,6 +83,13 @@ pub(crate) fn test_expr_json(id: &str) -> Option<Result<String, String>> {
                 type_args: vec![],
             },
         ))),
+        _ => None,
+    }
+}
+
+/// P3 复合表达式向量 JSON（中 8 个：元组、数组、索引、枚举构造、Try）。
+fn test_compound_expr_json(id: &str) -> Option<Result<String, String>> {
+    match id {
         "expr_tuple" => Some(super::expr::expr_to_json(&Expr::TupleLiteral(vec![
             synth_num(1),
             synth_num(2),
@@ -127,6 +141,13 @@ pub(crate) fn test_expr_json(id: &str) -> Option<Result<String, String>> {
                 inner: Box::new(Expr::Ident("x".to_string())),
             },
         ))),
+        _ => None,
+    }
+}
+
+/// P3b 结构与类型向量 JSON（后 6 个：结构体、字段、方法、f-string、类型）。
+fn test_struct_and_type_json(id: &str) -> Option<Result<String, String>> {
+    match id {
         "expr_struct" => Some(super::expr::expr_to_json(&Expr::StructLiteral(
             huzi_ast::StructLiteralExpr {
                 name: "Point".to_string(),

@@ -22,28 +22,8 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 1. 携带数据的代数枚举（判别码 tag 保存在结构体字段 0）
         if let Some(info) = self.enum_data_by_type(scrut_ty) {
-            let st = self.require(
-                info.llvm,
-                &format!("LLVM layout of enum {}", info.name),
-            )?;
             let info = info.clone();
-            self.check_match_exhaustiveness(&expr.arms, scrut_ty, Some(&info))?;
-            let tag_ptr = self
-                .builder
-                .build_struct_gep(st, scrut_addr, 0, "match_tag_ptr")
-                .unwrap();
-            let tag = self
-                .builder
-                .build_load(self.context.i32_type(), tag_ptr, "match_tag")
-                .unwrap();
-            return self.compile_match_arms(
-                scrut_addr,
-                tag,
-                scrut_ty,
-                Some((st, scrut_addr)),
-                Some(&info),
-                &expr.arms,
-            );
+            return self.compile_data_enum_match(scrut_addr, scrut_ty, &info, &expr.arms);
         }
 
         // 2. 简单无 payload 枚举（直接以 i32 判别码存储）
@@ -82,6 +62,37 @@ impl<'ctx> CodeGen<'ctx> {
             None,
             None,
             &expr.arms,
+        )
+    }
+
+    /// 编译携带数据的代数枚举 match（提取结构体字段 0 的判别码 tag 并派发各分支）。
+    fn compile_data_enum_match(
+        &mut self,
+        scrut_addr: inkwell::values::PointerValue<'ctx>,
+        scrut_ty: inkwell::types::BasicTypeEnum<'ctx>,
+        info: &super::EnumInfo<'ctx>,
+        arms: &[MatchArm],
+    ) -> Result<BasicValueEnum<'ctx>> {
+        let st = self.require(
+            info.llvm,
+            &format!("LLVM layout of enum {}", info.name),
+        )?;
+        self.check_match_exhaustiveness(arms, scrut_ty, Some(info))?;
+        let tag_ptr = self
+            .builder
+            .build_struct_gep(st, scrut_addr, 0, "match_tag_ptr")
+            .unwrap();
+        let tag = self
+            .builder
+            .build_load(self.context.i32_type(), tag_ptr, "match_tag")
+            .unwrap();
+        self.compile_match_arms(
+            scrut_addr,
+            tag,
+            scrut_ty,
+            Some((st, scrut_addr)),
+            Some(info),
+            arms,
         )
     }
 

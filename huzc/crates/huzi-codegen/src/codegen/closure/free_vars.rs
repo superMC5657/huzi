@@ -13,18 +13,7 @@ impl<'ctx> CodeGen<'ctx> {
         free_vars: &mut Vec<(String, Type, BasicTypeEnum<'ctx>)>,
     ) {
         match expr {
-            Expr::Ident(name) => {
-                if !known.contains(name) && !free_vars.iter().any(|(n, _, _)| n == name) {
-                    if let Some(slot) = self.scope_lookup(name) {
-                        let ast_ty = self
-                            .local_ast
-                            .get(name)
-                            .cloned()
-                            .unwrap_or(Type::Named("i32".to_string()));
-                        free_vars.push((name.clone(), ast_ty, slot.ty));
-                    }
-                }
-            }
+            Expr::Ident(name) => self.collect_free_var_ident(name, known, free_vars),
             Expr::Binary(b) => {
                 self.collect_free_vars_expr(&b.left, known, free_vars);
                 self.collect_free_vars_expr(&b.right, known, free_vars);
@@ -68,19 +57,7 @@ impl<'ctx> CodeGen<'ctx> {
                 }
             }
             // `match`:判别式用外层作用域;守卫/体用分支绑定扩展后的作用域。
-            Expr::Match(m) => {
-                self.collect_free_vars_expr(&m.scrutinee, known, free_vars);
-                for arm in &m.arms {
-                    let mut arm_known = known.clone();
-                    for b in match_pattern_bindings(&arm.pattern) {
-                        arm_known.insert(b.to_string());
-                    }
-                    if let Some(g) = &arm.guard {
-                        self.collect_free_vars_expr(g, &mut arm_known, free_vars);
-                    }
-                    self.collect_free_vars_block(&arm.body, &mut arm_known, free_vars);
-                }
-            }
+            Expr::Match(m) => self.collect_free_vars_match(m, known, free_vars),
             // 其余(含 FieldAccess/StructLiteral/EnumConstruct/FString/Try/
             // BoxAlloc):直系子表达式通用递归;叶节点产出空,行为不变。
             other => {
@@ -88,6 +65,45 @@ impl<'ctx> CodeGen<'ctx> {
                     self.collect_free_vars_expr(e, known, free_vars)
                 });
             }
+        }
+    }
+
+    /// 标识符自由变量判定与登记。
+    fn collect_free_var_ident(
+        &self,
+        name: &String,
+        known: &HashSet<String>,
+        free_vars: &mut Vec<(String, Type, BasicTypeEnum<'ctx>)>,
+    ) {
+        if !known.contains(name) && !free_vars.iter().any(|(n, _, _)| n == name) {
+            if let Some(slot) = self.scope_lookup(name) {
+                let ast_ty = self
+                    .local_ast
+                    .get(name)
+                    .cloned()
+                    .unwrap_or(Type::Named("i32".to_string()));
+                free_vars.push((name.clone(), ast_ty, slot.ty));
+            }
+        }
+    }
+
+    /// 收集 `match` 表达式中的自由变量（判别式与各分支守卫/体）。
+    fn collect_free_vars_match(
+        &self,
+        m: &MatchExpr,
+        known: &mut HashSet<String>,
+        free_vars: &mut Vec<(String, Type, BasicTypeEnum<'ctx>)>,
+    ) {
+        self.collect_free_vars_expr(&m.scrutinee, known, free_vars);
+        for arm in &m.arms {
+            let mut arm_known = known.clone();
+            for b in match_pattern_bindings(&arm.pattern) {
+                arm_known.insert(b.to_string());
+            }
+            if let Some(g) = &arm.guard {
+                self.collect_free_vars_expr(g, &mut arm_known, free_vars);
+            }
+            self.collect_free_vars_block(&arm.body, &mut arm_known, free_vars);
         }
     }
 }

@@ -6,7 +6,7 @@
 
 use huzi_ast::Expr;
 use huzi_error::{HuziError, Result};
-use inkwell::values::BasicValueEnum;
+use inkwell::values::{BasicValueEnum, IntValue, PointerValue};
 
 use super::CodeGen;
 
@@ -50,6 +50,34 @@ impl<'ctx> CodeGen<'ctx> {
             .build_store(idx_alloca, i32_ty.const_int(0, false))
             .unwrap();
         self.builder.build_unconditional_branch(loop_bb).unwrap();
+
+        self.emit_str_from_bytes_copy_loop(data, buf, len, idx_alloca, loop_bb, body_bb, done_bb);
+
+        self.builder.position_at_end(done_bb);
+        let null_ptr = unsafe {
+            self.builder
+                .build_gep(self.context.i8_type(), buf, &[len], "sfb_term")
+                .unwrap()
+        };
+        self.builder
+            .build_store(null_ptr, self.context.i8_type().const_int(0, false))
+            .unwrap();
+        Ok(buf.into())
+    }
+
+    /// 发射 `str_from_bytes` 的逐元素低 8 位拷贝循环体与条件块。
+    fn emit_str_from_bytes_copy_loop(
+        &self,
+        data: PointerValue<'ctx>,
+        buf: PointerValue<'ctx>,
+        len: IntValue<'ctx>,
+        idx_alloca: PointerValue<'ctx>,
+        loop_bb: inkwell::basic_block::BasicBlock<'ctx>,
+        body_bb: inkwell::basic_block::BasicBlock<'ctx>,
+        done_bb: inkwell::basic_block::BasicBlock<'ctx>,
+    ) {
+        let i32_ty = self.context.i32_type();
+        let one = i32_ty.const_int(1, false);
 
         self.builder.position_at_end(loop_bb);
         let idx = self
@@ -101,16 +129,5 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
         self.builder.build_store(idx_alloca, next).unwrap();
         self.builder.build_unconditional_branch(loop_bb).unwrap();
-
-        self.builder.position_at_end(done_bb);
-        let null_ptr = unsafe {
-            self.builder
-                .build_gep(self.context.i8_type(), buf, &[len], "sfb_term")
-                .unwrap()
-        };
-        self.builder
-            .build_store(null_ptr, self.context.i8_type().const_int(0, false))
-            .unwrap();
-        Ok(buf.into())
     }
 }

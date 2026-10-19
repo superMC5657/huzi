@@ -191,39 +191,7 @@ impl<'ctx> CodeGen<'ctx> {
 
     pub(super) fn compile_fn_signature(&mut self, stmt: &FnStmt, span: Span) -> Result<()> {
         let qualified_name = self.qualify_name(&stmt.name);
-        // `fn main` 仍须显式 `-> i32`(C 入口约定);其它函数可省略返回类型。
-        if qualified_name == "main" {
-            let ok = match &stmt.return_type {
-                Some(t) => self.type_to_llvm(t)? == self.context.i32_type().into(),
-                None => false,
-            };
-            if !ok {
-                return Err(HuziError::new_global(
-                    "fn main must declare `-> i32` as its return type",
-                ));
-            }
-        }
-        if self.functions.contains_key(&qualified_name) {
-            return Err(HuziError::new_global(format!(
-                "Duplicate function definition: {}",
-                qualified_name
-            )));
-        }
-        // 门卫:含 vec/Box 字段结构体禁按值形参/返回(声明侧先拦,带行列)。
-        for p in &stmt.params {
-            if let Some(name) = self.heap_struct_of_type(&p.param_type) {
-                return Err(
-                    Self::heap_struct_error(&name, "按值形参").with_position(span.line, span.column),
-                );
-            }
-        }
-        if let Some(ret) = &stmt.return_type {
-            if let Some(name) = self.heap_struct_of_type(ret) {
-                return Err(
-                    Self::heap_struct_error(&name, "按值返回").with_position(span.line, span.column),
-                );
-            }
-        }
+        self.validate_fn_signature_constraints(&qualified_name, stmt, span)?;
 
         let param_llvm_types: Vec<inkwell::types::BasicTypeEnum<'ctx>> = stmt
             .params
@@ -275,6 +243,49 @@ impl<'ctx> CodeGen<'ctx> {
             self.fn_return_ast.insert(qualified_name, ret_ty.clone());
         }
 
+        Ok(())
+    }
+
+    /// 校验函数签名约束（`main` 返回类型、重名检测、含堆结构体禁按值传参/返回）。
+    fn validate_fn_signature_constraints(
+        &self,
+        qualified_name: &str,
+        stmt: &FnStmt,
+        span: Span,
+    ) -> Result<()> {
+        // `fn main` 仍须显式 `-> i32`(C 入口约定);其它函数可省略返回类型。
+        if qualified_name == "main" {
+            let ok = match &stmt.return_type {
+                Some(t) => self.type_to_llvm(t)? == self.context.i32_type().into(),
+                None => false,
+            };
+            if !ok {
+                return Err(HuziError::new_global(
+                    "fn main must declare `-> i32` as its return type",
+                ));
+            }
+        }
+        if self.functions.contains_key(qualified_name) {
+            return Err(HuziError::new_global(format!(
+                "Duplicate function definition: {}",
+                qualified_name
+            )));
+        }
+        // 门卫:含 vec/Box 字段结构体禁按值形参/返回(声明侧先拦,带行列)。
+        for p in &stmt.params {
+            if let Some(name) = self.heap_struct_of_type(&p.param_type) {
+                return Err(
+                    Self::heap_struct_error(&name, "按值形参").with_position(span.line, span.column),
+                );
+            }
+        }
+        if let Some(ret) = &stmt.return_type {
+            if let Some(name) = self.heap_struct_of_type(ret) {
+                return Err(
+                    Self::heap_struct_error(&name, "按值返回").with_position(span.line, span.column),
+                );
+            }
+        }
         Ok(())
     }
 }

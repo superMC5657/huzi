@@ -261,37 +261,9 @@ impl<'ctx> CodeGen<'ctx> {
 
             match item {
                 LetPatternItem::Ident { name, mutable } => {
-                    if name == "_" {
-                        continue;
-                    }
-                    let var_slot = self.build_alloca(field_ty, name)?;
-                    self.builder.build_store(var_slot, field_val).unwrap();
-
-                    if let Some(ast) = field_ast {
-                        self.local_ast.insert(name.clone(), ast.clone());
-                    }
-
-                    let (elem, array_len) = if let Some(ast) = field_ast {
-                        self.elem_and_mark_from_ast(ast)?
-                    } else if field_ty.is_pointer_type() {
-                        (Some(self.context.i8_type().into()), None)
-                    } else {
-                        (None, None)
-                    };
-
-                    self.scope_insert(
-                        name.clone(),
-                        VarSlot {
-                            ptr: var_slot,
-                            ty: field_ty,
-                            elem,
-                            array_len,
-                            mutable: *mutable,
-                            box_inner: None,
-                            map_kind: None,
-                        },
-                    );
-                    self.declare_local(name, var_slot, field_ty, span);
+                    self.bind_destructured_tuple_ident(
+                        name, *mutable, field_ty, field_val, field_ast, span,
+                    )?;
                 }
                 LetPatternItem::Tuple(sub_items) => {
                     let sub_struct_ty = match field_ty {
@@ -309,6 +281,50 @@ impl<'ctx> CodeGen<'ctx> {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// 绑定元组解构出的单个标识符局部变量。
+    fn bind_destructured_tuple_ident(
+        &mut self,
+        name: &String,
+        mutable: bool,
+        field_ty: inkwell::types::BasicTypeEnum<'ctx>,
+        field_val: inkwell::values::BasicValueEnum<'ctx>,
+        field_ast: Option<&Type>,
+        span: Span,
+    ) -> Result<()> {
+        if name == "_" {
+            return Ok(());
+        }
+        let var_slot = self.build_alloca(field_ty, name)?;
+        self.builder.build_store(var_slot, field_val).unwrap();
+
+        if let Some(ast) = field_ast {
+            self.local_ast.insert(name.clone(), ast.clone());
+        }
+
+        let (elem, array_len) = if let Some(ast) = field_ast {
+            self.elem_and_mark_from_ast(ast)?
+        } else if field_ty.is_pointer_type() {
+            (Some(self.context.i8_type().into()), None)
+        } else {
+            (None, None)
+        };
+
+        self.scope_insert(
+            name.clone(),
+            VarSlot {
+                ptr: var_slot,
+                ty: field_ty,
+                elem,
+                array_len,
+                mutable,
+                box_inner: None,
+                map_kind: None,
+            },
+        );
+        self.declare_local(name, var_slot, field_ty, span);
         Ok(())
     }
 }

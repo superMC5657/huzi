@@ -196,16 +196,7 @@ impl<'ctx> CodeGen<'ctx> {
         }
 
         let mut args: Vec<inkwell::values::BasicMetadataValueEnum> = Vec::new();
-        // `box(..)`/`null` 实参与 `Box<T>` 形参的 AST 精确校验(LLVM 层面
-        // 都是指针,结构名错配只能在这里发现)。
-        if let Some(ast_params) = self.fn_param_ast.get(&lookup_key).cloned() {
-            for (arg_expr, expected) in expr.arguments.iter().zip(ast_params.iter()) {
-                self.check_box_assignable(arg_expr, expected)?;
-                // 门卫:含堆结构体禁按值传参(含行列)。
-                self.reject_heap_struct_byvalue(expected, "按值传参")?;
-                self.reject_heap_value_expr(arg_expr, "按值传参")?;
-            }
-        }
+        self.validate_call_arg_ast(&lookup_key, &expr.arguments)?;
         let ast_params_opt = self.fn_param_ast.get(&lookup_key).cloned();
         for (idx, (arg_expr, param_type)) in expr.arguments.iter().zip(param_types.iter()).enumerate() {
             let is_container = ast_params_opt.as_ref().is_some_and(|ast_p| {
@@ -235,6 +226,19 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(call.try_as_basic_value().unwrap_left())
     }
 
+    /// 校验调用实参的 AST 约束（`box(..)`/`null` 赋值兼容性及含堆结构体按值传参禁令）。
+    fn validate_call_arg_ast(&self, lookup_key: &str, arguments: &[Expr]) -> Result<()> {
+        if let Some(ast_params) = self.fn_param_ast.get(lookup_key).cloned() {
+            for (arg_expr, expected) in arguments.iter().zip(ast_params.iter()) {
+                self.check_box_assignable(arg_expr, expected)?;
+                // 门卫:含堆结构体禁按值传参(含行列)。
+                self.reject_heap_struct_byvalue(expected, "按值传参")?;
+                self.reject_heap_value_expr(arg_expr, "按值传参")?;
+            }
+        }
+        Ok(())
+    }
+
     /// 编译并校验传给容器句柄形参的指针实参。
     fn compile_container_arg_ptr(
         &mut self,
@@ -243,48 +247,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<inkwell::values::PointerValue<'ctx>> {
         let is_map = matches!(expected_ty, Type::Named(ref n) | Type::Applied(ref n, _) if n == "Map" || n == "HashMap" || n == "map");
         match arg_expr {
-            Expr::Ident(name) => {
-                let slot = self
-                    .scope_lookup(name)
-                    .ok_or_else(|| self.unknown_variable_error(name))?;
-                if is_map {
-                    if !Self::is_map_slot(&slot) {
-                        return Err(HuziError::new_global(format!(
-                            "Type mismatch: expected Map, found '{}'",
-                            name
-                        )));
-                    }
-                    // Map 键值特化须一致(`Map<str,str>` 实参不可进 `Map` 形参)。
-                    if let Some(expected_kind) = super::MapKind::from_ast(expected_ty) {
-                        let actual_kind = slot.map_kind.unwrap_or(super::MapKind::StrI32);
-                        if actual_kind != expected_kind {
-                            return Err(HuziError::new_global(format!(
-                                "Type mismatch: expected Map({}), found Map({})",
-                                expected_kind.display(),
-                                actual_kind.display()
-                            )));
-                        }
-                    }
-                } else {
-                    if !Self::is_vec_slot(&slot) {
-                        return Err(HuziError::new_global(format!(
-                            "Type mismatch: expected vec, found '{}'",
-                            name
-                        )));
-                    }
-                    if let Type::Applied(_, ref type_args) = expected_ty {
-                        if let Some(expected_elem_ast) = type_args.first() {
-                            let expected_elem_ty = self.type_to_llvm(expected_elem_ast)?;
-                            if slot.elem != Some(expected_elem_ty) {
-                                return Err(HuziError::new_global(
-                                    "Type mismatch: vec element type does not match",
-                                ));
-                            }
-                        }
-                    }
-                }
-                Ok(slot.ptr)
-            }
+            Expr::Ident(name) => self.compile_ident_container_arg_ptr(name, expected_ty, is_map),
             Expr::FieldAccess(fa) => {
                 let (base_ptr, base_ty) = self.compile_addr_deref(&fa.base)?;
                 let (field_ptr, field_ty) = self.gep_field(base_ptr, base_ty, &fa.field)?;
@@ -322,6 +285,55 @@ impl<'ctx> CodeGen<'ctx> {
                 Ok(tmp)
             }
         }
+    }
+
+    /// 标识符容器实参的槽位查找与类型校验。
+    fn compile_ident_container_arg_ptr(
+        &self,
+        name: &str,
+        expected_ty: &Type,
+        is_map: bool,
+    ) -> Result<inkwell::values::PointerValue<'ctx>> {
+        let slot = self
+            .scope_lookup(name)
+            .ok_or_else(|| self.unknown_variable_error(name))?;
+        if is_map {
+            if !Self::is_map_slot(&slot) {
+                return Err(HuziError::new_global(format!(
+                    "Type mismatch: expected Map, found '{}'",
+                    name
+                )));
+            }
+            // Map 键值特化须一致(`Map<str,str>` 实参不可进 `Map` 形参)。
+            if let Some(expected_kind) = super::MapKind::from_ast(expected_ty) {
+                let actual_kind = slot.map_kind.unwrap_or(super::MapKind::StrI32);
+                if actual_kind != expected_kind {
+                    return Err(HuziError::new_global(format!(
+                        "Type mismatch: expected Map({}), found Map({})",
+                        expected_kind.display(),
+                        actual_kind.display()
+                    )));
+                }
+            }
+        } else {
+            if !Self::is_vec_slot(&slot) {
+                return Err(HuziError::new_global(format!(
+                    "Type mismatch: expected vec, found '{}'",
+                    name
+                )));
+            }
+            if let Type::Applied(_, ref type_args) = expected_ty {
+                if let Some(expected_elem_ast) = type_args.first() {
+                    let expected_elem_ty = self.type_to_llvm(expected_elem_ast)?;
+                    if slot.elem != Some(expected_elem_ty) {
+                        return Err(HuziError::new_global(
+                            "Type mismatch: vec element type does not match",
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(slot.ptr)
     }
 
 }

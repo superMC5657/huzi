@@ -49,31 +49,7 @@ impl<'ctx> super::CodeGen<'ctx> {
                 }
                 Ok(self.context.struct_type(&field_types, false).into())
             }
-            Type::Named(name) => match name.as_str() {
-                "i32" | "u32" => Ok(self.context.i32_type().into()),
-                "i64" | "u64" => Ok(self.context.i64_type().into()),
-                "f32" => Ok(self.context.f32_type().into()),
-                "f64" => Ok(self.context.f64_type().into()),
-                "bool" => Ok(self.context.bool_type().into()),
-                "char" => Ok(self.context.i8_type().into()),
-                "str" => Ok(self.context.ptr_type(AddressSpace::default()).into()),
-                // 布局切面名单:与 `lower::is_builtin_container`(单态化直通)同值、
-                // 有意不同源(LLVM 映射 vs 降低直通,见该处注释);下 Applied 分支同。
-                "map" | "Map" | "HashMap" => Ok(self.vec_struct_type().into()),
-                other => {
-                    if let Some((st, _)) = self.structs.get(other) {
-                        return Ok((*st).into());
-                    }
-                    if let Some(info) = self.enums.get(other) {
-                        // 简单枚举为其 i32 tag；带数据的枚举为带标签的结构体。
-                        return Ok(match info.llvm {
-                            Some(st) => st.into(),
-                            None => self.context.i32_type().into(),
-                        });
-                    }
-                    Err(HuziError::new_global(format!("Unsupported type: {}", other)))
-                }
-            },
+            Type::Named(name) => self.named_type_to_llvm(name),
             Type::Generic(g) => Err(HuziError::new_global(format!(
                 "Unresolved generic type parameter '{}'",
                 g
@@ -87,6 +63,35 @@ impl<'ctx> super::CodeGen<'ctx> {
                     return Ok((*st).into());
                 }
                 Err(HuziError::new_global(format!("Unsupported type: {}", name)))
+            }
+        }
+    }
+
+    /// 具名类型映射为 LLVM 类型（基本类型别名、内置容器名、结构体、枚举）。
+    fn named_type_to_llvm(&self, name: &str) -> Result<inkwell::types::BasicTypeEnum<'ctx>> {
+        match name {
+            "i32" | "u32" => Ok(self.context.i32_type().into()),
+            "i64" | "u64" => Ok(self.context.i64_type().into()),
+            "f32" => Ok(self.context.f32_type().into()),
+            "f64" => Ok(self.context.f64_type().into()),
+            "bool" => Ok(self.context.bool_type().into()),
+            "char" => Ok(self.context.i8_type().into()),
+            "str" => Ok(self.context.ptr_type(AddressSpace::default()).into()),
+            // 布局切面名单:与 `lower::is_builtin_container`(单态化直通)同值、
+            // 有意不同源(LLVM 映射 vs 降低直通,见该处注释);下 Applied 分支同。
+            "map" | "Map" | "HashMap" => Ok(self.vec_struct_type().into()),
+            other => {
+                if let Some((st, _)) = self.structs.get(other) {
+                    return Ok((*st).into());
+                }
+                if let Some(info) = self.enums.get(other) {
+                    // 简单枚举为其 i32 tag；带数据的枚举为带标签的结构体。
+                    return Ok(match info.llvm {
+                        Some(st) => st.into(),
+                        None => self.context.i32_type().into(),
+                    });
+                }
+                Err(HuziError::new_global(format!("Unsupported type: {}", other)))
             }
         }
     }

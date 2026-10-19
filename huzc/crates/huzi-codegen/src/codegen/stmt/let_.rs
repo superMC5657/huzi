@@ -64,22 +64,7 @@ impl<'ctx> CodeGen<'ctx> {
 
     /// `let name[: T] = value` 形式的变量定义。
     fn compile_let_with_value(&mut self, stmt: &LetStmt, value_expr: &Expr, span: Span) -> Result<()> {
-        // 无返回值函数的调用值不可赋给变量(语句位置调用仍放行)。
-        if let Some(name) = self.unit_call_name(value_expr) {
-            return Err(HuziError::new_global(format!(
-                "Function '{}' has no return value and cannot be used as a value; call it as a statement instead",
-                name
-            )));
-        }
-        // 门卫:含 vec/Box 字段结构体禁按值 let(标注或右值任一命中即错)。
-        if let Some(ann) = &stmt.type_annotation {
-            self.reject_heap_struct_byvalue(ann, "按值 let 绑定")?;
-        }
-        self.reject_heap_value_expr(value_expr, "按值 let 绑定")?;
-        // 有标注时先做 `box`/`null` 的 AST 校验(LLVM 指针无法区分 Box 内外层)。
-        if let Some(ann) = &stmt.type_annotation {
-            self.check_box_assignable(value_expr, ann)?;
-        }
+        self.validate_let_with_value(stmt, value_expr)?;
         let mut value = self.compile_expr(value_expr)?;
 
         let var_type = match &stmt.type_annotation {
@@ -133,6 +118,27 @@ impl<'ctx> CodeGen<'ctx> {
             }
         }
         self.declare_local(&stmt.name, alloca, var_type, span);
+        Ok(())
+    }
+
+    /// 校验带初值 `let` 的前置约束（禁无返回函数作值、禁按值含堆结构体、校验 Box 赋值兼容性）。
+    fn validate_let_with_value(&self, stmt: &LetStmt, value_expr: &Expr) -> Result<()> {
+        // 无返回值函数的调用值不可赋给变量(语句位置调用仍放行)。
+        if let Some(name) = self.unit_call_name(value_expr) {
+            return Err(HuziError::new_global(format!(
+                "Function '{}' has no return value and cannot be used as a value; call it as a statement instead",
+                name
+            )));
+        }
+        // 门卫:含 vec/Box 字段结构体禁按值 let(标注或右值任一命中即错)。
+        if let Some(ann) = &stmt.type_annotation {
+            self.reject_heap_struct_byvalue(ann, "按值 let 绑定")?;
+        }
+        self.reject_heap_value_expr(value_expr, "按值 let 绑定")?;
+        // 有标注时先做 `box`/`null` 的 AST 校验(LLVM 指针无法区分 Box 内外层)。
+        if let Some(ann) = &stmt.type_annotation {
+            self.check_box_assignable(value_expr, ann)?;
+        }
         Ok(())
     }
 
@@ -281,25 +287,7 @@ impl<'ctx> CodeGen<'ctx> {
             None
         };
 
-        let is_weak = stmt
-            .type_annotation
-            .as_ref()
-            .map(Self::is_weak_ast)
-            .unwrap_or(false);
-        let drop_kind = if is_weak {
-            DropKind::WeakBox
-        } else {
-            DropKind::Box
-        };
-
-        let alloca = if box_inner.is_some() || is_weak {
-            let a = self.build_box_alloca(ty, &stmt.name)?;
-            self.acquire_handle(a, ty, drop_kind);
-            a
-        } else {
-            self.build_alloca(ty, &stmt.name)?
-        };
-        self.builder.build_store(alloca, ty.const_zero()).unwrap();
+        let alloca = self.alloc_uninitialized_let_slot(stmt, ty, box_inner.is_some())?;
 
         if let Some(ann) = &stmt.type_annotation {
             self.local_ast.insert(stmt.name.clone(), ann.clone());
@@ -324,6 +312,35 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.declare_local(&stmt.name, alloca, ty, span);
         Ok(())
+    }
+
+    /// 分配无初值 `let` 的存储槽并初始化为零值（Box/Weak 登记释放槽）。
+    fn alloc_uninitialized_let_slot(
+        &mut self,
+        stmt: &LetStmt,
+        ty: inkwell::types::BasicTypeEnum<'ctx>,
+        is_box: bool,
+    ) -> Result<inkwell::values::PointerValue<'ctx>> {
+        let is_weak = stmt
+            .type_annotation
+            .as_ref()
+            .map(Self::is_weak_ast)
+            .unwrap_or(false);
+        let drop_kind = if is_weak {
+            DropKind::WeakBox
+        } else {
+            DropKind::Box
+        };
+
+        let alloca = if is_box || is_weak {
+            let a = self.build_box_alloca(ty, &stmt.name)?;
+            self.acquire_handle(a, ty, drop_kind);
+            a
+        } else {
+            self.build_alloca(ty, &stmt.name)?
+        };
+        self.builder.build_store(alloca, ty.const_zero()).unwrap();
+        Ok(alloca)
     }
 
     /// 推断 `let` 的 map 种类:显式标注优先,否则随源变量/字段/函数返回。

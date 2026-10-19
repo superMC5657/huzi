@@ -360,31 +360,38 @@ pub(super) fn run_single_test(
             println!("PASS(neg-runtime): {}", case.name);
             Ok(())
         }
-        TestCaseKind::Regular => {
-            if let Err(e) = compile_res {
-                return Err(format!("FAIL(compile): {} ({})", case.name, e.describe()));
-            }
-            let real_exe = resolve_exe_path(&out_exe_base);
-            let stdin_data = if case.name == "24_pipe_read" {
-                Some("a\nb\n")
-            } else {
-                None
-            };
-            let run = run_program(&real_exe, stdin_data)
-                .map_err(|e| format!("FAIL(harness): {} ({})", case.name, e.describe()))?;
-            let code = run.status.code().unwrap_or(1);
-            if code != 0 {
-                return Err(format!("FAIL(run/{}): {}", code, case.name));
-            }
-            if let Some(expected_path) = &case.expected_stdout {
-                let exp = fs::read_to_string(expected_path)
-                    .map_err(|e| format!("读取期望输出失败: {}", e))?;
-                compare_stdout(&case.name, &exp, &run.combined())?;
-            }
-            println!("PASS: {}", case.name);
-            Ok(())
-        }
+        TestCaseKind::Regular => run_regular_test_case(case, &out_exe_base, compile_res),
     }
+}
+
+/// 运行并校验常规正向测试用例。
+fn run_regular_test_case(
+    case: &TestCase,
+    out_exe_base: &Path,
+    compile_res: Result<(), CompileFailure>,
+) -> Result<(), String> {
+    if let Err(e) = compile_res {
+        return Err(format!("FAIL(compile): {} ({})", case.name, e.describe()));
+    }
+    let real_exe = resolve_exe_path(out_exe_base);
+    let stdin_data = if case.name == "24_pipe_read" {
+        Some("a\nb\n")
+    } else {
+        None
+    };
+    let run = run_program(&real_exe, stdin_data)
+        .map_err(|e| format!("FAIL(harness): {} ({})", case.name, e.describe()))?;
+    let code = run.status.code().unwrap_or(1);
+    if code != 0 {
+        return Err(format!("FAIL(run/{}): {}", code, case.name));
+    }
+    if let Some(expected_path) = &case.expected_stdout {
+        let exp = fs::read_to_string(expected_path)
+            .map_err(|e| format!("读取期望输出失败: {}", e))?;
+        compare_stdout(&case.name, &exp, &run.combined())?;
+    }
+    println!("PASS: {}", case.name);
+    Ok(())
 }
 
 /// 将 `程序名: <路径>` 行归一为 `程序名: <basename>`(并去 `.exe` 后缀),

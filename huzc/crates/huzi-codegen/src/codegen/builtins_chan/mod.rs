@@ -69,7 +69,6 @@ impl<'ctx> CodeGen<'ctx> {
 
         let strcpy_fn = self.module.get_function("strcpy").unwrap();
         let function = self.current_function()?;
-        let i32_ty = self.context.i32_type();
         let result_alloca = self.build_alloca(self.context.bool_type().into(), "chan_send_res")?;
 
         let invalid_bb = self.context.append_basic_block(function, "chan_send_invalid");
@@ -105,24 +104,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 有空间:消息堆拷贝写入尾槽,count++,结果 true。
         self.builder.position_at_end(write_bb);
-        let head = self.load_chan_i32(chan_ptr, CHAN_HEAD)?;
-        let idx = self
-            .builder
-            .build_int_add(head, count, "chan_write_idx")
-            .unwrap();
-        let idx = self.ring_mod(idx, cap)?;
-        let slot = self.slot_ptr(chan_ptr, idx)?;
-        let copy = self.copy_str(msg)?;
-        self.builder
-            .build_call(strcpy_fn, &[copy.into(), msg.into()], "chan_msg_fill")
-            .unwrap();
-        self.store_slot(slot, copy)?;
-        let count2 = self.load_chan_i32(chan_ptr, CHAN_COUNT)?;
-        let count3 = self
-            .builder
-            .build_int_add(count2, i32_ty.const_int(1, false), "chan_count_inc")
-            .unwrap();
-        self.store_chan_i32(chan_ptr, CHAN_COUNT, count3)?;
+        self.emit_chan_write_slot(chan_ptr, msg, count, cap, strcpy_fn)?;
         self.unlock_chan(chan_ptr)?;
         self.builder
             .build_store(result_alloca, self.context.bool_type().const_int(1, false))
@@ -141,6 +123,37 @@ impl<'ctx> CodeGen<'ctx> {
             .build_load(self.context.bool_type(), result_alloca, "chan_send_val")
             .unwrap();
         Ok(result)
+    }
+
+    /// 发射 `chan_send` 有空间时的消息堆拷贝写尾槽与计数递增。
+    fn emit_chan_write_slot(
+        &mut self,
+        chan_ptr: inkwell::values::PointerValue<'ctx>,
+        msg: inkwell::values::PointerValue<'ctx>,
+        count: inkwell::values::IntValue<'ctx>,
+        cap: inkwell::values::IntValue<'ctx>,
+        strcpy_fn: inkwell::values::FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let i32_ty = self.context.i32_type();
+        let head = self.load_chan_i32(chan_ptr, CHAN_HEAD)?;
+        let idx = self
+            .builder
+            .build_int_add(head, count, "chan_write_idx")
+            .unwrap();
+        let idx = self.ring_mod(idx, cap)?;
+        let slot = self.slot_ptr(chan_ptr, idx)?;
+        let copy = self.copy_str(msg)?;
+        self.builder
+            .build_call(strcpy_fn, &[copy.into(), msg.into()], "chan_msg_fill")
+            .unwrap();
+        self.store_slot(slot, copy)?;
+        let count2 = self.load_chan_i32(chan_ptr, CHAN_COUNT)?;
+        let count3 = self
+            .builder
+            .build_int_add(count2, i32_ty.const_int(1, false), "chan_count_inc")
+            .unwrap();
+        self.store_chan_i32(chan_ptr, CHAN_COUNT, count3)?;
+        Ok(())
     }
 
     /// `chan_recv(ch: i64) -> str`:缓冲空时阻塞直至有消息;句柄为 null
@@ -190,6 +203,27 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 有消息:取头槽,head 前移,count--,结果 = 消息。
         self.builder.position_at_end(read_bb);
+        let msg = self.emit_chan_read_slot(chan_ptr)?;
+        self.unlock_chan(chan_ptr)?;
+        self.builder.build_store(result_alloca, msg).unwrap();
+        self.builder.build_unconditional_branch(after_bb).unwrap();
+
+        // 空:解锁睡 1ms 重试。
+        self.builder.position_at_end(empty_bb);
+        self.unlock_chan(chan_ptr)?;
+        self.emit_chan_sleep()?;
+        self.builder.build_unconditional_branch(loop_bb).unwrap();
+
+        self.builder.position_at_end(after_bb);
+        let result = self.builder.build_load(ptr_ty, result_alloca, "chan_recv_val").unwrap();
+        Ok(result)
+    }
+
+    /// 发射 `chan_recv` 有消息时的头槽读取、head 回绕推进与计数递减。
+    fn emit_chan_read_slot(
+        &mut self,
+        chan_ptr: inkwell::values::PointerValue<'ctx>,
+    ) -> Result<inkwell::values::PointerValue<'ctx>> {
         let head = self.load_chan_i32(chan_ptr, CHAN_HEAD)?;
         let cap = self.load_chan_i32(chan_ptr, CHAN_CAP)?;
         let idx = self.ring_mod(head, cap)?;
@@ -209,18 +243,6 @@ impl<'ctx> CodeGen<'ctx> {
             .build_int_sub(count2, self.context.i32_type().const_int(1, false), "chan_count_dec")
             .unwrap();
         self.store_chan_i32(chan_ptr, CHAN_COUNT, count3)?;
-        self.unlock_chan(chan_ptr)?;
-        self.builder.build_store(result_alloca, msg).unwrap();
-        self.builder.build_unconditional_branch(after_bb).unwrap();
-
-        // 空:解锁睡 1ms 重试。
-        self.builder.position_at_end(empty_bb);
-        self.unlock_chan(chan_ptr)?;
-        self.emit_chan_sleep()?;
-        self.builder.build_unconditional_branch(loop_bb).unwrap();
-
-        self.builder.position_at_end(after_bb);
-        let result = self.builder.build_load(ptr_ty, result_alloca, "chan_recv_val").unwrap();
-        Ok(result)
+        Ok(msg)
     }
 }
