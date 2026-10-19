@@ -17,7 +17,8 @@ impl<'ctx> CodeGen<'ctx> {
         if !matches!(field_ty, Type::Applied(ref n, _) if n == "vec") {
             return Ok(None);
         }
-        let elem_llvm_ty = self.elem_and_mark_from_ast(&field_ty)?.0.unwrap();
+        let elem_llvm_ty =
+            self.require(self.elem_and_mark_from_ast(&field_ty)?.0, "vec element type")?;
         let vec_val = self.compile_expr(&expr.array)?;
         if !vec_val.is_struct_value() {
             return Ok(None);

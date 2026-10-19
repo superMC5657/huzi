@@ -15,7 +15,10 @@ impl<'ctx> CodeGen<'ctx> {
         left_ptr: inkwell::values::PointerValue<'ctx>,
         right_ptr: inkwell::values::PointerValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let payload_ty = vinfo.payload.unwrap();
+        let payload_ty = self.require(
+            vinfo.payload,
+            &format!("payload type of variant {}", vinfo.name),
+        )?;
         let slot_l = self.load_union_slot(enum_st, union_st, vinfo, payload_ty, left_ptr)?;
         let slot_r = self.load_union_slot(enum_st, union_st, vinfo, payload_ty, right_ptr)?;
 
@@ -53,9 +56,13 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_struct_gep(enum_st, enum_ptr, 1, "enum_eq_union")
             .unwrap();
+        let slot = self.require(
+            vinfo.payload_slot,
+            &format!("payload slot of variant {}", vinfo.name),
+        )?;
         let slot_ptr = self
             .builder
-            .build_struct_gep(union_st, union_ptr, vinfo.payload_slot.unwrap(), "enum_eq_slot")
+            .build_struct_gep(union_st, union_ptr, slot, "enum_eq_slot")
             .unwrap();
         Ok(self
             .builder

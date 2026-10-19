@@ -80,8 +80,14 @@ impl<'ctx> CodeGen<'ctx> {
         right_val: BasicValueEnum<'ctx>,
         info: &EnumInfo<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let enum_st = info.llvm.unwrap();
-        let union_st = info.payload_union.unwrap();
+        let enum_st = self.require(
+            info.llvm,
+            &format!("LLVM layout of enum {}", info.name),
+        )?;
+        let union_st = self.require(
+            info.payload_union,
+            &format!("payload union of enum {}", info.name),
+        )?;
         let left_ptr = self.build_alloca(left_val.get_type(), "enum_eq_l")?;
         let right_ptr = self.build_alloca(right_val.get_type(), "enum_eq_r")?;
         self.builder.build_store(left_ptr, left_val).unwrap();

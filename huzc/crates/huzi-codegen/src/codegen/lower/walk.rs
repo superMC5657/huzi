@@ -176,8 +176,7 @@ impl Lowerer {
         for targ in &mut ec.type_args {
             self.monomorphize_type(targ)?;
         }
-        if self.enum_templates.contains_key(&ec.enum_name) {
-            let template = self.enum_templates.get(&ec.enum_name).cloned().unwrap();
+        if let Some(template) = self.enum_templates.get(&ec.enum_name).cloned() {
             let type_args = if !ec.type_args.is_empty() {
                 ec.type_args.clone()
             } else {

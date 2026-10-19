@@ -10,6 +10,7 @@
 //! 这一零拷贝语义，越界或负索引仍返回共享的空字符串。如果获取 Unicode 失败，则保留 ANSI 原值（优雅降级）；
 //! 单个参数转换失败则返回空字符串。
 
+use huzi_error::Result;
 use inkwell::AddressSpace;
 use inkwell::IntPredicate;
 use inkwell::values::PointerValue;
@@ -59,26 +60,13 @@ impl<'ctx> CodeGen<'ctx> {
 
     /// 用来自 Unicode 命令行转换的 UTF-8 字符串替换 `huzi_argc`/`huzi_argv`。
     /// 在 `store_main_args` 中紧跟 ANSI 存储之后发射。
-    pub(super) fn refresh_windows_argv_utf8(&mut self) {
+    pub(super) fn refresh_windows_argv_utf8(&mut self) -> Result<()> {
         let i32_type = self.context.i32_type();
-        let function = self
-            .builder
-            .get_insert_block()
-            .and_then(|b| b.get_parent())
-            .expect("argv fixup needs a current function");
+        let function = self.current_function()?;
 
-        let cmdline_fn = self
-            .module
-            .get_function("GetCommandLineW")
-            .expect("GetCommandLineW in prelude");
-        let to_argv_fn = self
-            .module
-            .get_function("CommandLineToArgvW")
-            .expect("CommandLineToArgvW in prelude");
-        let free_fn = self
-            .module
-            .get_function("LocalFree")
-            .expect("LocalFree in prelude");
+        let cmdline_fn = self.prelude_fn("GetCommandLineW")?;
+        let to_argv_fn = self.prelude_fn("CommandLineToArgvW")?;
+        let free_fn = self.prelude_fn("LocalFree")?;
 
         // 解析宽字符参数：LPWSTR *wargv = CommandLineToArgvW(GetCommandLineW(), &n);
         let cmdline = self
@@ -120,10 +108,11 @@ impl<'ctx> CodeGen<'ctx> {
         let argc_global = self.windows_arg_global("huzi_argc");
         self.builder.build_store(argc_global, n).unwrap();
         let new_argv = self.alloc_argv_array(n);
-        self.fill_argv_array(wargv, new_argv, n);
+        self.fill_argv_array(wargv, new_argv, n)?;
         self.publish_argv_array(new_argv, wargv, free_fn, skip_block);
 
         self.builder.position_at_end(skip_block);
+        Ok(())
     }
 
     /// 以 NUL 结尾终止转换后的数组，将其发布到 `huzi_argv`，释放宽字符列表，
@@ -169,14 +158,10 @@ impl<'ctx> CodeGen<'ctx> {
         wargv: PointerValue<'ctx>,
         new_argv: PointerValue<'ctx>,
         n: inkwell::values::IntValue<'ctx>,
-    ) {
+    ) -> Result<()> {
         let i32_type = self.context.i32_type();
         let ptr_type = self.context.ptr_type(AddressSpace::default());
-        let function = self
-            .builder
-            .get_insert_block()
-            .and_then(|b| b.get_parent())
-            .expect("argv loop needs a current function");
+        let function = self.current_function()?;
 
         let i_slot = self.builder.build_alloca(i32_type, "utf8_i").unwrap();
         self.builder
@@ -204,7 +189,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
 
         self.builder.position_at_end(body_block);
-        let next = self.copy_one_arg(wargv, new_argv, i);
+        let next = self.copy_one_arg(wargv, new_argv, i)?;
         self.builder.build_store(i_slot, next).unwrap();
         self.builder
             .build_unconditional_branch(cond_block)
@@ -219,6 +204,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.builder
             .build_store(end_slot, ptr_type.const_null())
             .unwrap();
+        Ok(())
     }
 
     /// 将 `wargv[i]` 转换为 UTF-8 并存入 `new_argv[i]`。返回下一个索引。
@@ -228,7 +214,7 @@ impl<'ctx> CodeGen<'ctx> {
         wargv: PointerValue<'ctx>,
         new_argv: PointerValue<'ctx>,
         i: inkwell::values::IntValue<'ctx>,
-    ) -> inkwell::values::IntValue<'ctx> {
+    ) -> Result<inkwell::values::IntValue<'ctx>> {
         let i32_type = self.context.i32_type();
         let ptr_type = self.context.ptr_type(AddressSpace::default());
         let wslot = unsafe {
@@ -242,32 +228,29 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap()
             .into_pointer_value();
         // 转换基本块在此插入；构建器停留在其 merge 块。
-        let u8str = self.convert_wstr_to_utf8(wstr);
+        let u8str = self.convert_wstr_to_utf8(wstr)?;
         let dslot = unsafe {
             self.builder
                 .build_gep(ptr_type, new_argv, &[i], "u8_slot")
                 .unwrap()
         };
         self.builder.build_store(dslot, u8str).unwrap();
-        self.builder
+        Ok(self
+            .builder
             .build_int_add(i, i32_type.const_int(1, false), "utf8_next")
-            .unwrap()
+            .unwrap())
     }
 
     /// 将单个以 NUL 结尾的 UTF-16 字符串转换为 malloc 分配的 UTF-8 缓冲区。
     /// 转换失败则返回共享空字符串。构建器停留在 merge 块；返回的指针在该处有效。
-    fn convert_wstr_to_utf8(&mut self, wstr: PointerValue<'ctx>) -> PointerValue<'ctx> {
+    fn convert_wstr_to_utf8(
+        &mut self,
+        wstr: PointerValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
         let i32_type = self.context.i32_type();
         let ptr_type = self.context.ptr_type(AddressSpace::default());
-        let function = self
-            .builder
-            .get_insert_block()
-            .and_then(|b| b.get_parent())
-            .expect("argv convert needs a current function");
-        let convert_fn = self
-            .module
-            .get_function("WideCharToMultiByte")
-            .expect("WideCharToMultiByte in prelude");
+        let function = self.current_function()?;
+        let convert_fn = self.prelude_fn("WideCharToMultiByte")?;
 
         // 查询所需缓冲区大小：int need = WideCharToMultiByte(CP_UTF8, 0, wstr, -1, NULL, 0, ...);
         let null_out = ptr_type.const_null();
@@ -312,7 +295,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_phi(ptr_type, "u8_str")
             .unwrap();
         phi.add_incoming(&[(&buf, conv_block), (&empty, fail_block)]);
-        phi.as_basic_value().into_pointer_value()
+        Ok(phi.as_basic_value().into_pointer_value())
     }
 
     /// 发射一次 `WideCharToMultiByte(CP_UTF8, 0, wstr, -1, out, out_len, ...)` 调用，

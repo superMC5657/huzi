@@ -17,8 +17,9 @@ impl<'ctx> CodeGen<'ctx> {
         inkwell::types::BasicTypeEnum<'ctx>,
     )> {
         let slot = self.vec_slot_of(name)?;
+        let elem_type = self.require(slot.elem, &format!("element type of vec {}", name))?;
         let parts = self.load_vec_parts(&slot)?;
-        Ok((parts.data, parts.len, slot.elem.unwrap()))
+        Ok((parts.data, parts.len, elem_type))
     }
 
     /// 是否为 vec 运行期布局 `{ ptr, i32, i32 }`(命名结构体/元组另行判定,

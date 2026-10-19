@@ -162,7 +162,10 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<inkwell::values::BasicValueEnum<'ctx>> {
         Self::check_enum_variant_arity(expr, vinfo.ast_payloads.len())?;
 
-        let payload_union = info.payload_union.unwrap();
+        let payload_union = self.require(
+            info.payload_union,
+            &format!("payload union of enum {}", info.name),
+        )?;
         let tmp = self.build_alloca(enum_st.into(), "enum_val")?;
 
         // 在字段 0 处存储判别码。
@@ -184,14 +187,16 @@ impl<'ctx> CodeGen<'ctx> {
                 .builder
                 .build_struct_gep(enum_st, tmp, 1, "enum_payload_ptr")
                 .unwrap();
+            let slot = self.require(
+                vinfo.payload_slot,
+                &format!(
+                    "payload slot of variant {}::{}",
+                    info.name, vinfo.name
+                ),
+            )?;
             let slot_ptr = self
                 .builder
-                .build_struct_gep(
-                    payload_union,
-                    union_ptr,
-                    vinfo.payload_slot.unwrap(),
-                    "enum_slot_ptr",
-                )
+                .build_struct_gep(payload_union, union_ptr, slot, "enum_slot_ptr")
                 .unwrap();
             if vinfo.ast_payloads.len() == 1 {
                 let arg = self.compile_expr(&expr.args[0])?;
@@ -218,7 +223,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<()> {
         let field_st = payload_ty.into_struct_type();
         for (i, arg_expr) in args.iter().enumerate() {
-            let field_ty = field_st.get_field_type_at_index(i as u32).unwrap();
+            let field_ty = self.field_type_at(field_st, i as u32, "enum payload field")?;
             let arg = self.compile_expr(arg_expr)?;
             let arg = self.coerce_value(field_ty, arg)?;
             let field_ptr = self

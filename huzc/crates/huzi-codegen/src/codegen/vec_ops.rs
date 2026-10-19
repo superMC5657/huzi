@@ -69,7 +69,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_int_mul(new_cap, elem_bytes, "vec_new_bytes")
             .unwrap();
-        let new_data = self.heap_realloc_vec_buffer(parts.data, is_empty, new_bytes);
+        let new_data = self.heap_realloc_vec_buffer(parts.data, is_empty, new_bytes)?;
         self.store_vec_parts(slot, vec_ty, &VecParts {
             data: new_data,
             len: parts.len,
@@ -177,7 +177,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<BasicValueEnum<'ctx>> {
         self.expect_arg_count("pop", arguments, 1)?;
         let slot = self.vec_op_slot("pop", &arguments[0])?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, "element type of pop() receiver")?;
         let parts = self.load_vec_parts(&slot)?;
         let i32_type = self.context.i32_type();
         let non_empty = self
@@ -215,7 +215,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<BasicValueEnum<'ctx>> {
         self.expect_arg_count("remove", arguments, 2)?;
         let slot = self.vec_op_slot("remove", &arguments[0])?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, "element type of remove() receiver")?;
         let parts = self.load_vec_parts(&slot)?;
         let i32_type = self.context.i32_type();
         let index_val = self.compile_expr(&arguments[1])?;
@@ -248,7 +248,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<BasicValueEnum<'ctx>> {
         self.expect_arg_count("insert", arguments, 3)?;
         let slot = self.vec_op_slot("insert", &arguments[0])?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, "element type of insert() receiver")?;
         let index_val = self.compile_expr(&arguments[1])?;
         let index_i32 = self.coerce_index(index_val)?;
         let value = self.compile_expr(&arguments[2])?;

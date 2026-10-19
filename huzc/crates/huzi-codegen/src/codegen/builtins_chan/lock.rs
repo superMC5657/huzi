@@ -45,7 +45,9 @@ impl<'ctx> CodeGen<'ctx> {
         let saved = self.builder.get_insert_block();
         let entry = self.context.append_basic_block(lock_fn, "entry");
         self.builder.position_at_end(entry);
-        let lock_param = lock_fn.get_first_param().unwrap().into_pointer_value();
+        let lock_param = self
+            .param_at(lock_fn, 0, "channel lock")?
+            .into_pointer_value();
         let one = i64_ty.const_int(1, false);
         let spin_bb = self.context.append_basic_block(lock_fn, "spin");
         let sleep_bb = self.context.append_basic_block(lock_fn, "spin_sleep");
@@ -99,7 +101,9 @@ impl<'ctx> CodeGen<'ctx> {
         let unlock_fn = self.module.add_function("__huzi_chan_unlock", lock_ty, None);
         let entry = self.context.append_basic_block(unlock_fn, "entry");
         self.builder.position_at_end(entry);
-        let unlock_param = unlock_fn.get_first_param().unwrap().into_pointer_value();
+        let unlock_param = self
+            .param_at(unlock_fn, 0, "channel unlock")?
+            .into_pointer_value();
         self.builder
             .build_atomicrmw(
                 inkwell::AtomicRMWBinOp::Xchg,

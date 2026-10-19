@@ -212,7 +212,15 @@ impl<'ctx> CodeGen<'ctx> {
                 idx < ast_p.len() && Self::is_container_handle_type(&ast_p[idx])
             });
             if is_container {
-                let expected_ast = &ast_params_opt.as_ref().unwrap()[idx];
+                let expected_ast = ast_params_opt
+                    .as_ref()
+                    .and_then(|ast_p| ast_p.get(idx))
+                    .ok_or_else(|| {
+                        HuziError::new_global(format!(
+                            "call to {}: no AST type recorded for container argument #{}",
+                            lookup_key, idx
+                        ))
+                    })?;
                 let ptr_val = self.compile_container_arg_ptr(arg_expr, expected_ast)?;
                 args.push(ptr_val.into());
             } else {

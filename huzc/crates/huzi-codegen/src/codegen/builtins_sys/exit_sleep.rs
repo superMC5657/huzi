@@ -50,7 +50,7 @@ impl<'ctx> CodeGen<'ctx> {
             let us = self.builder.build_int_mul(clamped, scale, "ms_to_us").unwrap();
             ("usleep", us.into())
         };
-        let sleep_fn = self.module.get_function(name).expect("sleep in prelude");
+        let sleep_fn = self.prelude_fn(name)?;
         self.builder
             .build_call(sleep_fn, &[arg], "sleep_call")
             .unwrap();

@@ -260,8 +260,8 @@ impl<'ctx> CodeGen<'ctx> {
         let popen_name = if cfg!(windows) { "_popen" } else { "popen" };
         let pclose_name = if cfg!(windows) { "_pclose" } else { "pclose" };
 
-        let popen_fn = self.module.get_function(popen_name).unwrap();
-        let pclose_fn = self.module.get_function(pclose_name).unwrap();
+        let popen_fn = self.prelude_fn(popen_name)?;
+        let pclose_fn = self.prelude_fn(pclose_name)?;
 
         let pipe_call = self
             .builder

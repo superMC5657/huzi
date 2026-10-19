@@ -61,8 +61,8 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 已注册结构体或匿名元组。
         let fields: Vec<BasicTypeEnum<'ctx>> = (0..st.count_fields())
-            .map(|i| st.get_field_type_at_index(i).unwrap())
-            .collect();
+            .map(|i| st.get_field_type_at_index(i))
+            .collect::<Option<Vec<_>>>()?;
         let (name, member_names, unique_id) = self.describe_struct(st, &fields);
         let offsets = struct_member_offsets(&fields);
         let mut members = Vec::with_capacity(fields.len());

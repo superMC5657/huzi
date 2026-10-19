@@ -144,7 +144,7 @@ impl<'ctx> super::CodeGen<'ctx> {
         data: inkwell::values::PointerValue<'ctx>,
         is_empty: inkwell::values::IntValue<'ctx>,
         new_bytes: inkwell::values::IntValue<'ctx>,
-    ) -> inkwell::values::PointerValue<'ctx> {
+    ) -> huzi_error::Result<inkwell::values::PointerValue<'ctx>> {
         self.heap_realloc_vec_impl(data, is_empty, new_bytes)
     }
 

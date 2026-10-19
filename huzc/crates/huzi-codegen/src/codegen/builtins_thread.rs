@@ -32,7 +32,7 @@ impl<'ctx> CodeGen<'ctx> {
             .cloned()
             .ok_or_else(|| self.unknown_function_error(fn_name))?;
 
-        let thunk = self.ensure_thread_thunk(&lookup_key, target_fn, &param_types);
+        let thunk = self.ensure_thread_thunk(&lookup_key, target_fn, &param_types)?;
         let thunk_ptr = thunk.as_global_value().as_pointer_value();
 
         let arg_ptr = if arguments.len() == 2 {
@@ -135,10 +135,10 @@ impl<'ctx> CodeGen<'ctx> {
         lookup_key: &str,
         target_fn: FunctionValue<'ctx>,
         param_types: &[inkwell::types::BasicTypeEnum<'ctx>],
-    ) -> FunctionValue<'ctx> {
+    ) -> Result<FunctionValue<'ctx>> {
         let thunk_name = format!("__thunk_{}", lookup_key.replace("::", "_"));
         if let Some(f) = self.module.get_function(&thunk_name) {
-            return f;
+            return Ok(f);
         }
 
         let ptr_ty = self.context.ptr_type(AddressSpace::default());
@@ -154,7 +154,9 @@ impl<'ctx> CodeGen<'ctx> {
         let entry = self.context.append_basic_block(thunk, "entry");
         self.builder.position_at_end(entry);
 
-        let param = thunk.get_first_param().unwrap().into_pointer_value();
+        let param = self
+            .param_at(thunk, 0, "thread thunk")?
+            .into_pointer_value();
         let call_res = if param_types.len() == 1 {
             let arg_ty = param_types[0];
             let arg_val = if arg_ty.is_int_type() {
@@ -179,7 +181,7 @@ impl<'ctx> CodeGen<'ctx> {
         if let Some(b) = saved_block {
             self.builder.position_at_end(b);
         }
-        thunk
+        Ok(thunk)
     }
 
     fn emit_thunk_return(&mut self, call_res: inkwell::values::CallSiteValue<'ctx>) {

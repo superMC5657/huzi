@@ -40,7 +40,9 @@ impl<'ctx> CodeGen<'ctx> {
         let saved = self.builder.get_insert_block();
         let entry = self.context.append_basic_block(function, "entry");
         self.builder.position_at_end(entry);
-        let struct_ptr = function.get_nth_param(0).unwrap().into_pointer_value();
+        let struct_ptr = self
+            .param_at(function, 0, "struct printer")?
+            .into_pointer_value();
         self.emit_printf_text(&format!("{} {{", struct_name))?;
         // Box 字段经 `emit_field_print` 内部分发判空递归,其余内联
         // (按值嵌套无环,见 `check_type_cycles`,内联必终止)。

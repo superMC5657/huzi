@@ -22,7 +22,10 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 1. 携带数据的代数枚举（判别码 tag 保存在结构体字段 0）
         if let Some(info) = self.enum_data_by_type(scrut_ty) {
-            let st = info.llvm.unwrap();
+            let st = self.require(
+                info.llvm,
+                &format!("LLVM layout of enum {}", info.name),
+            )?;
             let info = info.clone();
             self.check_match_exhaustiveness(&expr.arms, scrut_ty, Some(&info))?;
             let tag_ptr = self

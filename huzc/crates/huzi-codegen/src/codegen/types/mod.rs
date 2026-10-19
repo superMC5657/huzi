@@ -46,7 +46,12 @@ impl<'ctx> CodeGen<'ctx> {
                 });
             }
 
-            let (st, slot) = self.structs.get_mut(&def.name).unwrap();
+            let (st, slot) = self.structs.get_mut(&def.name).ok_or_else(|| {
+                HuziError::new_global(format!(
+                    "struct {} was never registered before its fields were resolved",
+                    def.name
+                ))
+            })?;
             let field_types: Vec<inkwell::types::BasicTypeEnum<'ctx>> =
                 fields.iter().map(|info| info.ty).collect();
             st.set_body(&field_types, false);
@@ -130,7 +135,12 @@ impl<'ctx> CodeGen<'ctx> {
                 });
             }
 
-            let info = self.enums.get_mut(&def.name).unwrap();
+            let info = self.enums.get_mut(&def.name).ok_or_else(|| {
+                HuziError::new_global(format!(
+                    "enum {} was never registered before its variants were resolved",
+                    def.name
+                ))
+            })?;
             info.variants = variants;
 
             if let (Some(enum_st), Some(union_st)) = (info.llvm, info.payload_union) {

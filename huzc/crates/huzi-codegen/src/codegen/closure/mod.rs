@@ -215,7 +215,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         let mut call_args = Vec::with_capacity(param_types.len());
         for i in 0..param_types.len() {
-            let param_val = thunk_fn.get_nth_param((i + 1) as u32).unwrap();
+            let param_val = self.param_at(thunk_fn, (i + 1) as u32, "thunk parameter")?;
             call_args.push(param_val.into());
         }
 

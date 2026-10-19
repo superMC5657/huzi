@@ -34,25 +34,31 @@ impl<'ctx> CodeGen<'ctx> {
             )));
         }
 
-        let union_st = info.payload_union.unwrap();
+        let union_st = self.require(
+            info.payload_union,
+            &format!("payload union of enum {}", info.name),
+        )?;
         let union_ptr = self
             .builder
             .build_struct_gep(enum_st, scrut_addr, 1, "bind_payload_ptr")
             .unwrap();
+        let slot = self.require(
+            vinfo.payload_slot,
+            &format!("payload slot of variant {}::{}", info.name, vinfo.name),
+        )?;
         let slot_ptr = self
             .builder
-            .build_struct_gep(
-                union_st,
-                union_ptr,
-                vinfo.payload_slot.unwrap(),
-                "bind_slot_ptr",
-            )
+            .build_struct_gep(union_st, union_ptr, slot, "bind_slot_ptr")
             .unwrap();
 
+        let payload_ty = self.require(
+            vinfo.payload,
+            &format!("payload type of variant {}::{}", info.name, vinfo.name),
+        )?;
         if vinfo.ast_payloads.len() == 1 {
-            self.bind_single_payload(&vinfo.ast_payloads[0], vinfo.payload.unwrap(), slot_ptr, &bindings[0])?;
+            self.bind_single_payload(&vinfo.ast_payloads[0], payload_ty, slot_ptr, &bindings[0])?;
         } else {
-            self.bind_multi_payload_fields(vinfo.payload.unwrap(), slot_ptr, &vinfo.ast_payloads, bindings)?;
+            self.bind_multi_payload_fields(payload_ty, slot_ptr, &vinfo.ast_payloads, bindings)?;
         }
         Ok(())
     }
@@ -100,7 +106,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<()> {
         let field_st = payload_ty.into_struct_type();
         for (i, (ast_ty, binding)) in ast_payloads.iter().zip(bindings.iter()).enumerate() {
-            let field_ty = field_st.get_field_type_at_index(i as u32).unwrap();
+            let field_ty = self.field_type_at(field_st, i as u32, "variant payload")?;
             let field_ptr = self
                 .builder
                 .build_struct_gep(field_st, slot_ptr, i as u32, "bind_field_ptr")

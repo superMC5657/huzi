@@ -41,7 +41,12 @@ impl<'ctx> CodeGen<'ctx> {
                 .iter()
                 .enumerate()
                 .find(|(_, info)| info.name == *field_name)
-                .unwrap();
+                .ok_or_else(|| {
+                    HuziError::new_global(format!(
+                        "struct {} has no field named {}",
+                        expr.name, field_name
+                    ))
+                })?;
             // Box 字段先做 `box`/`null` 的 AST 校验(指针层面无法区分内外层)。
             self.check_box_assignable(field_expr, &info.ast_ty)?;
             // Map 字段校验键值特化(`Map<str,str>` 与 `Map` 不互通)。

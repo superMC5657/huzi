@@ -21,7 +21,8 @@ impl<'ctx> CodeGen<'ctx> {
         if let Expr::FieldAccess(fa) = &*idx_expr.array {
             if let Some(field_ty) = self.field_ast_type(&fa.base, &fa.field) {
                 if matches!(field_ty, Type::Applied(ref n, _) if n == "vec") {
-                    let elem_type = self.elem_and_mark_from_ast(&field_ty)?.0.unwrap();
+                    let elem_type =
+                        self.require(self.elem_and_mark_from_ast(&field_ty)?.0, "vec element type")?;
                     let (vec_ptr, vec_ty) = self.compile_addr(&idx_expr.array)?;
                     let parts = self.load_vec_parts_from_ptr(vec_ptr, vec_ty)?;
                     let index_val = self.compile_expr(&idx_expr.index)?;

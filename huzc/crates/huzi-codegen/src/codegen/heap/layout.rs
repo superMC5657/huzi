@@ -114,7 +114,7 @@ impl<'ctx> super::CodeGen<'ctx> {
         data: PointerValue<'ctx>,
         is_empty: IntValue<'ctx>,
         new_bytes: IntValue<'ctx>,
-    ) -> PointerValue<'ctx> {
+    ) -> Result<PointerValue<'ctx>> {
         let i32_type = self.context.i32_type();
         let minus_sixteen = i32_type.const_int(WEAK_OFF as u64, true);
         let sixteen = i32_type.const_int(HEADER_SIZE, false);
@@ -146,7 +146,7 @@ impl<'ctx> super::CodeGen<'ctx> {
             .unwrap_left()
             .into_pointer_value();
 
-        let function = self.current_function().unwrap();
+        let function = self.current_function()?;
         let init_rc_bb = self.context.append_basic_block(function, "vec_init_rc");
         let cont_bb = self.context.append_basic_block(function, "vec_realloc_cont");
         self.builder
@@ -167,10 +167,10 @@ impl<'ctx> super::CodeGen<'ctx> {
         self.builder.build_unconditional_branch(cont_bb).unwrap();
 
         self.builder.position_at_end(cont_bb);
-        unsafe {
+        Ok(unsafe {
             self.builder
                 .build_gep(self.context.i8_type(), new_raw, &[sixteen], "vec_new_user")
                 .unwrap()
-        }
+        })
     }
 }

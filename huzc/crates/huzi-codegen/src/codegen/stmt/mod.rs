@@ -46,7 +46,7 @@ impl<'ctx> CodeGen<'ctx> {
     pub(super) fn compile_fn(&mut self, stmt: &FnStmt, span: Span) -> Result<()> {
         let function = self.lookup_fn_to_compile(stmt)?;
         self.attach_inline_hint(stmt, function);
-        self.setup_fn_entry(stmt, function);
+        self.setup_fn_entry(stmt, function)?;
         let return_type = self.init_fn_return_and_scopes(stmt)?;
         self.bind_fn_params(stmt, function, span)?;
 
@@ -92,7 +92,11 @@ impl<'ctx> CodeGen<'ctx> {
 
     /// 建入口基本块并定位插入点;程序入口 `main` 另做 UTF-8 控制台初始化
     /// 与 C 风格隐藏形参捕获。
-    fn setup_fn_entry(&mut self, stmt: &FnStmt, function: FunctionValue<'ctx>) {
+    fn setup_fn_entry(
+        &mut self,
+        stmt: &FnStmt,
+        function: FunctionValue<'ctx>,
+    ) -> Result<()> {
         let entry = self.context.append_basic_block(function, "entry");
         self.builder.position_at_end(entry);
         self.current_subprogram = function.get_subprogram();
@@ -104,9 +108,10 @@ impl<'ctx> CodeGen<'ctx> {
             // 无参的 Huzi `fn main` 编译为带有 C `main(argc, argv)` 签名的函数；
             // 捕获这两个隐藏形参。
             if stmt.params.is_empty() && function.count_params() == 2 {
-                self.store_main_args(function);
+                self.store_main_args(function)?;
             }
         }
+        Ok(())
     }
 
     /// 设定当前函数返回上下文,并重置作用域栈/堆跟踪/延迟栈/局部 AST 表。
@@ -142,7 +147,11 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<()> {
         // 门卫:体侧二次确认按值形参(签名侧已拦,此处补行列兜底)。
         self.reject_heap_struct_byvalue(&param.param_type, "按值形参")?;
-        let arg = function.get_nth_param(index as u32).unwrap();
+        let arg = self.param_at(
+            function,
+            index as u32,
+            &format!("parameter {}", param.name),
+        )?;
         let arg_type = arg.get_type();
         let (alloca, slot_ty, box_inner) = self.alloc_param_slot(arg, arg_type, param)?;
         self.declare_param(&param.name, alloca, slot_ty, index as u32 + 1, span.start_line() as u32);

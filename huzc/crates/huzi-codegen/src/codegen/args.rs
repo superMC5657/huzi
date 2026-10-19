@@ -43,16 +43,17 @@ impl<'ctx> CodeGen<'ctx> {
     /// 将隐藏的 `main(argc, argv)` 形参保存到参数内置函数读取的全局变量中。
     /// 在入口块顶部调用。在 Windows 上，存储的 ANSI 值随后会被替换为从
     /// Unicode 命令行转换的 UTF-8 字符串（详见 `args_utf8`）。
-    pub(super) fn store_main_args(&mut self, function: FunctionValue<'ctx>) {
+    pub(super) fn store_main_args(&mut self, function: FunctionValue<'ctx>) -> Result<()> {
         let argc_global = self.arg_global("huzi_argc");
         let argv_global = self.arg_global("huzi_argv");
-        let argc = function.get_nth_param(0).unwrap().into_int_value();
-        let argv = function.get_nth_param(1).unwrap().into_pointer_value();
+        let argc = self.param_at(function, 0, "main(argc, argv)")?.into_int_value();
+        let argv = self.param_at(function, 1, "main(argc, argv)")?.into_pointer_value();
         self.builder.build_store(argc_global, argc).unwrap();
         self.builder.build_store(argv_global, argv).unwrap();
         if cfg!(windows) {
-            self.refresh_windows_argv_utf8();
+            self.refresh_windows_argv_utf8()?;
         }
+        Ok(())
     }
 
     /// 将给定的 `eof_hit` 条件（i1）按位或到粘性 EOF 标志中。

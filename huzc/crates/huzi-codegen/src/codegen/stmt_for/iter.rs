@@ -27,7 +27,8 @@ impl<'ctx> CodeGen<'ctx> {
         if let Expr::FieldAccess(fa) = array {
             if let Some(field_ty) = self.field_ast_type(&fa.base, &fa.field) {
                 if matches!(field_ty, Type::Applied(ref n, _) if n == "vec") {
-                    let elem_type = self.elem_and_mark_from_ast(&field_ty)?.0.unwrap();
+                    let elem_type =
+                        self.require(self.elem_and_mark_from_ast(&field_ty)?.0, "vec element type")?;
                     let vec_val = self.compile_expr(array)?;
                     if vec_val.is_struct_value() {
                         let sv = vec_val.into_struct_value();
@@ -254,7 +255,7 @@ impl<'ctx> CodeGen<'ctx> {
         span: Span,
     ) -> Result<()> {
         let slot = self.vec_slot_of(name)?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, &format!("element type of vec {}", name))?;
         let parts = self.load_vec_parts(&slot)?;
         self.compile_for_vec_parts(stmt, parts.data, parts.len, elem_type, span)
     }

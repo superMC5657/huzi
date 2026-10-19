@@ -172,7 +172,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.builder.position_at_end(entry);
         self.clear_debug_location();
         self.emit_console_utf8_setup();
-        self.store_main_args(main_fn);
+        self.store_main_args(main_fn)?;
         self.current_return_type = Some(self.context.i32_type().into());
         self.scopes = vec![std::collections::HashMap::new()];
 

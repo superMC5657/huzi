@@ -69,6 +69,10 @@ huzc/crates/huzi-codegen/src/codegen/
 
 把语句块、指针等同类型参数提取为函数参数时（如 `emit_for_condition(..., body_block, loop_block, ...)`），**调用处与签名的参数顺序必须逐一核对**——顺序错位不产生编译错误，只产生错误的 IR。
 
+### 6. 查找取值的失败路径
+
+形参下标、结构体字段序、枚举负载槽、类型/映射表 key、prelude 声明等查找类取值缺失时一律返回 `HuziError`（用 `param_at`/`field_type_at`/`require`/`prelude_fn`），不 `unwrap`；inkwell builder 调用的 `.unwrap()` 属不可失败噪音，保留不动。
+
 ## 验证流程（重构/改动的验收标准，cwd=仓库根）
 
 1. `cargo build --manifest-path huzc/Cargo.toml --workspace` — **零错误、零警告**（或 `cd huzc` 后 `cargo build --workspace`）。

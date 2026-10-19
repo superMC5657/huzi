@@ -116,7 +116,8 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<BasicValueEnum<'ctx>> {
         let cond = match &arm.pattern {
             Pattern::Variant { variant, .. } => {
-                let vinfo = find_variant(enum_info.unwrap(), variant)?;
+                let info = self.require(enum_info, "enum info for a variant pattern")?;
+                let vinfo = find_variant(info, variant)?;
                 self.emit_tag_compare(scrut_val.into_int_value(), vinfo.tag)?
             }
             Pattern::Literal(lit) => self.emit_literal_compare(scrut_val, scrut_ty, lit)?,
@@ -133,8 +134,9 @@ impl<'ctx> CodeGen<'ctx> {
         self.push_scope();
         if let Pattern::Variant { variant, bindings, .. } = &arm.pattern {
             if !bindings.is_empty() {
-                let vinfo = find_variant(enum_info.unwrap(), variant)?;
-                self.bind_match_payload(enum_data, enum_info.unwrap(), vinfo, bindings)?;
+                let info = self.require(enum_info, "enum info for a variant pattern")?;
+                let vinfo = find_variant(info, variant)?;
+                self.bind_match_payload(enum_data, info, vinfo, bindings)?;
             }
         }
 

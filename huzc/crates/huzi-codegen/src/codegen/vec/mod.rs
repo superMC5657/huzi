@@ -332,7 +332,7 @@ impl<'ctx> CodeGen<'ctx> {
         index_expr: &Expr,
     ) -> Result<BasicValueEnum<'ctx>> {
         let slot = self.vec_slot_of(name)?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, &format!("element type of vec {}", name))?;
         let parts = self.load_vec_parts(&slot)?;
         let (data, len) = (parts.data, parts.len);
         let index_val = self.compile_expr(index_expr)?;
@@ -353,7 +353,7 @@ impl<'ctx> CodeGen<'ctx> {
         index_expr: &Expr,
     ) -> Result<(PointerValue<'ctx>, inkwell::types::BasicTypeEnum<'ctx>)> {
         let slot = self.vec_slot_of(name)?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, &format!("element type of vec {}", name))?;
         let parts = self.load_vec_parts(&slot)?;
         let (data, len) = (parts.data, parts.len);
         let index_val = self.compile_expr(index_expr)?;

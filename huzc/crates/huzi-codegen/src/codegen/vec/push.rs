@@ -16,7 +16,7 @@ impl<'ctx> CodeGen<'ctx> {
         let name = self.first_var_name("push", &arguments[0], "first argument must be a vec variable")?;
         let slot = self.vec_slot_of(&name)?;
         self.ensure_mutable(&arguments[0])?;
-        let elem_type = slot.elem.unwrap();
+        let elem_type = self.require(slot.elem, &format!("element type of vec {}", name))?;
         let value = self.compile_expr(&arguments[1])?;
         let value = self.coerce_value(elem_type, value)?;
 

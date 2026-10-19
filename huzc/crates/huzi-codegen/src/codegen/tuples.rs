@@ -96,7 +96,8 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> Result<PointerValue<'ctx>> {
         let tmp = self.build_alloca(tuple_ty.into(), name)?;
         for (i, val) in values.iter().enumerate() {
-            let val = self.coerce_value(tuple_ty.get_field_type_at_index(i as u32).unwrap(), *val)?;
+            let field_ty = self.field_type_at(tuple_ty, i as u32, "tuple literal")?;
+            let val = self.coerce_value(field_ty, *val)?;
             let field_ptr = self
                 .builder
                 .build_struct_gep(tuple_ty, tmp, i as u32, "tuple_field_ptr")
@@ -124,7 +125,7 @@ impl<'ctx> CodeGen<'ctx> {
             .builder
             .build_struct_gep(tuple_ty, base_ptr, index as u32, "tuple_elem_ptr")
             .unwrap();
-        let field_ty = tuple_ty.get_field_type_at_index(index as u32).unwrap();
+        let field_ty = self.field_type_at(tuple_ty, index as u32, "tuple element")?;
         Ok((field_ptr, field_ty))
     }
 
@@ -152,7 +153,7 @@ impl<'ctx> CodeGen<'ctx> {
                 .builder
                 .build_struct_gep(tuple_ty, tmp, i, "tuple_print_field")
                 .unwrap();
-            let field_ty = tuple_ty.get_field_type_at_index(i).unwrap();
+            let field_ty = self.field_type_at(tuple_ty, i, "tuple print")?;
             let field_val = self
                 .builder
                 .build_load(field_ty, field_ptr, "tuple_print_val")
@@ -250,7 +251,8 @@ impl<'ctx> CodeGen<'ctx> {
                 .builder
                 .build_struct_gep(struct_ty, tuple_ptr, i as u32, "elem_ptr")
                 .unwrap();
-            let field_ty = struct_ty.get_field_type_at_index(i as u32).unwrap();
+            let field_ty =
+                self.field_type_at(struct_ty, i as u32, "tuple destructuring")?;
             let field_val = self
                 .builder
                 .build_load(field_ty, field_ptr, "elem_val")

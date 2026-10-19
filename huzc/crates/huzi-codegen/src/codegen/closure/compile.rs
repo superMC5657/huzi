@@ -107,7 +107,9 @@ impl<'ctx> CodeGen<'ctx> {
         free_vars: &[(String, Type, BasicTypeEnum<'ctx>)],
     ) -> Result<()> {
         if !free_vars.is_empty() {
-            let env_param = closure_fn.get_first_param().unwrap().into_pointer_value();
+            let env_param = self
+                .param_at(closure_fn, 0, "closure environment")?
+                .into_pointer_value();
             for (i, (name, ast_ty, llvm_ty)) in free_vars.iter().enumerate() {
                 let gep = self
                     .builder
@@ -144,7 +146,11 @@ impl<'ctx> CodeGen<'ctx> {
         closure: &ClosureExpr,
     ) -> Result<()> {
         for (i, p) in closure.params.iter().enumerate() {
-            let param_val = closure_fn.get_nth_param((i + 1) as u32).unwrap();
+            let param_val = self.param_at(
+                closure_fn,
+                (i + 1) as u32,
+                &format!("closure parameter {}", p.name),
+            )?;
             let param_ty = param_val.get_type();
             let slot = self.build_alloca(param_ty, &p.name)?;
             self.builder.build_store(slot, param_val).map_err(|_| HuziError::new_global("Failed to store param"))?;

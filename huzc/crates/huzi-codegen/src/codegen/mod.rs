@@ -346,6 +346,66 @@ impl<'ctx> CodeGen<'ctx> {
             .ok_or_else(|| HuziError::new_global("No current function"))
     }
 
+    /// 取 prelude 声明的外部函数。用于名字来自 OS 分支或调用点配置的情形;
+    /// 名字与 prelude 不一致时按正常编译错误返回,不 panic。
+    pub(super) fn prelude_fn(&self, name: &str) -> Result<FunctionValue<'ctx>> {
+        self.module.get_function(name).ok_or_else(|| {
+            self.with_current_position(HuziError::new_global(format!(
+                "prelude is missing external function declaration: {}",
+                name
+            )))
+        })
+    }
+
+    /// 取函数第 `index` 个形参(0 基)。索引由编译逻辑给出(如闭包捕获数、
+    /// 函数参数表长度),缺失时按正常编译错误返回而不是 panic。
+    pub(super) fn param_at(
+        &self,
+        function: FunctionValue<'ctx>,
+        index: u32,
+        context: &str,
+    ) -> Result<inkwell::values::BasicValueEnum<'ctx>> {
+        function.get_nth_param(index).ok_or_else(|| {
+            self.with_current_position(HuziError::new_global(format!(
+                "{}: function has no parameter #{} (expected at least {})",
+                context,
+                index,
+                index + 1
+            )))
+        })
+    }
+
+    /// 枚举/变体注册阶段应写入的类型元数据;缺失说明布局注册不完整,
+    /// 按正常编译错误返回而不是 panic。
+    pub(super) fn require<T>(&self, value: Option<T>, what: &str) -> Result<T> {
+        value.ok_or_else(|| {
+            self.with_current_position(HuziError::new_global(format!(
+                "incomplete type layout: {} is missing",
+                what
+            )))
+        })
+    }
+
+    /// 取结构体第 `index` 个字段的 LLVM 类型。下标来自编译逻辑(字段序、
+    /// 元组元素序),越界时按正常编译错误返回而不是 panic。
+    pub(super) fn field_type_at(
+        &self,
+        struct_ty: inkwell::types::StructType<'ctx>,
+        index: u32,
+        context: &str,
+    ) -> Result<inkwell::types::BasicTypeEnum<'ctx>> {
+        struct_ty
+            .get_field_type_at_index(index)
+            .ok_or_else(|| {
+                self.with_current_position(HuziError::new_global(format!(
+                    "{}: field #{} does not exist (struct has {} field(s))",
+                    context,
+                    index,
+                    struct_ty.count_fields()
+                )))
+            })
+    }
+
     // ==================== Diagnostics ====================
 
     /// 收集当前可见的全部名字(函数、结构体、枚举、作用域变量与内置函数),
