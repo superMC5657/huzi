@@ -1,6 +1,7 @@
 # Huzc 测试目录
 
-回归入口是 `test.sh`：编译并运行每个用例，断言退出码和标准输出。交互式示例（`10_guess_number_game`）跳过。
+回归入口是 `test.sh`：构建编译器后调用原生 runner（`huzc test test/cases`）执行全部用例，退出码透传。
+本目录的断言规则（stdout 快照、负例 `.expect`、超时上限）全部由原生 runner 实现，`test.sh` 只做构建与门禁编排。交互式示例（`10_guess_number_game`）由 runner 跳过。
 
 ## 目录
 
@@ -34,7 +35,7 @@ stdout_contains: division by zero                # runtime_fail：匹配程序 s
 断言只锁诊断里稳定的部分 —— 行号列号、数组长度、变体列表等动态量一律不写入。
 失败按性质分类：`FAIL(neg-missing-expect)` 缺文件、`FAIL(neg-compile-harness)`/`FAIL(harness)` 编译器无法启动或超时、
 `FAIL(neg-compile-output)`/`FAIL(neg-runtime-output)` 子串不匹配。编译上限 60 秒、运行上限 10 秒，超时单独报错而非算作普通失败。
-原生 runner（`huzc test`）执行这套断言；`test.sh` 仍只校验「是否失败」。
+原生 runner（`huzc test`）执行这套断言；`test.sh` 是它的薄壳（`cargo build` + 调用 runner），不再自行判定用例。
 
 ## `pkg/` 子工程
 

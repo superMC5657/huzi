@@ -16,7 +16,7 @@ huzc/
 │   ├── huzi-error/     # 错误诊断：报错渲染与修复建议
 │   └── huzi-lsp/       # 语言服务：诊断、补全、跳转、悬停
 ├── test/               # 特性示例、输出快照与负例
-└── test.sh             # 回归测试脚本
+└── test.sh             # 回归门禁薄壳：cargo build + 调用原生 runner
 ```
 
 ## 快速开始
