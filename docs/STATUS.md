@@ -112,3 +112,11 @@
 | 泛型冻结规则 | `rfc/rfc_p4_generics.md` |
 | 新增 builtin 同步规则 | `../AGENTS.md`（仓库根项目级约定）验证流程第 4 条（reference.md 补签名 → STATUS.md 打勾 → huzc/test/cases 示例，同提交） |
 | 本文件 | 只看状态，不看方法 |
+
+## 5. 2026-10-20 门禁加固记（10-03 封版之后）
+
+- 诊断断言：`huzc/test/neg/expect/*.expect` 84 份，负例按 `stderr_contains`/`stdout_contains` 子串断言，缺文件即 FAIL；编译超时 60s、运行 10s，超时单独分类不计普通失败（`HuziError` 仍无 code 概念）。
+- 跑测器收敛：`huzc/test.sh` 退化为“构建 + 调 `huzc test`”薄壳，判定逻辑只剩原生 runner 一处；`env_box_ok.hz` 移入 `test/cases/` 并补快照，自举语料 132→133（`corpus.hz`/契约表同步）。
+- 崩溃面：查找类取值（形参下标/字段序/枚举负载/类型表/prelude）缺失一律返回 `HuziError`（`param_at`/`field_type_at`/`require`/`prelude_fn`，见 `AGENTS.md` §6）；inkwell builder 链的 unwrap 属不可失败噪音，保留。
+- 体量：全 workspace 非测试函数≤70行、单文件≤500行；当前门禁计数：编译器回归 158、标准库 17、fmt 78、bench ≤2.0x、自举对拍全绿（`bash check.sh` 十二道）。
+- 深水区仍按 §3 取舍不动。
