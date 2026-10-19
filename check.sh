@@ -11,8 +11,9 @@
 # 跳过 P3 文件模式：SKIP_P3FILEMODE=1 bash check.sh 或 bash check.sh --skip-p3filemode
 # 跳过 hzir 对拍：SKIP_HZIR=1 bash check.sh 或 bash check.sh --skip-hzir
 # 跳过 eval 对拍：SKIP_EVALDIFF=1 bash check.sh 或 bash check.sh --skip-evaldiff
+# 跳过契约门禁：SKIP_CONTRACT=1 bash check.sh
 #
-# 聚合十项门禁（顺序即执行顺序，失败即停）：
+# 聚合十二项门禁（1-10 + 例外编号 7b + 追加阶段 11，顺序即执行顺序，失败即停）：
 #   1. huzc/test.sh          编译器回归（含负例；交互用例 10_guess_number_game 跳过，
 #                            24_pipe_read 喂管道数据；产物隔离在 huzc/test/out）
 #   2. huzi-src/test.sh      自举标准库自测（产物隔离在 huzi-src/test/out）
@@ -50,11 +51,14 @@
 #                            口径见 examples/hzir/RFC.md §4；
 #                            hzir 经 `huzc build` 构建，产物固定在
 #                            examples/hzir/target/hzir.exe（**/target/ 已忽略））
-#   注：[n/10] 编号保持不动，7b 为例外编号（执行顺序紧随阶段 7，即 7→7b→8，不占 1-10 计数）。
+#   注：[n/10] 编号保持不动，7b 为例外编号（执行顺序紧随阶段 7，即 7→7b→8，不占 1-11 计数）。
 #   7b. eval_diff.py         自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval，
 #                            20 行 name=value 逐字节一致，20/20；
 #                            口径见 examples/hzast/RFC.md §1；
 #                            hzast 经 `huzc build` 构建复用 examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖））
+#   11. contract_check.py  Canonical 契约门禁（examples/contract 六表 + 转义/键序/向量/语料/换行
+#                            与生产者一致 + 三回声字节一致；
+#                            旧 [n/10] 编号保持不动，本阶段记 [11/10]；仅追加，未改动既有阶段）
 #
 # 注意：huzc/test.sh 自带 RUN_BENCH=1/--bench 开关可顺带跑性能门禁；
 # 本入口为避免重复耗时，调用它时不传 --bench，性能抽查统一放在第 4 阶段。

@@ -12,10 +12,10 @@ huzi/                  # 仓库根（cwd=仓库根执行本文件命令）
 │   ├── guides/        # tutorial.md 教程 + reference.md 参考手册
 │   ├── dev/           # 开发文档.md 技术架构
 │   └── rfc/           # 泛型设计冻结文档
-├── check.sh           # 仓库统一本地门禁入口（五阶段聚合，见“验证流程”）
+├── check.sh           # 仓库统一本地门禁入口（12 道门禁聚合，见“验证流程”）
 ├── huzc/              # 编译器主工程（Rust workspace + LLVM/inkwell 后端）
 │   ├── Cargo.toml     # workspace 根（members = crates/*）
-│   ├── crates/        # huzc / huzi-lexer / huzi-parser / huzi-ast / huzi-codegen / huzi-error / huzi-lsp
+│   ├── crates/        # huzc / huzi-lexer / huzi-parser / huzi-ast / huzi-resolve / huzi-codegen / huzi-error / huzi-lsp
 │   ├── test/          # 特性示例、标准输出快照与负例集
 │   └── test.sh        # 编译器回归脚本（cwd=huzc，或仓库根 `bash huzc/test.sh`）
 ├── huzi-src/          # 自举标准库（core/alloc/std + test 自测，见 huzi-src/README.md）
@@ -72,7 +72,7 @@ huzc/crates/huzi-codegen/src/codegen/
 ## 验证流程（重构/改动的验收标准，cwd=仓库根）
 
 1. `cargo build --manifest-path huzc/Cargo.toml --workspace` — **零错误、零警告**（或 `cd huzc` 后 `cargo build --workspace`）。
-2. `bash check.sh` — 仓库统一门禁（五阶段：`huzc/test.sh` 编译器回归 → `huzi-src/test.sh` 标准库自测 → `huzc fmt --check huzc/test/cases` 格式门禁 → `bench_compare.py` 性能抽查 → `dump_diff.py` 自举对拍[5/5]；跳过性能用 `SKIP_BENCH=1 bash check.sh`，跳过对拍用 `SKIP_DUMPDIFF=1 bash check.sh`）。单跑编译器回归可用 `bash huzc/test.sh`（cwd=`huzc` 时为 `bash test.sh`）；交互类示例（如 `10_guess_number_game.hz`）跳过。
+2. `bash check.sh` — 仓库统一门禁（12 道，执行顺序即编号顺序：1 `huzc/test.sh` 编译器回归 → 2 `huzi-src/test.sh` 标准库自测 → 3 `huzc fmt --check huzc/test/cases` 格式门禁 → 4 `bench_compare.py` 性能抽查 → 5 `dump_diff.py` 自举前端对拍 → 6 `parse_diff.py` 自举 parser 对拍 → 7 `ast_diff.py` 自举 ast 对拍 → 7b `eval_diff.py` 自举 eval 对拍 → 8 `parse_ast_diff.py` 自举 parse-ast 对拍 → 9 P3 hzast 文件模式 → 10 `hzir_diff.py` P4-a hzir 自检与对拍 → 11 `contract_check.py` Canonical 契约门禁；脚本内保留 `[1/10]`~`[11/10]` 旧编号，7b 为例外编号不占 1-11 计数。跳过单项用对应开关（如 `SKIP_BENCH=1`、`SKIP_DUMPDIFF=1`、`SKIP_CONTRACT=1` 前缀 `bash check.sh`）。单跑编译器回归可用 `bash huzc/test.sh`（cwd=`huzc` 时为 `bash test.sh`）；交互类示例（如 `10_guess_number_game.hz`）跳过。
 3. `git diff` 复核：确认是纯搬移（删除行与新增行内容对应），没有夹带逻辑改动。
 4. 新增 builtin 必须同提交同步文档：`docs/guides/reference.md` 补签名 → `docs/STATUS.md` 打勾 → `huzc/test/cases/` 补示例，缺一即未通过。涉及标准库自举封装时同步 `huzi-src/` 对应 `lib.hz` 与 `test/cases/` 自测；涉及编辑器高亮时同步 `editors/vscode/syntaxes/huzi.tmLanguage.json`。
 

@@ -11,6 +11,7 @@ huzc/
 │   ├── huzi-lexer/     # 词法分析：源码转 Token 流
 │   ├── huzi-parser/    # 语法分析：Token 流转 AST
 │   ├── huzi-ast/       # AST 与类型定义
+│   ├── huzi-resolve/   # 模块解析：搜索顺序表、路径拼接与纯探查（无 IO）
 │   ├── huzi-codegen/   # 代码生成：AST 转 LLVM IR（含内置函数与运行时）
 │   ├── huzi-error/     # 错误诊断：报错渲染与修复建议
 │   └── huzi-lsp/       # 语言服务：诊断、补全、跳转、悬停
@@ -29,7 +30,7 @@ cargo build --workspace                            # 构建编译器
 ./target/debug/huzc fmt --check test/cases         # 语法树格式化门禁检查
 ```
 
-提交前在仓库根跑 `bash check.sh`（或 `SKIP_BENCH=1 bash check.sh` 跳过性能、`SKIP_DUMPDIFF=1 bash check.sh` 跳过对拍），一次跑完五阶段门禁。
+提交前在仓库根跑 `bash check.sh`（或 `SKIP_BENCH=1 bash check.sh` 跳过性能、`SKIP_DUMPDIFF=1 bash check.sh` 跳过对拍），一次跑完十二道门禁。
 
 ## 文档
 
