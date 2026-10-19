@@ -1,0 +1,2 @@
+# 运行期负例：panic 携带消息
+stdout_contains: Runtime error: boom

@@ -1,0 +1,2 @@
+# 编译期负例：tcp_send() 实参个数固定
+stderr_contains: tcp_send() requires exactly 2 arguments

@@ -1,0 +1,2 @@
+# 编译期负例：?: 操作数结构体缺少 ok/value/err 字段
+stderr_contains: ?: 操作数必须是 Result<...>

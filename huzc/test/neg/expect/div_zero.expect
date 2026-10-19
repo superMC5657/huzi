@@ -1,0 +1,2 @@
+# 运行期负例：除零
+stdout_contains: division by zero

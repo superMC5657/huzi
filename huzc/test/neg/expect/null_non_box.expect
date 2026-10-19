@@ -1,0 +1,2 @@
+# 编译期负例：null 只能赋给 Box<T>
+stderr_contains: null can only be assigned to a Box<T> or weak Box<T> slot

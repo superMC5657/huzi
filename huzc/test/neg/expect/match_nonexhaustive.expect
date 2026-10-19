@@ -1,0 +1,2 @@
+# 编译期负例：枚举 match 未覆盖全部变体（不锁具体缺失列表）
+stderr_contains: Non-exhaustive match for enum 'Color'

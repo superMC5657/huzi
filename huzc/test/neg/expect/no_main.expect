@@ -1,0 +1,2 @@
+# 编译期负例：缺少 main
+stderr_contains: No `fn main` found

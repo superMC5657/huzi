@@ -1,0 +1,2 @@
+# 编译期负例：枚举变体实参个数不匹配
+stderr_contains: Variant 'Pair::Two' expects 2 arguments

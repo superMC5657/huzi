@@ -1,0 +1,2 @@
+# 编译期负例：使用未知变量
+stderr_contains: Unknown variable: unknown_xyz

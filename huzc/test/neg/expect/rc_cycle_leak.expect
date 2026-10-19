@@ -1,0 +1,2 @@
+# 运行期负例：RC 循环泄漏被检出
+stdout_contains: RC leak detected: cycle not broken

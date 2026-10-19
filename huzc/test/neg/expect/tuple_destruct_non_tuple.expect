@@ -1,0 +1,2 @@
+# 编译期负例：对非元组值做元组解构
+stderr_contains: Cannot destructure non-tuple value of type "i32"

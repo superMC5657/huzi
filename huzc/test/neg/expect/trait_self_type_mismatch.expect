@@ -1,0 +1,2 @@
+# 编译期负例：self 类型与 impl 目标不一致
+stderr_contains: 方法 'length' 的 'self' 类型与实现目标不一致

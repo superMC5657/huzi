@@ -1,0 +1,2 @@
+# 编译期负例：str->str map 写入非 str 值
+stderr_contains: map_put() value must be str (map is str->str)

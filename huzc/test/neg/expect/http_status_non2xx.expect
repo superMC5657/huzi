@@ -1,0 +1,2 @@
+# 运行期负例：非 2xx HTTP 状态（退出码非 0，具体状态码不锁）
+stdout_contains: Runtime error: http status

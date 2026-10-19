@@ -1,0 +1,2 @@
+# 编译期负例：调用未知函数
+stderr_contains: Unknown function: no_such_fn

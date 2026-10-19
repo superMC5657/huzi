@@ -1,0 +1,2 @@
+# 编译期负例：无返回值函数不能当作值使用
+stderr_contains: Function 'greet' has no return value and cannot be used as a value

@@ -1,11 +1,22 @@
 //! 测试执行:单用例编译/运行、输出比对、超时控制、输出目录解析。
 
-use super::{TestCase, TestCaseKind};
+use super::TestCase;
+use super::TestCaseKind;
+use super::discover::expected_diag_path;
 use crate::cli::TestArgs;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+
+/// 编译上限:整包编译比单例运行慢,给足余量。
+const COMPILE_TIMEOUT: Duration = Duration::from_secs(60);
+/// 运行上限:与旧脚本的 `timeout 10` 保持一致。
+const RUN_TIMEOUT: Duration = Duration::from_secs(10);
+/// 等待子进程退出的轮询间隔。
+const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 fn format_diff(expected: &str, actual: &str) -> String {
     let exp_lines: Vec<&str> = expected.lines().collect();
@@ -37,9 +48,152 @@ fn format_diff(expected: &str, actual: &str) -> String {
     diff
 }
 
-fn compile_case(case: &TestCase, out_exe: &Path, args: &TestArgs) -> Result<(), String> {
+// ---------------------------------------------------------------------------
+// 子进程执行:并发读管道 + 超时
+// ---------------------------------------------------------------------------
+
+/// 子进程输出的原始快照。
+struct RunOutput {
+    status: ExitStatus,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+}
+
+impl RunOutput {
+    /// 按旧 runner 的顺序拼接 stdout 与 stderr(已有用例对拍依赖此顺序)。
+    fn combined(&self) -> String {
+        format!(
+            "{}{}",
+            String::from_utf8_lossy(&self.stdout),
+            String::from_utf8_lossy(&self.stderr)
+        )
+    }
+}
+
+/// 测试基建层面的失败,与「被测程序自己失败」区分开。
+enum RunError {
+    /// 子进程无法启动
+    Spawn(String),
+    /// 等待子进程异常
+    Wait(String),
+    /// 超过上限,子进程已被杀死并回收
+    Timeout(Duration),
+}
+
+impl RunError {
+    fn describe(&self) -> String {
+        match self {
+            RunError::Spawn(e) => format!("启动子进程失败: {}", e),
+            RunError::Wait(e) => format!("等待子进程异常: {}", e),
+            RunError::Timeout(d) => format!("子进程超时（超过 {} 秒）", d.as_secs()),
+        }
+    }
+}
+
+/// 在独立线程里把管道读干净。
+///
+/// 必须先并发读再等待退出:否则子进程写满管道缓冲(Windows 约 64KiB)
+/// 后会阻塞在写调用上永不退出,表现成一次假超时。
+fn read_pipe(pipe: impl Read + Send + 'static) -> JoinHandle<Vec<u8>> {
+    std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let mut pipe = pipe;
+        let _ = pipe.read_to_end(&mut buf);
+        buf
+    })
+}
+
+fn join_pipe(handle: JoinHandle<Vec<u8>>) -> Vec<u8> {
+    handle.join().unwrap_or_default()
+}
+
+/// 轮询等待退出;超时则 kill + 回收,并返回独立的超时类别。
+fn wait_with_deadline(child: &mut Child, timeout: Duration) -> Result<ExitStatus, RunError> {
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(status),
+            Ok(None) => {
+                if start.elapsed() > timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(RunError::Timeout(timeout));
+                }
+                std::thread::sleep(POLL_INTERVAL);
+            }
+            Err(e) => return Err(RunError::Wait(e.to_string())),
+        }
+    }
+}
+
+/// 运行任意子进程:编译与运行共用,只有超时上限不同。
+fn run_with_timeout(
+    cmd: &mut Command,
+    stdin_content: Option<&str>,
+    timeout: Duration,
+) -> Result<RunOutput, RunError> {
+    cmd.stdin(if stdin_content.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
+    cmd.stdout(Stdio::piped());
+    cmd.stderr(Stdio::piped());
+
+    let mut child = cmd.spawn().map_err(|e| RunError::Spawn(e.to_string()))?;
+
+    if let Some(input) = stdin_content {
+        use std::io::Write;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(input.as_bytes());
+        }
+    }
+
+    let stdout_reader = child.stdout.take().map(read_pipe);
+    let stderr_reader = child.stderr.take().map(read_pipe);
+
+    let status = wait_with_deadline(&mut child, timeout)?;
+
+    Ok(RunOutput {
+        status,
+        stdout: stdout_reader.map(join_pipe).unwrap_or_default(),
+        stderr: stderr_reader.map(join_pipe).unwrap_or_default(),
+    })
+}
+
+// ---------------------------------------------------------------------------
+// 编译
+// ---------------------------------------------------------------------------
+
+/// 编译失败的两种性质:编译器给出的诊断,或测试基建自身的问题。
+enum CompileFailure {
+    /// 编译器走完流程并输出诊断(非 0 退出码 + 非空 stderr)
+    Diagnostic { stderr: String },
+    /// 启动失败/超时/无诊断输出:一律按基建失败处理,不进入断言
+    Harness(String),
+}
+
+impl CompileFailure {
+    fn describe(&self) -> String {
+        match self {
+            CompileFailure::Diagnostic { stderr } => first_error_line(stderr),
+            CompileFailure::Harness(e) => e.clone(),
+        }
+    }
+}
+
+fn first_error_line(stderr: &str) -> String {
+    stderr
+        .lines()
+        .find(|l| l.contains("error") || l.contains("Error"))
+        .or_else(|| stderr.lines().next())
+        .unwrap_or("compile error")
+        .to_string()
+}
+
+fn compile_case(case: &TestCase, out_exe: &Path, args: &TestArgs) -> Result<(), CompileFailure> {
     let huzc_exe = std::env::current_exe()
-        .map_err(|e| format!("无法获取当前编译器可执行文件路径: {}", e))?;
+        .map_err(|e| CompileFailure::Harness(format!("无法获取当前编译器可执行文件路径: {}", e)))?;
 
     let mut cmd = Command::new(&huzc_exe);
     cmd.arg("-i").arg(&case.path);
@@ -50,81 +204,98 @@ fn compile_case(case: &TestCase, out_exe: &Path, args: &TestArgs) -> Result<(), 
     }
     cmd.env("HUZI_TEST_ENV", "huzi_env_ok");
 
-    let output = cmd
-        .output()
-        .map_err(|e| format!("执行编译器失败: {}", e))?;
+    let run = run_with_timeout(&mut cmd, None, COMPILE_TIMEOUT)
+        .map_err(|e| CompileFailure::Harness(e.describe()))?;
 
-    if output.status.success() {
-        Ok(())
-    } else {
-        let err_msg = String::from_utf8_lossy(&output.stderr);
-        let first_err = err_msg
-            .lines()
-            .find(|l| l.contains("error") || l.contains("Error"))
-            .unwrap_or_else(|| err_msg.lines().next().unwrap_or("compile error"))
-            .to_string();
-        Err(first_err)
+    if run.status.success() {
+        return Ok(());
     }
+
+    let stderr = String::from_utf8_lossy(&run.stderr).to_string();
+    if stderr.trim().is_empty() {
+        let code = run.status.code().unwrap_or(-1);
+        return Err(CompileFailure::Harness(format!(
+            "编译器以非零状态退出（{}）但没有诊断输出",
+            code
+        )));
+    }
+    Err(CompileFailure::Diagnostic { stderr })
 }
 
-fn run_executable_with_timeout(
-    exe_path: &Path,
-    stdin_content: Option<&str>,
-    timeout: Duration,
-) -> Result<(i32, String), String> {
-    let mut cmd = Command::new(exe_path);
-    cmd.env("HUZI_TEST_ENV", "huzi_env_ok");
+// ---------------------------------------------------------------------------
+// 负例断言文件
+// ---------------------------------------------------------------------------
 
-    if stdin_content.is_some() {
-        cmd.stdin(Stdio::piped());
-    } else {
-        cmd.stdin(Stdio::null());
-    }
-    cmd.stdout(Stdio::piped());
-    cmd.stderr(Stdio::piped());
-
-    let mut child = cmd.spawn().map_err(|e| format!("启动测试进程失败: {}", e))?;
-
-    if let Some(input) = stdin_content {
-        use std::io::Write;
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(input.as_bytes());
+/// 解析 `.expect`:每行 `键: 子串`,`#` 注释与空行跳过,行尾空白剔除。
+fn parse_assertions(path: &Path, key: &str) -> Result<Vec<String>, String> {
+    let raw = fs::read_to_string(path).map_err(|e| format!("读取期望断言失败: {}", e))?;
+    let mut out = Vec::new();
+    for line in raw.lines() {
+        let line = line.replace('\r', "");
+        let line = line.trim_end();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        match line.split_once(':') {
+            Some((k, v)) if k.trim() == key && !v.trim().is_empty() => {
+                out.push(v.trim().to_string());
+            }
+            Some((k, _)) => {
+                return Err(format!(
+                    "断言键 `{}` 与用例类型不符（此处应为 `{}`）: {}",
+                    k.trim(),
+                    key,
+                    line
+                ));
+            }
+            None => return Err(format!("断言缺少 `键: 子串` 结构: {}", line)),
         }
     }
-
-    let start = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => {
-                let mut stdout_buf = Vec::new();
-                let mut stderr_buf = Vec::new();
-                if let Some(mut out) = child.stdout.take() {
-                    use std::io::Read;
-                    let _ = out.read_to_end(&mut stdout_buf);
-                }
-                if let Some(mut err) = child.stderr.take() {
-                    use std::io::Read;
-                    let _ = err.read_to_end(&mut stderr_buf);
-                }
-                let combined = format!(
-                    "{}{}",
-                    String::from_utf8_lossy(&stdout_buf),
-                    String::from_utf8_lossy(&stderr_buf)
-                );
-                return Ok((status.code().unwrap_or(1), combined));
-            }
-            Ok(None) => {
-                if start.elapsed() > timeout {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(format!("运行超时（超过 {} 秒）", timeout.as_secs()));
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            Err(e) => return Err(format!("等待子进程异常: {}", e)),
-        }
-    }
+    Ok(out)
 }
+
+/// 匹配前的归一:删掉 `\r`,再逐行剔除行尾空白。
+fn normalize_for_match(text: &str) -> String {
+    text.replace('\r', "")
+        .lines()
+        .map(|l| l.trim_end())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 校验负例的期望子串;`.expect` 缺失一律按失败处理(强制覆盖)。
+fn check_negative_assertions(
+    case: &TestCase,
+    actual: &str,
+    key: &str,
+    label: &str,
+) -> Result<(), String> {
+    let Some(path) = case.expected_diag.as_ref() else {
+        let hint = expected_diag_path(&case.path, &case.name);
+        return Err(format!(
+            "FAIL(neg-missing-expect): {}\n  负例缺少期望断言文件（缺失即失败）: {}",
+            case.name,
+            hint.display()
+        ));
+    };
+
+    let wanted = parse_assertions(path, key)
+        .map_err(|e| format!("FAIL(neg-expect-format): {} ({})", case.name, e))?;
+    let normalized = normalize_for_match(actual);
+    for substring in &wanted {
+        if !normalized.contains(substring) {
+            return Err(format!(
+                "FAIL(neg-{}): {}\n  expected substring: {:?}\n  actual output:\n{}",
+                label, case.name, substring, normalized
+            ));
+        }
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// 单例执行
+// ---------------------------------------------------------------------------
 
 fn resolve_exe_path(out_exe: &Path) -> PathBuf {
     if cfg!(target_os = "windows") {
@@ -134,6 +305,12 @@ fn resolve_exe_path(out_exe: &Path) -> PathBuf {
     } else {
         out_exe.to_path_buf()
     }
+}
+
+fn run_program(exe: &Path, stdin_content: Option<&str>) -> Result<RunOutput, RunError> {
+    let mut cmd = Command::new(exe);
+    cmd.env("HUZI_TEST_ENV", "huzi_env_ok");
+    run_with_timeout(&mut cmd, stdin_content, RUN_TIMEOUT)
 }
 
 pub(super) fn run_single_test(
@@ -151,28 +328,41 @@ pub(super) fn run_single_test(
 
     match case.kind {
         TestCaseKind::CompileFail => match compile_res {
-            Ok(_) => Err(format!("FAIL(neg-compile-should-fail): {}", case.name)),
-            Err(_) => {
+            Ok(()) => Err(format!("FAIL(neg-compile-should-fail): {}", case.name)),
+            Err(CompileFailure::Diagnostic { stderr }) => {
+                check_negative_assertions(case, &stderr, "stderr_contains", "compile-output")?;
                 println!("PASS(neg-compile): {}", case.name);
                 Ok(())
             }
+            Err(failure @ CompileFailure::Harness(_)) => Err(format!(
+                "FAIL(neg-compile-harness): {} ({})",
+                case.name,
+                failure.describe()
+            )),
         },
         TestCaseKind::RuntimeFail => {
             if let Err(e) = compile_res {
-                return Err(format!("FAIL(neg-runtime-compile): {} ({})", case.name, e));
+                return Err(format!(
+                    "FAIL(neg-runtime-compile): {} ({})",
+                    case.name,
+                    e.describe()
+                ));
             }
             let real_exe = resolve_exe_path(&out_exe_base);
-            let (code, _) = run_executable_with_timeout(&real_exe, None, Duration::from_secs(10))?;
-            if code == 0 {
-                Err(format!("FAIL(neg-runtime-should-fail): {}", case.name))
-            } else {
-                println!("PASS(neg-runtime): {}", case.name);
-                Ok(())
+            let run = run_program(&real_exe, None).map_err(|e| {
+                format!("FAIL(neg-runtime-harness): {} ({})", case.name, e.describe())
+            })?;
+            if run.status.success() {
+                return Err(format!("FAIL(neg-runtime-should-fail): {}", case.name));
             }
+            let stdout = String::from_utf8_lossy(&run.stdout).to_string();
+            check_negative_assertions(case, &stdout, "stdout_contains", "runtime-output")?;
+            println!("PASS(neg-runtime): {}", case.name);
+            Ok(())
         }
         TestCaseKind::Regular => {
             if let Err(e) = compile_res {
-                return Err(format!("FAIL(compile): {} ({})", case.name, e));
+                return Err(format!("FAIL(compile): {} ({})", case.name, e.describe()));
             }
             let real_exe = resolve_exe_path(&out_exe_base);
             let stdin_data = if case.name == "24_pipe_read" {
@@ -180,15 +370,16 @@ pub(super) fn run_single_test(
             } else {
                 None
             };
-            let (code, output) =
-                run_executable_with_timeout(&real_exe, stdin_data, Duration::from_secs(10))?;
+            let run = run_program(&real_exe, stdin_data)
+                .map_err(|e| format!("FAIL(harness): {} ({})", case.name, e.describe()))?;
+            let code = run.status.code().unwrap_or(1);
             if code != 0 {
                 return Err(format!("FAIL(run/{}): {}", code, case.name));
             }
             if let Some(expected_path) = &case.expected_stdout {
                 let exp = fs::read_to_string(expected_path)
                     .map_err(|e| format!("读取期望输出失败: {}", e))?;
-                compare_stdout(&case.name, &exp, &output)?;
+                compare_stdout(&case.name, &exp, &run.combined())?;
             }
             println!("PASS: {}", case.name);
             Ok(())

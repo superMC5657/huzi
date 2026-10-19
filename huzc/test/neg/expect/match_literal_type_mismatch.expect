@@ -1,0 +1,2 @@
+# 编译期负例：字面量分支与被匹配值类型不兼容
+stderr_contains: Literal pattern 'Int(123)' is not compatible with scrutinee type

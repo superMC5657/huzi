@@ -1,0 +1,2 @@
+# 编译期负例：match guard 必须是 bool
+stderr_contains: Match guard must evaluate to a bool

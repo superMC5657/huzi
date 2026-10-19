@@ -1,0 +1,2 @@
+# 编译期负例：trait 实现缺少方法
+stderr_contains: 类型 'Point' 实现 trait 'Geometry' 缺少方法 'perimeter'

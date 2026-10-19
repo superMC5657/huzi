@@ -1,0 +1,2 @@
+# 编译期负例：free_str() 只接受堆字符串
+stderr_contains: free_str() requires a str variable

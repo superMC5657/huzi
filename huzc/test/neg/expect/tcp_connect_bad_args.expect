@@ -1,0 +1,2 @@
+# 编译期负例：tcp_connect() 参数必须是字符串
+stderr_contains: tcp_connect() argument must be a string

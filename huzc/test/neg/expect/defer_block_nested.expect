@@ -1,0 +1,2 @@
+# 编译期负例：defer 块内嵌套 defer（语法错误，只锁 message）
+stderr_contains: nested defer is not allowed

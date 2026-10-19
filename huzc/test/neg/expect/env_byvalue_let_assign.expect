@@ -1,0 +1,2 @@
+# 编译期负例：含 vec/Box 字段的结构体禁止按值 let 绑定
+stderr_contains: 结构体 'Env' 含 vec/Box 字段,禁止按值 let 绑定

@@ -1,0 +1,2 @@
+# 编译期负例：基础类型不匹配
+stderr_contains: Type mismatch: expected "i32", got "ptr"

@@ -1,0 +1,2 @@
+# 编译期负例：标量 match 缺少兜底分支
+stderr_contains: Non-exhaustive match: match on scalar value must have an unguarded wildcard arm

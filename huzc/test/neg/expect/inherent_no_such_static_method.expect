@@ -1,0 +1,2 @@
+# 编译期负例：调用不存在的关联静态方法
+stderr_contains: 类型 'Point' 没有关联静态方法 'non_existent'

@@ -1,0 +1,2 @@
+# 编译期负例：trait 方法参数类型与声明不一致
+stderr_contains: 方法 'show' 参数 'flag' 类型与 trait 'Printable' 不一致

@@ -1,0 +1,2 @@
+# 编译期负例：形参声明为 Map 但传入非 Map
+stderr_contains: Type mismatch: expected Map, found 'x'

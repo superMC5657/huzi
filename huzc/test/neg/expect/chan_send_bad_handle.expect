@@ -1,0 +1,2 @@
+# 编译期负例：channel 句柄必须是整数
+stderr_contains: chan handle must be an integer

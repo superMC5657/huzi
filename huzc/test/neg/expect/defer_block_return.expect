@@ -1,0 +1,2 @@
+# 编译期负例：defer 块内 return（语法错误，只锁 message）
+stderr_contains: return is not allowed inside defer

@@ -1,0 +1,2 @@
+# 运行期负例：解引用空 Box
+stdout_contains: dereference of null Box

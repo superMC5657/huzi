@@ -1,0 +1,2 @@
+# 编译期负例：按值引用循环必须被类型检查拦下
+stderr_contains: Type 'A' is part of a by-value reference cycle

@@ -1,0 +1,2 @@
+# 编译期负例：内置函数名拼错
+stderr_contains: Unknown function: prnt

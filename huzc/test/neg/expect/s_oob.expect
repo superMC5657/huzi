@@ -1,0 +1,2 @@
+# 运行期负例：字符串正下标越界
+stdout_contains: string index out of bounds

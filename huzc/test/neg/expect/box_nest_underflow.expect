@@ -1,0 +1,2 @@
+# 编译期负例：嵌套 Box 层数不匹配（少了一层）
+stderr_contains: Box type mismatch: value holds 'Box<Node>', but the slot expects 'Box<Box<Node>>'

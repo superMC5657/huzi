@@ -1,0 +1,2 @@
+# 运行期负例：空 vec 弹栈
+stdout_contains: vec pop from empty vec

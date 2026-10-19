@@ -1,0 +1,2 @@
+# 编译期负例：join() 句柄必须是整数
+stderr_contains: join() handle must be an integer

@@ -27,21 +27,66 @@ fn extract_test_name(filename: &str) -> String {
     filename.to_string()
 }
 
-fn find_expected_stdout(case_path: &Path, name: &str) -> Option<PathBuf> {
-    let stdout_name = format!("{}.stdout", name);
+/// 期望文件的候选路径(按优先级):
+/// 用例同级 `<subdir>/`、用例上级 `<subdir>/`、`test/<subdir>/`、
+/// `huzc/test/<subdir>/`,最后是用例旁挂的同名文件。
+fn expected_candidates(case_path: &Path, name: &str, subdir: &str, ext: &str) -> Vec<PathBuf> {
+    let file = format!("{}.{}", name, ext);
     let mut candidates = Vec::new();
 
     if let Some(parent) = case_path.parent() {
-        candidates.push(parent.join("expected").join(&stdout_name));
+        candidates.push(parent.join(subdir).join(&file));
         if let Some(grandparent) = parent.parent() {
-            candidates.push(grandparent.join("expected").join(&stdout_name));
+            candidates.push(grandparent.join(subdir).join(&file));
         }
     }
-    candidates.push(PathBuf::from("test/expected").join(&stdout_name));
-    candidates.push(PathBuf::from("huzc/test/expected").join(&stdout_name));
-    candidates.push(case_path.with_extension("stdout"));
+    candidates.push(PathBuf::from("test").join(subdir).join(&file));
+    candidates.push(PathBuf::from("huzc/test").join(subdir).join(&file));
+    candidates.push(case_path.with_extension(ext));
 
-    candidates.into_iter().find(|c| c.is_file())
+    candidates
+}
+
+fn find_expected_stdout(case_path: &Path, name: &str) -> Option<PathBuf> {
+    expected_candidates(case_path, name, "expected", "stdout")
+        .into_iter()
+        .find(|c| c.is_file())
+}
+
+/// 负例首选的 `.expect` 位置,仅在缺文件时报错提示路径时使用。
+pub(super) fn expected_diag_path(case_path: &Path, name: &str) -> PathBuf {
+    expected_candidates(case_path, name, "expect", "expect")
+        .into_iter()
+        .next()
+        .unwrap_or_default()
+}
+
+fn find_expected_diag(case_path: &Path, name: &str) -> Option<PathBuf> {
+    expected_candidates(case_path, name, "expect", "expect")
+        .into_iter()
+        .find(|c| c.is_file())
+}
+
+fn build_case(path: PathBuf) -> TestCase {
+    let filename = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let name = extract_test_name(&filename);
+    let kind = determine_test_kind(&filename);
+    let expected_stdout = find_expected_stdout(&path, &name);
+    let expected_diag = if kind == TestCaseKind::Regular {
+        None
+    } else {
+        find_expected_diag(&path, &name)
+    };
+    TestCase {
+        path,
+        name,
+        kind,
+        expected_stdout,
+        expected_diag,
+    }
 }
 
 fn collect_cases_from_dir(dir: &Path, out: &mut Vec<TestCase>) {
@@ -52,16 +97,7 @@ fn collect_cases_from_dir(dir: &Path, out: &mut Vec<TestCase>) {
     for entry in entries.flatten() {
         let p = entry.path();
         if p.is_file() && p.extension().is_some_and(|ext| ext == "hz") {
-            let filename = p.file_name().unwrap().to_string_lossy().to_string();
-            let name = extract_test_name(&filename);
-            let kind = determine_test_kind(&filename);
-            let expected_stdout = find_expected_stdout(&p, &name);
-            out.push(TestCase {
-                path: p,
-                name,
-                kind,
-                expected_stdout,
-            });
+            out.push(build_case(p));
         }
     }
 }
@@ -75,16 +111,7 @@ pub(super) fn discover_tests(target_str: &str, filter: Option<&str>) -> Vec<Test
             eprintln!("错误: 测试文件未找到: {}", target_str);
             return cases;
         }
-        let filename = target.file_name().unwrap().to_string_lossy().to_string();
-        let name = extract_test_name(&filename);
-        let kind = determine_test_kind(&filename);
-        let expected_stdout = find_expected_stdout(target, &name);
-        cases.push(TestCase {
-            path: target.to_path_buf(),
-            name,
-            kind,
-            expected_stdout,
-        });
+        cases.push(build_case(target.to_path_buf()));
     } else {
         let base_dir = if target_str == "." {
             if Path::new("test/cases").is_dir() {

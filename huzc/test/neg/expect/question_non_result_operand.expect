@@ -1,0 +1,2 @@
+# 编译期负例：?: 操作数不是 Result
+stderr_contains: ?: 操作数必须是 Result<...>

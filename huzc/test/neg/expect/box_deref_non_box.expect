@@ -1,0 +1,2 @@
+# 编译期负例：`*` 只能作用于 Box<T>
+stderr_contains: Dereference '*' requires a Box<T> operand

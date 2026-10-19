@@ -1,0 +1,2 @@
+# 编译期负例：基础类型嵌套 Box 层数不匹配
+stderr_contains: Box type mismatch: value holds 'Box<Box<i32>>', but the slot expects 'Box<i32>'

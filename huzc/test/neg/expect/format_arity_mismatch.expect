@@ -1,0 +1,2 @@
+# 编译期负例：format() 占位符与实参个数不匹配
+stderr_contains: format() 模板包含

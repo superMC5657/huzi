@@ -1,0 +1,2 @@
+# 编译期负例：parse_float() 实参个数固定
+stderr_contains: parse_float() requires exactly 1 argument

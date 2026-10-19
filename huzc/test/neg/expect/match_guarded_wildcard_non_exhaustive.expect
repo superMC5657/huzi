@@ -1,0 +1,2 @@
+# 编译期负例：带 guard 的野配不能充当穷尽分支
+stderr_contains: Non-exhaustive match: match on scalar value must have an unguarded wildcard arm

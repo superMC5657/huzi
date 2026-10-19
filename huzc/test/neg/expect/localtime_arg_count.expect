@@ -1,0 +1,2 @@
+# 编译期负例：localtime() 实参个数固定
+stderr_contains: localtime() requires exactly 1 argument

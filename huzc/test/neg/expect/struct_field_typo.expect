@@ -1,0 +1,2 @@
+# 编译期负例：结构体字段名拼错
+stderr_contains: Struct 'Point' has no field 'yy'

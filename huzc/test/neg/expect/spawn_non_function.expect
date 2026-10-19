@@ -1,0 +1,2 @@
+# 编译期负例：spawn() 首个实参必须是函数名
+stderr_contains: spawn() first argument must be a function name

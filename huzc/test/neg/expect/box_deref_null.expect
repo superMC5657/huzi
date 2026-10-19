@@ -1,0 +1,2 @@
+# 编译期负例：不能解引用 null
+stderr_contains: Cannot dereference 'null'

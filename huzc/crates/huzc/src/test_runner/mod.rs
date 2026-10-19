@@ -24,6 +24,8 @@ pub struct TestCase {
     pub name: String,
     pub kind: TestCaseKind,
     pub expected_stdout: Option<PathBuf>,
+    /// 负例的期望诊断断言(`.expect`);`None` 时运行时判失败。
+    pub expected_diag: Option<PathBuf>,
 }
 
 pub fn run_tests(args: &TestArgs) -> bool {

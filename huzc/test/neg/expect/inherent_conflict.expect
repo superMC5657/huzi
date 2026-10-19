@@ -1,0 +1,2 @@
+# 编译期负例：同名固有方法重复定义
+stderr_contains: 类型 'Point' 的方法 'foo' 冲突

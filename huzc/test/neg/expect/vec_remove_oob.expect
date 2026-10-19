@@ -1,0 +1,2 @@
+# 运行期负例：vec remove 下标越界
+stdout_contains: vec index out of bounds

@@ -1,0 +1,2 @@
+# 编译期负例：空 vec 必须写明元素类型
+stderr_contains: vec() requires at least 1 element

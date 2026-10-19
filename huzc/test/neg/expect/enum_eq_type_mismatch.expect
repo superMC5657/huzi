@@ -1,0 +1,2 @@
+# 编译期负例：不同枚举类型不能用 == 比较
+stderr_contains: Cannot compare enum 'A' with enum 'B' using '=='

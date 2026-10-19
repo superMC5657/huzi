@@ -1,0 +1,2 @@
+# 编译期负例：两个 trait 提供同名方法
+stderr_contains: 类型 'Point' 的方法 'show' 冲突:已由 trait 'Printable' 提供

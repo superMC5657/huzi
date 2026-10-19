@@ -1,0 +1,2 @@
+# 编译期负例：顶层 defer
+stderr_contains: defer is only allowed inside a function

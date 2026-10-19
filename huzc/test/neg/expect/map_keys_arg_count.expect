@@ -1,0 +1,2 @@
+# 编译期负例：map_keys() 实参个数固定
+stderr_contains: map_keys() requires exactly 1 argument

@@ -1,0 +1,2 @@
+# 编译期负例：trait 方法返回类型与声明不一致
+stderr_contains: 方法 'length' 返回类型与 trait 'Measurable' 不一致

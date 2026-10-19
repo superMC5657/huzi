@@ -1,0 +1,2 @@
+# 编译期负例：形参声明为 vec 但传入非 vec
+stderr_contains: Type mismatch: expected vec, found 'x'

@@ -1,0 +1,2 @@
+# 编译期负例：defer 后直接 return
+stderr_contains: return is not allowed inside defer

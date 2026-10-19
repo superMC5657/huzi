@@ -1,0 +1,2 @@
+# 编译期负例：调用不存在的固有方法
+stderr_contains: 类型 'Point' 没有方法 'non_existent'

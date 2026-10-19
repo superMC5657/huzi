@@ -1,0 +1,2 @@
+# 编译期负例：类型实参写了不存在的类型
+stderr_contains: 未知类型 'NonExistentType'

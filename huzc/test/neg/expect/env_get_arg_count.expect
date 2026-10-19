@@ -1,0 +1,2 @@
+# 编译期负例：env_get() 实参个数固定
+stderr_contains: env_get() requires exactly 1 argument

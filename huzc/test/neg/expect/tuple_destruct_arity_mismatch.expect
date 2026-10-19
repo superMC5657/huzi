@@ -1,0 +1,2 @@
+# 编译期负例：元组解构元素个数不匹配
+stderr_contains: Tuple pattern has 3 element(s), but tuple has 2 element(s)

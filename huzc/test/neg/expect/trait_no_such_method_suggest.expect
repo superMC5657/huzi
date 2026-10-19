@@ -1,0 +1,2 @@
+# 编译期负例：调用不存在的方法并给出拼写建议
+stderr_contains: 类型 'Point' 没有方法 'lenght'

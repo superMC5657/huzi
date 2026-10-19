@@ -1,0 +1,2 @@
+# 编译期负例：枚举变体名拼错
+stderr_contains: Enum 'Color' has no variant 'Redd'

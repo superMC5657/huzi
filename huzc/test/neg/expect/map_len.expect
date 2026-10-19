@@ -1,0 +1,2 @@
+# 编译期负例：len() 不支持 HashMap
+stderr_contains: len() does not support HashMap; use map_len()

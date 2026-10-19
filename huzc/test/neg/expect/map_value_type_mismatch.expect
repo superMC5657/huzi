@@ -1,0 +1,2 @@
+# 编译期负例：str->i32 map 写入非 i32 值
+stderr_contains: map_put() value must be i32 (map is str->i32)

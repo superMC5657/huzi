@@ -1,0 +1,2 @@
+# 编译期负例：impl 里出现 trait 未声明的方法
+stderr_contains: 方法 'extra' 不是 trait 'Measurable' 的成员
