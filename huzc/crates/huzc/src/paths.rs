@@ -8,13 +8,19 @@ pub struct OutputPaths {
 }
 
 impl OutputPaths {
-    pub fn new(output: &str) -> Self {
-        Self {
+    pub fn new(output: &str) -> Result<Self, String> {
+        Ok(Self {
             exe_path: build_output_path(output),
-            ll_path: build_intermediate_path(output, "ll"),
-            obj_path: build_intermediate_path(output, get_obj_ext()),
-        }
+            ll_path: build_intermediate_path(output, "ll")?,
+            obj_path: build_intermediate_path(output, get_obj_ext())?,
+        })
     }
+}
+
+/// 将路径转换为 UTF-8 字符串切片；非 UTF-8 路径返回携带原路径 lossy 显示的错误。
+pub fn path_to_str(path: &Path) -> Result<&str, String> {
+    path.to_str()
+        .ok_or_else(|| format!("路径不是合法的 UTF-8: {}", path.to_string_lossy()))
 }
 
 /// 获取平台特定的可执行文件扩展名
@@ -50,14 +56,25 @@ fn build_output_path(output: &str) -> PathBuf {
 }
 
 /// 获取中间产物文件路径（与输出位于同一目录）
-fn build_intermediate_path(output: &str, ext: &str) -> PathBuf {
+fn build_intermediate_path(output: &str, ext: &str) -> Result<PathBuf, String> {
     let output_path = PathBuf::from(output);
     let output_dir = output_path.parent().unwrap_or(Path::new(""));
-    let stem = output_path.file_stem().unwrap().to_str().unwrap();
+    let stem_os = output_path.file_stem().ok_or_else(|| {
+        format!(
+            "无法从输出路径提取文件名主干: {}",
+            output_path.to_string_lossy()
+        )
+    })?;
+    let stem = stem_os.to_str().ok_or_else(|| {
+        format!(
+            "输出路径不是合法的 UTF-8: {}",
+            output_path.to_string_lossy()
+        )
+    })?;
 
     if output_dir.as_os_str().is_empty() {
-        PathBuf::from(format!("{}.{}", stem, ext))
+        Ok(PathBuf::from(format!("{}.{}", stem, ext)))
     } else {
-        output_dir.join(format!("{}.{}", stem, ext))
+        Ok(output_dir.join(format!("{}.{}", stem, ext)))
     }
 }

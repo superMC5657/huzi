@@ -7,7 +7,7 @@ use std::path::Path;
 
 use crate::die;
 use crate::linker::{link, run_command};
-use crate::paths::OutputPaths;
+use crate::paths::{OutputPaths, path_to_str};
 
 use super::front::{parse_source, read_source};
 
@@ -64,7 +64,7 @@ pub(crate) fn compile_source_file(args: &Args) -> OutputPaths {
         die(huzi_error::render(&e, &source, "Compile error"));
     }
 
-    let paths = OutputPaths::new(&args.effective_output());
+    let paths = OutputPaths::new(&args.effective_output()).unwrap_or_else(|e| die(e));
     emit_and_link(&paths, &codegen, args, quiet);
 
     if !quiet {
@@ -93,17 +93,17 @@ fn emit_and_link(paths: &OutputPaths, codegen: &CodeGen, args: &Args, quiet: boo
     }
 
     // 优化后的 IR 落盘,以便失败时排查调试。
-    write_ir(codegen, &paths.ll_path);
+    write_ir(codegen, &paths.ll_path).unwrap_or_else(|e| die(e));
 
     // 阶段 5/5: 生成可执行文件
     if !quiet {
         println!("[5/5] Generating executable...");
     }
-    compile_ir_to_object(paths, opt_level, args.debug);
+    compile_ir_to_object(paths, opt_level, args.debug).unwrap_or_else(|e| die(e));
     if !quiet {
         println!("  Linking to executable...");
     }
-    link(paths, args.linker, args.debug, quiet);
+    link(paths, args.linker, args.debug, quiet).unwrap_or_else(|e| die(e));
 
     // 清理中间产物文件
     let _ = fs::remove_file(&paths.ll_path);
@@ -111,10 +111,11 @@ fn emit_and_link(paths: &OutputPaths, codegen: &CodeGen, args: &Args, quiet: boo
 }
 
 /// 在校验前将 LLVM IR 写盘，以便失败时排查调试。
-fn write_ir(codegen: &CodeGen, ll_path: &Path) {
-    if let Err(e) = codegen.write_ir_to_file(ll_path.to_str().unwrap()) {
-        die(format!("Error writing IR: {}", e));
-    }
+fn write_ir(codegen: &CodeGen, ll_path: &Path) -> Result<(), String> {
+    let ll_str = path_to_str(ll_path)?;
+    codegen
+        .write_ir_to_file(ll_str)
+        .map_err(|e| format!("Error writing IR: {}", e))
 }
 
 /// 使用 llc 将 LLVM IR 编译为平台目标文件 (.obj/.o)。
@@ -123,7 +124,7 @@ fn write_ir(codegen: &CodeGen, ll_path: &Path) {
 /// 主机 CPU 特性（SIMD/流水线）。默认不碰 fast-math
 ///（不传 `--enable-unsafe-fp-math`），保持 IEEE 浮点语义。
 /// 调试模式下将调试器格式调整为 DWARF (gdb/lldb)，而非平台默认格式（如 windows-msvc 目标的 CodeView）。
-fn compile_ir_to_object(paths: &OutputPaths, opt_level: u8, debug: bool) {
+fn compile_ir_to_object(paths: &OutputPaths, opt_level: u8, debug: bool) -> Result<(), String> {
     let llc_opt: &str = match opt_level {
         0 => "-O0",
         1 => "-O1",
@@ -141,9 +142,11 @@ fn compile_ir_to_object(paths: &OutputPaths, opt_level: u8, debug: bool) {
     if debug {
         llc_args.push("-debugger-tune=gdb");
     }
-    llc_args.extend(["-o", paths.obj_path.to_str().unwrap()]);
-    llc_args.push(paths.ll_path.to_str().unwrap());
-    run_command("llc", &llc_args).unwrap_or_else(|e| die(e));
+    let obj_str = path_to_str(&paths.obj_path)?;
+    let ll_str = path_to_str(&paths.ll_path)?;
+    llc_args.extend(["-o", obj_str]);
+    llc_args.push(ll_str);
+    run_command("llc", &llc_args)
 }
 
 /// 在内存中运行 LLVM 新 Pass 管理器优化流水线（仅在 level > 0 时调用）。
