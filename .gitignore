@@ -50,3 +50,6 @@ nul
 
 # 文档
 docs/undo
+
+# Python
+__pycache__/

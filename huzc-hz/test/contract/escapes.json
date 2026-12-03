@@ -1,0 +1,10 @@
+{
+  "note": "Canonical JSON 转义表：仅 5 种，其余字节透传，不做 \\u 转义。派生自 huzc/crates/huzc/src/ast_json/mod.rs escape 与 huzc-hz/crates/hzast/src/json.hz json_escape（逐字抄录，未重设计）。",
+  "table": [
+    {"source": "\"", "escaped": "\\\""},
+    {"source": "\\", "escaped": "\\\\"},
+    {"source": "\n", "escaped": "\\n"},
+    {"source": "\r", "escaped": "\\r"},
+    {"source": "\t", "escaped": "\\t"}
+  ]
+}

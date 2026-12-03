@@ -4,7 +4,7 @@ use huzi_lexer::{Lexer, SpannedToken, Token};
 use crate::die;
 use crate::pipeline::front::read_source;
 
-/// `--dump-tokens` 的 token 种类：与 hzlex（examples/hzlex/src/lexer.hz）一致。
+/// `--dump-tokens` 的 token 种类：与 hzlex（huzc-hz/crates/hzlex/src/lexer.hz）一致。
 /// 取值仅为 kw | ident | int | float | string | char | punct | eof。
 fn dump_token_kind(token: &Token) -> &'static str {
     match token {

@@ -4,7 +4,7 @@
 # 保持不动，程序非零退出即 FAIL。
 #
 # 待跑标注：当前工具链在 [5/5] llc 阶段报预存债
-#   "mul constexprs are no longer supported"（见 examples/hzast/RFC.md §3），
+#   "mul constexprs are no longer supported"（见 huzc-hz/hzast/RFC.md §3），
 # 暂无实跑输出；test/expected/task_engine.stdout 现以 README
 # “运行输出效果预览”逐字节转录为准（含示例时间戳），待工具链修复后重跑
 # 对拍并刷新期望文件。时间戳与总耗时每次运行都变，对拍前用 norm 归一化。

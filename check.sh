@@ -22,41 +22,41 @@
 #                            历史比值存档在 huzc/test/bench_baseline.txt，仅漂移提示）
 #   5. dump_diff.py          自举前端对拍（huzc --dump-tokens vs 自举 hzlex，
 #                            对 huzc/test/cases 与 huzi-src 两个语料逐文件逐字节一致；
-#                            方法学见 examples/hzlex/dump_diff.py 头注释；
+#                            方法学见 huzc-hz/test/dump_diff.py 头注释；
 #                            hzlex 经 `huzc build` 构建，产物固定在
-#                            examples/hzlex/hzlex.exe（*.exe 已被 gitignore 覆盖））
+#                            huzc-hz/target/hzlex.exe（*.exe 已被 gitignore 覆盖））
 #   6. parse_diff.py         自举 parser 对拍（huzc --dump-parse-stats vs 自举 hzparse，
 #                            九维统计逐字节一致 + 失败首错行列一致，另 4 内置负例；
-#                            语料只认 examples/hzparse/src/corpus.hz，首步做 fd/corpus
+#                            语料只认 huzc-hz/crates/hzparse/src/corpus.hz，首步做 fd/corpus
 #                            覆盖率校验防假绿；hzparse 经 `huzc build` 构建，产物固定在
-#                            examples/hzparse/hzparse.exe（*.exe 已被 gitignore 覆盖））
+#                            huzc-hz/target/hzparse.exe（*.exe 已被 gitignore 覆盖））
 #   7. ast_diff.py            自举 ast 对拍 C2（huzc --ast-json-test vs 自举 hzast --dump-json，
 #                            36 向量单行紧凑 JSON 逐字节一致 + 未知 ID 双非零，共 37/37；
-#                            口径见 examples/hzast/CONTRACT_DRAFT.md 冻结 1-3
+#                            口径见 huzc-hz/docs/SPEC.md
 #                            （转义 5 种/键序/换行 split_lines）；
 #                            hzast 经 `huzc build` 构建，产物固定在
-#                            examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖））
+#                            huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖））
 #   8. parse_ast_diff.py      自举 parse-ast 对拍 P2-b（huzc --dump-ast-json -i vs 自举 hzparse --dump-ast-json -i，
-#                            仅 P1 子集 + 超集双非零，语料为 examples/hzparse/src/corpus.hz 动态交集 + 2 内置正/超，
+#                            仅 P1 子集 + 超集双非零，语料为 huzc-hz/crates/hzparse/src/corpus.hz 动态交集 + 2 内置正/超，
 #                            双零单行逐字节一致、双非零 PASS(neg)，128 绿；
-#                            口径见 examples/hzparse/RFC_P2B_DRAFT.md §3，与 CONTRACT 冻结 1-3 同源；
-#                            hzparse 经 `huzc build` 构建复用 examples/hzparse/hzparse.exe（*.exe 已被 gitignore 覆盖））
+#                            口径见 huzc-hz/docs/SPEC.md；
+#                            hzparse 经 `huzc build` 构建复用 huzc-hz/target/hzparse.exe（*.exe 已被 gitignore 覆盖））
 #   9. p3file_mode         P3 hzast 文件模式（hzast --dump-json -i <json> 读 P2-b 落盘 JSON 重输出；
 #                            ast_diff 37/37 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，
-#                            不扩子集；口径见 examples/hzast/src/dump.hz dump_json_file；
-#                            hzast 经 `huzc build` 构建复用 examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖）；
-#                            内置正/超临时文件只放 examples/hzast/target/tmp/p3file/（**/target/ 已忽略））
+#                            不扩子集；口径见 huzc-hz/crates/hzast/src/dump.hz dump_json_file；
+#                            hzast 经 `huzc build` 构建复用 huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖）；
+#                            内置正/超临时文件只放 huzc-hz/crates/hzast/target/tmp/p3file/（**/target/ 已忽略））
 #   10. hzir_diff.py       P4-a hzir 自检与对拍（target/hzir.exe 旧 8 模板 + 新 3 JSON-lower 自检全过 +
 #                            hzir_diff 3/3：direct==json==expected + 旧.ll==新.ll；
-#                            口径见 examples/hzir/RFC.md §4；
+#                            口径见 huzc-hz/crates/hzir/RFC.md §4；
 #                            hzir 经 `huzc build` 构建，产物固定在
-#                            examples/hzir/target/hzir.exe（**/target/ 已忽略））
+#                            huzc-hz/target/hzir.exe（**/target/ 已忽略））
 #   注：[n/10] 编号保持不动，7b 为例外编号（执行顺序紧随阶段 7，即 7→7b→8，不占 1-11 计数）。
 #   7b. eval_diff.py         自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval，
 #                            20 行 name=value 逐字节一致，20/20；
-#                            口径见 examples/hzast/RFC.md §1；
-#                            hzast 经 `huzc build` 构建复用 examples/hzast/hzast.exe（*.exe 已被 gitignore 覆盖））
-#   11. contract_check.py  Canonical 契约门禁（examples/contract 六表 + 转义/键序/向量/语料/换行
+#                            口径见 huzc-hz/crates/hzast/RFC.md §1；
+#                            hzast 经 `huzc build` 构建复用 huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖））
+#   11. contract_check.py  Canonical 契约门禁（huzc-hz/test/contract 六表 + 转义/键序/向量/语料/换行
 #                            与生产者一致 + 三回声字节一致；
 #                            旧 [n/10] 编号保持不动，本阶段记 [11/10]；仅追加，未改动既有阶段）
 #
@@ -162,10 +162,10 @@ else
     echo "FAIL [5/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzlex：固定输出到 examples/hzlex/hzlex.exe
+  # 经 huzc build 构建自举 hzlex：固定输出到 huzc-hz/target/hzlex.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZLEX_BIN="examples/hzlex/hzlex.exe"
-  "$HUZC_BIN" build --path examples/hzlex --output "$HZLEX_BIN" || { echo "FAIL [5/10]: hzlex 构建失败"; exit 1; }
+  HZLEX_BIN="huzc-hz/target/hzlex.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzlex --output "$HZLEX_BIN" || { echo "FAIL [5/10]: hzlex 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -174,8 +174,8 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [5/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzlex/dump_diff.py "$HUZC_BIN" "$HZLEX_BIN" huzc/test/cases || { echo "FAIL [5/10]: 自举对拍未通过（huzc/test/cases）"; exit 1; }
-  "$PY" examples/hzlex/dump_diff.py "$HUZC_BIN" "$HZLEX_BIN" huzi-src || { echo "FAIL [5/10]: 自举对拍未通过（huzi-src）"; exit 1; }
+  "$PY" huzc-hz/test/dump_diff.py "$HUZC_BIN" "$HZLEX_BIN" huzc/test/cases || { echo "FAIL [5/10]: 自举对拍未通过（huzc/test/cases）"; exit 1; }
+  "$PY" huzc-hz/test/dump_diff.py "$HUZC_BIN" "$HZLEX_BIN" huzi-src || { echo "FAIL [5/10]: 自举对拍未通过（huzi-src）"; exit 1; }
   echo "PASS [5/10]: 自举对拍"
   PASS_LIST="$PASS_LIST 5.自举对拍"
 fi
@@ -190,10 +190,10 @@ else
     echo "FAIL [6/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzparse：固定输出到 examples/hzparse/hzparse.exe
+  # 经 huzc build 构建自举 hzparse：固定输出到 huzc-hz/target/hzparse.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZPARSE_BIN="examples/hzparse/hzparse.exe"
-  "$HUZC_BIN" build --path examples/hzparse --output "$HZPARSE_BIN" || { echo "FAIL [6/10]: hzparse 构建失败"; exit 1; }
+  HZPARSE_BIN="huzc-hz/target/hzparse.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzparse --output "$HZPARSE_BIN" || { echo "FAIL [6/10]: hzparse 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -202,7 +202,7 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [6/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzparse/parse_diff.py "$HUZC_BIN" "$HZPARSE_BIN" || { echo "FAIL [6/10]: 自举 parser 对拍未通过"; exit 1; }
+  "$PY" huzc-hz/test/parse_diff.py "$HUZC_BIN" "$HZPARSE_BIN" || { echo "FAIL [6/10]: 自举 parser 对拍未通过"; exit 1; }
   echo "PASS [6/10]: 自举 parser 对拍"
   PASS_LIST="$PASS_LIST 6.自举parser对拍"
 fi
@@ -217,10 +217,10 @@ else
     echo "FAIL [7/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzast：固定输出到 examples/hzast/hzast.exe
+  # 经 huzc build 构建自举 hzast：固定输出到 huzc-hz/target/hzast.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZAST_BIN="examples/hzast/hzast.exe"
-  "$HUZC_BIN" build --path examples/hzast --output "$HZAST_BIN" || { echo "FAIL [7/10]: hzast 构建失败"; exit 1; }
+  HZAST_BIN="huzc-hz/target/hzast.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzast --output "$HZAST_BIN" || { echo "FAIL [7/10]: hzast 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -229,7 +229,7 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [7/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzast/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [7/10]: 自举 ast 对拍未通过"; exit 1; }
+  "$PY" huzc-hz/test/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [7/10]: 自举 ast 对拍未通过"; exit 1; }
   echo "PASS [7/10]: 自举 ast 对拍"
   PASS_LIST="$PASS_LIST 7.自举ast对拍"
 fi
@@ -244,10 +244,10 @@ else
     echo "FAIL [7b/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzast：复用阶段 7 产物路径 examples/hzast/hzast.exe
+  # 经 huzc build 构建自举 hzast：复用阶段 7 产物路径 huzc-hz/target/hzast.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZAST_BIN="examples/hzast/hzast.exe"
-  "$HUZC_BIN" build --path examples/hzast --output "$HZAST_BIN" || { echo "FAIL [7b/10]: hzast 构建失败"; exit 1; }
+  HZAST_BIN="huzc-hz/target/hzast.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzast --output "$HZAST_BIN" || { echo "FAIL [7b/10]: hzast 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -256,7 +256,7 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [7b/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzast/eval_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [7b/10]: 自举 eval 对拍未通过"; exit 1; }
+  "$PY" huzc-hz/test/eval_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [7b/10]: 自举 eval 对拍未通过"; exit 1; }
   echo "PASS [7b/10]: 自举 eval 对拍"
   PASS_LIST="$PASS_LIST 7b.自举eval对拍"
 fi
@@ -271,10 +271,10 @@ else
     echo "FAIL [8/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzparse：固定输出到 examples/hzparse/hzparse.exe
+  # 经 huzc build 构建自举 hzparse：固定输出到 huzc-hz/target/hzparse.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZPARSE_BIN="examples/hzparse/hzparse.exe"
-  "$HUZC_BIN" build --path examples/hzparse --output "$HZPARSE_BIN" || { echo "FAIL [8/10]: hzparse 构建失败"; exit 1; }
+  HZPARSE_BIN="huzc-hz/target/hzparse.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzparse --output "$HZPARSE_BIN" || { echo "FAIL [8/10]: hzparse 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -283,7 +283,7 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [8/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzparse/parse_ast_diff.py "$HUZC_BIN" "$HZPARSE_BIN" || { echo "FAIL [8/10]: 自举 parse-ast 对拍未通过"; exit 1; }
+  "$PY" huzc-hz/test/parse_ast_diff.py "$HUZC_BIN" "$HZPARSE_BIN" || { echo "FAIL [8/10]: 自举 parse-ast 对拍未通过"; exit 1; }
   echo "PASS [8/10]: 自举 parse-ast 对拍"
   PASS_LIST="$PASS_LIST 8.自举parse-ast对拍"
 fi
@@ -299,10 +299,10 @@ else
     echo "FAIL [9/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzast：复用阶段 7 产物路径 examples/hzast/hzast.exe
+  # 经 huzc build 构建自举 hzast：复用阶段 7 产物路径 huzc-hz/target/hzast.exe
   # （*.exe 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZAST_BIN="examples/hzast/hzast.exe"
-  "$HUZC_BIN" build --path examples/hzast --output "$HZAST_BIN" || { echo "FAIL [9/10]: hzast 构建失败"; exit 1; }
+  HZAST_BIN="huzc-hz/target/hzast.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzast --output "$HZAST_BIN" || { echo "FAIL [9/10]: hzast 构建失败"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then
@@ -312,9 +312,9 @@ else
   done
   [ -n "$PY" ] || { echo "FAIL [9/10]: 未检测到有效的 Python 3 环境"; exit 1; }
   # C2 回归：36 向量 + 未知 ID 双非零，共 37/37（P3 未扩变体，不断言 eval）
-  "$PY" examples/hzast/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [9/10]: 自举 ast 对拍未通过（37/37 回归）"; exit 1; }
+  "$PY" huzc-hz/test/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [9/10]: 自举 ast 对拍未通过（37/37 回归）"; exit 1; }
   # P3 文件模式两例（内置正/超各一；临时文件只放仓库树内
-  # examples/hzast/target/tmp/p3file/，已被 **/target/ 忽略，不用系统 Temp）：
+  # huzc-hz/crates/hzast/target/tmp/p3file/，已被 **/target/ 忽略，不用系统 Temp）：
   #   正例 P1 最小 fact+main：huzc 落盘 JSON 与 hzast 重输出须双零且经 split_lines
   #   后 len==1 逐字节一致（CRLF 归一，口径同 ast_diff.py split_lines）；
   #   超例 struct S（源）+ match-kind JSON（超子集变体）：两侧须双非零。
@@ -339,7 +339,7 @@ NEG_JSON = '{"fns":[],"main":[{"kind":"match","expr":{"kind":"num","value":1}}]}
 
 huzc = os.environ["HUZC_BIN"]
 hzast = os.environ["HZAST_BIN"]
-tmpdir = os.path.join("examples", "hzast", "target", "tmp", "p3file")
+tmpdir = os.path.join("huzc-hz", "target", "tmp", "p3file")
 os.makedirs(tmpdir, exist_ok=True)
 pos_hz = os.path.join(tmpdir, "p3_pos.hz")
 with open(pos_hz, "w", encoding="utf-8", newline="\n") as f:
@@ -390,10 +390,10 @@ else
     echo "FAIL [10/10]: 未找到 huzc 可执行文件（阶段 1/3 已应构建过）"
     exit 1
   fi
-  # 经 huzc build 构建自举 hzir：固定输出到 examples/hzir/target/hzir.exe
+  # 经 huzc build 构建自举 hzir：固定输出到 huzc-hz/target/hzir.exe
   # （**/target/ 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
-  HZIR_BIN="examples/hzir/target/hzir.exe"
-  "$HUZC_BIN" build --path examples/hzir --output "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 构建失败"; exit 1; }
+  HZIR_BIN="huzc-hz/target/hzir.exe"
+  "$HUZC_BIN" build --path huzc-hz/crates/hzir --output "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 构建失败"; exit 1; }
   # hzir 自检（8 模板 + 3 JSON-lower 全在 Huzi 内 write+clang+run，exit 0 + 双 pass 行）
   "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 自检未通过（旧 8 + 新 3）"; exit 1; }
   PY=""
@@ -404,12 +404,12 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [10/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/hzir/hzir_diff.py "$HUZC_BIN" "$HZIR_BIN" || { echo "FAIL [10/10]: P4-a 对拍未通过"; exit 1; }
+  "$PY" huzc-hz/test/hzir_diff.py "$HUZC_BIN" "$HZIR_BIN" || { echo "FAIL [10/10]: P4-a 对拍未通过"; exit 1; }
   echo "PASS [10/10]: P4-a hzir 对拍"
   PASS_LIST="$PASS_LIST 10.P4a对拍"
 fi
 
-# 阶段 11：Canonical 契约门禁（examples/contract 六表 + contract_check.py：
+# 阶段 11：Canonical 契约门禁（huzc-hz/test/contract 六表 + contract_check.py：
 #           转义/键序/向量/语料/换行与生产者一致 + 三回声字节一致；
 #           旧 [n/10] 编号保持不动，本阶段记 [11/10]；仅追加本段，未改动既有阶段）
 echo "===== [11/10] 契约门禁 contract_check.py ====="
@@ -426,7 +426,7 @@ else
     fi
   done
   [ -n "$PY" ] || { echo "FAIL [11/10]: 未检测到有效的 Python 3 环境"; exit 1; }
-  "$PY" examples/contract/contract_check.py || { echo "FAIL [11/10]: 契约门禁未通过"; exit 1; }
+  "$PY" huzc-hz/test/contract/contract_check.py || { echo "FAIL [11/10]: 契约门禁未通过"; exit 1; }
   echo "PASS [11/10]: 契约门禁"
   PASS_LIST="$PASS_LIST 11.契约门禁"
 fi

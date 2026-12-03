@@ -1,4 +1,4 @@
-//! `--dump-ast-json` 子集序列化：与 hzast `json.hz` 逐字节一致（见 `examples/hzast/RFC.md`）。
+//! `--dump-ast-json` 子集序列化：与 hzast `json.hz` 逐字节一致（见 `huzc-hz/crates/hzast/RFC.md`）。
 //!
 //! - 紧凑、无空白、键序固定；转义仅 `"` `\` `\n` `\r` `\t`（与 `jsonq::escape_json_str` 同口径）。
 //! - Box 透明、Span 丢弃；`un` 统一为 `operand` 单字段；`if` 空 else 为 `[]`。
