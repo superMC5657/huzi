@@ -120,8 +120,9 @@ impl<'ctx> CodeGen<'ctx> {
             current_file: main_file,
             files: HashMap::new(),
         });
-        // llc 只在模块带 "Debug Info Version" 标志时才输出调试节
-        // (DIBuilder 不会自动添加),这里补上当前 LLVM 的版本号。
+        // 显式写入 "Debug Info Version" 与 "Dwarf Version"，确保进程内
+        // TargetMachine::write_to_file 在 Windows(COFF)/Linux(ELF)/macOS(Mach-O)
+        // 全平台均可输出 DWARF v4 调试节，无需依赖外部 llc -debugger-tune=gdb。
         let version = self.context.i32_type().const_int(
             inkwell::debug_info::debug_metadata_version() as u64,
             false,
@@ -130,6 +131,12 @@ impl<'ctx> CodeGen<'ctx> {
             "Debug Info Version",
             inkwell::module::FlagBehavior::Warning,
             version,
+        );
+        let dwarf_version = self.context.i32_type().const_int(4, false);
+        self.module.add_basic_value_flag(
+            "Dwarf Version",
+            inkwell::module::FlagBehavior::Warning,
+            dwarf_version,
         );
     }
 

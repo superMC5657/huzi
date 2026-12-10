@@ -91,10 +91,11 @@ huzc test test/cases -r
 |------|------|------|------|
 | `--input <file>` | `-i` | 输入的 `.hz` 源文件 | `-i main.hz` |
 | `-o <name>` | | 指定输出文件基础名（自动补齐平台后缀） | `-o build/app` |
-| `--release` | `-r` | 生产模式：启用 `opt -O2` IR 优化 | `-r` |
+| `--release` | `-r` | 生产模式：启用进程内 `-O2` 优化流水线与后端优化 | `-r` |
 | `--opt-level <0-3>` | | 指定 LLVM 优化级别 (0-3) | `--opt-level 3` |
 | `--debug` | `-g` | 嵌入 DWARF 调试符号并保持 `-O0` | `-g` |
-| `--linker <name>` | `-l` | 指定底层链接器 (`msvc`/`lld-link`/`mingw`/`clang`) | `-l mingw` |
+| `--emit-ir` | | 仅输出 LLVM IR 文件（`.ll`）后退出，不生成目标文件与可执行文件 | `--emit-ir -o app` |
+| `--linker <name>` | `-l` | 指定底层链接器 (`auto`/`cc`/`msvc`/`mingw`/`clang`) | `-l cc` |
 
 ---
 

@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::die;
-use crate::linker::{link, run_command};
+use crate::linker::link;
 use crate::paths::{OutputPaths, path_to_str};
 
 use super::front::{parse_source, read_source};
@@ -67,9 +67,14 @@ pub(crate) fn compile_source_file(args: &Args) -> OutputPaths {
     let paths = OutputPaths::new(&args.effective_output()).unwrap_or_else(|e| die(e));
     emit_and_link(&paths, &codegen, args, quiet);
 
+    let generated = if args.emit_ir {
+        &paths.ll_path
+    } else {
+        &paths.exe_path
+    };
     if !quiet {
         // 纯 ASCII 前缀:避免 Windows 控制台 GBK/CP936 代码页下 `✓` 显示为乱码。
-        println!("[ok] {} generated successfully!", paths.exe_path.display());
+        println!("[ok] {} generated successfully!", generated.display());
     }
 
     paths
@@ -82,35 +87,59 @@ fn emit_and_link(paths: &OutputPaths, codegen: &CodeGen, args: &Args, quiet: boo
         println!("[4/5] Verifying...");
     }
     if let Err(e) = codegen.verify_detailed() {
-        die(format!("Error: LLVM module verification failed (this is a compiler bug)\n{}", e));
+        let ir_hint = match write_ir(codegen, &paths.ll_path) {
+            Ok(()) => format!("\n(dumped failing LLVM IR to {})", paths.ll_path.display()),
+            Err(_) => String::new(),
+        };
+        die(format!(
+            "Error: LLVM module verification failed (this is a compiler bug){}\n{}",
+            ir_hint, e
+        ));
     }
 
-    // 优化阶段：当有效优化级别大于 0 时在内存中运行 LLVM 优化流水线
-    // （--release 映射至级别 2）。级别 0（开发模式）直接将原始 inkwell IR 传入 llc。
+    // 优化阶段：当 `--emit-ir` 时先运行优化再写 `.ll`；正常编译路径把优化与目标文件
+    // 生成合并在单次 `TargetMachine` 内执行（level 0 保持未优化以提速并保留调试行号）。
     let opt_level = args.effective_opt_level();
-    if opt_level > 0 {
-        optimize_ir(codegen, opt_level, args.release, quiet);
+    if args.emit_ir {
+        if opt_level > 0 {
+            optimize_ir(codegen, opt_level, args.release, quiet);
+        } else if let Err(e) = codegen.configure_host_target() {
+            die(format!("Error configuring host target: {}", e.message()));
+        }
+        if !quiet {
+            println!("[5/5] Writing LLVM IR...");
+        }
+        write_ir(codegen, &paths.ll_path).unwrap_or_else(|e| die(e));
+        return;
     }
 
-    // 优化后的 IR 落盘,以便失败时排查调试。
-    write_ir(codegen, &paths.ll_path).unwrap_or_else(|e| die(e));
-
-    // 阶段 5/5: 生成可执行文件
-    if !quiet {
+    // 阶段 5/5: 进程内优化（若 level > 0）并生成目标文件，随后链接为可执行文件
+    if opt_level == 0 && !quiet {
         println!("[5/5] Generating executable...");
     }
-    compile_ir_to_object(paths, opt_level, args.debug).unwrap_or_else(|e| die(e));
+    if let Err(e) = codegen.optimize_and_emit_object(
+        &paths.obj_path,
+        opt_level,
+        !args.release,
+        || {
+            if !quiet {
+                println!("  [opt] -O{} optimization applied", opt_level);
+                println!("[5/5] Generating executable...");
+            }
+        },
+    ) {
+        die(format!("Error generating object file: {}", e.message()));
+    }
     if !quiet {
         println!("  Linking to executable...");
     }
     link(paths, args.linker, args.debug, quiet).unwrap_or_else(|e| die(e));
 
     // 清理中间产物文件
-    let _ = fs::remove_file(&paths.ll_path);
     let _ = fs::remove_file(&paths.obj_path);
 }
 
-/// 在校验前将 LLVM IR 写盘，以便失败时排查调试。
+/// 在校验失败时将 LLVM IR 写盘，以便排查编译器问题。
 fn write_ir(codegen: &CodeGen, ll_path: &Path) -> Result<(), String> {
     let ll_str = path_to_str(ll_path)?;
     codegen
@@ -118,40 +147,8 @@ fn write_ir(codegen: &CodeGen, ll_path: &Path) -> Result<(), String> {
         .map_err(|e| format!("Error writing IR: {}", e))
 }
 
-/// 使用 llc 将 LLVM IR 编译为平台目标文件 (.obj/.o)。
-/// 后端优化等级与 IR 的 `opt -O<level>` 对齐：dev（0 级）用 `-O0` 快速出包，
-/// release（N 级）用 `-O<N>` 做后端优化；优化档额外加 `--mcpu=native` 复用
-/// 主机 CPU 特性（SIMD/流水线）。默认不碰 fast-math
-///（不传 `--enable-unsafe-fp-math`），保持 IEEE 浮点语义。
-/// 调试模式下将调试器格式调整为 DWARF (gdb/lldb)，而非平台默认格式（如 windows-msvc 目标的 CodeView）。
-fn compile_ir_to_object(paths: &OutputPaths, opt_level: u8, debug: bool) -> Result<(), String> {
-    let llc_opt: &str = match opt_level {
-        0 => "-O0",
-        1 => "-O1",
-        2 => "-O2",
-        _ => "-O3",
-    };
-    let mut llc_args: Vec<&str> = vec![
-        "--relocation-model=pic",
-        "--filetype=obj",
-        llc_opt,
-    ];
-    if opt_level > 0 {
-        llc_args.push("--mcpu=native");
-    }
-    if debug {
-        llc_args.push("-debugger-tune=gdb");
-    }
-    let obj_str = path_to_str(&paths.obj_path)?;
-    let ll_str = path_to_str(&paths.ll_path)?;
-    llc_args.extend(["-o", obj_str]);
-    llc_args.push(ll_str);
-    run_command("llc", &llc_args)
-}
-
 /// 在内存中运行 LLVM 新 Pass 管理器优化流水线（仅在 level > 0 时调用）。
-/// 流水线 `default<Olevel>` 即原 `opt -S -O<level>` 运行的默认流水线，不再依赖
-/// 外部 opt 二进制（缺 opt 环境下 release 照常用）；llc/link 仍走外部工具链。
+/// 流水线 `default<Olevel>` 即 `opt -O<level>` 的默认流水线。
 /// `verify_each` 仅开发模式显式 `--opt-level` 时开启（release 关闭以提速）。
 fn optimize_ir(codegen: &CodeGen, level: u8, release: bool, quiet: bool) {
     if let Err(e) = codegen.optimize(level, !release) {

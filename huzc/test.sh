@@ -5,7 +5,7 @@
 # 本脚本只保留构建、平台探测与门禁编排,退出码直接透传。
 # 运行环境：需要 Bash 环境（cargo build 与平台探测）以及可写的 test/out。
 # Windows 用户请在 Git Bash / MSYS2 / WSL 下运行，勿使用纯 PowerShell 或 cmd。
-# LLVM 工具链（llc/opt）及平台链接器必须位于 PATH 中。
+# 平台链接器（如 Windows 的 lld-link/link.exe，Linux/macOS 的 cc/clang/gcc）必须位于 PATH 中（不再依赖外部 llc/opt）。
 set -u
 cd "$(dirname "$0")" || exit 1
 

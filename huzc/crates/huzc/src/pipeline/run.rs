@@ -37,6 +37,7 @@ pub(crate) fn run_target(run_args: &cli::RunArgs) {
             dump_parse_stats: false,
             dump_ast_json: false,
             ast_json_test: None,
+            emit_ir: false,
         };
         compile_source_file(&args).exe_path
     };

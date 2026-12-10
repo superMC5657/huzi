@@ -1,19 +1,26 @@
 use clap::Parser;
 
 /// 用于链接最终可执行文件的链接器/工具链
-#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq)]
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkerKind {
-    /// lld-link 搭配 MSVC/Windows SDK（自动探测 SDK 库路径）
+    /// 自动探测当前平台最佳链接器（Windows: lld-link -> MSVC link.exe -> gcc -> clang；Unix: cc -> clang -> gcc）
+    Auto,
+    /// 系统默认 C 编译器驱动 `cc`（Linux/macOS 推荐）
+    Cc,
+    /// Windows MSVC 风格链接器（优先 lld-link，缺失时回退 MSVC link.exe）
     Msvc,
     /// 使用 clang 驱动作为链接器
     Clang,
-    /// MinGW-w64（gcc 驱动）
+    /// GCC / MinGW-w64 驱动（`gcc`）
+    #[value(alias = "gcc")]
     Mingw,
 }
 
 impl std::fmt::Display for LinkerKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {
+            LinkerKind::Auto => "auto",
+            LinkerKind::Cc => "cc",
             LinkerKind::Msvc => "msvc",
             LinkerKind::Clang => "clang",
             LinkerKind::Mingw => "mingw",
@@ -23,13 +30,9 @@ impl std::fmt::Display for LinkerKind {
 }
 
 impl LinkerKind {
-    /// 平台默认值：Windows 上为 msvc，其他平台为 clang。
+    /// 平台默认值：全平台默认使用 `auto` 自动探测本机最佳链接器。
     pub fn platform_default() -> Self {
-        if cfg!(target_os = "windows") {
-            LinkerKind::Msvc
-        } else {
-            LinkerKind::Clang
-        }
+        LinkerKind::Auto
     }
 }
 
@@ -183,15 +186,15 @@ pub struct Args {
     #[arg(short, long)]
     pub output: Option<String>,
 
-    /// 使用的链接器（Windows 默认为 msvc，macOS/Linux 默认为 clang）
+    /// 使用的链接器（默认 auto：Windows 优先 lld-link/link.exe，Linux/macOS 优先系统 cc）
     #[arg(short, long, value_enum, default_value_t = LinkerKind::platform_default())]
     pub linker: LinkerKind,
 
-    /// 发布模式：在生成代码前使用 `opt -O2` 优化 IR。未指定此标志（开发模式）时 IR 将未经优化直接传入 llc
+    /// 发布模式：在进程内运行 LLVM `-O2` 优化流水线并开启后端优化。未指定此标志（开发模式）时保持 `-O0` 快速编译
     #[arg(short = 'r', long)]
     pub release: bool,
 
-    /// 供 `opt` 使用的 LLVM 优化级别 (0-3)。优先级高于 `--release`：0 保持 IR 未优化，2 对应 `--release`
+    /// LLVM 优化级别 (0-3)。优先级高于 `--release`：0 保持未优化，2 对应 `--release`
     #[arg(long, value_parser = clap::value_parser!(u8).range(0..4))]
     pub opt_level: Option<u8>,
 
@@ -214,6 +217,10 @@ pub struct Args {
     /// 打印 C2 向量 ID 的单行 JSON（与 `hzast --dump-json <id>` 同口径）后退出。
     #[arg(long)]
     pub ast_json_test: Option<String>,
+
+    /// 仅生成并输出 LLVM IR 文件（`.ll`）后退出，不做后续目标文件生成与链接。
+    #[arg(long)]
+    pub emit_ir: bool,
 }
 
 impl Args {
