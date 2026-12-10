@@ -81,8 +81,7 @@ impl<'ctx> CodeGen<'ctx> {
         let zero32 = self.context.i32_type().const_int(0, false);
 
         let handle_ptr = self
-            .builder
-            .build_call(
+            .call_basic(
                 ct_fn,
                 &[
                     null_ptr.into(),
@@ -94,9 +93,6 @@ impl<'ctx> CodeGen<'ctx> {
                 ],
                 "thread_handle",
             )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
             .into_pointer_value();
 
         let handle_i64 = self
@@ -188,7 +184,7 @@ impl<'ctx> CodeGen<'ctx> {
         let is_win = cfg!(windows);
         let ptr_ty = self.context.ptr_type(AddressSpace::default());
 
-        if let Some(basic) = call_res.try_as_basic_value().basic() {
+        if let Some(basic) = Self::call_basic_opt(call_res) {
             if basic.is_int_value() {
                 let int_val = basic.into_int_value();
                 if is_win {

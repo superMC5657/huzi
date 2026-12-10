@@ -56,12 +56,7 @@ impl<'ctx> CodeGen<'ctx> {
         };
 
         let strlen_fn = self.module.get_function("strlen").unwrap();
-        let len = self
-            .builder
-            .build_call(strlen_fn, &[arg.into()], "str_len")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic();
+        let len = self.call_basic(strlen_fn, &[arg.into()], "str_len");
 
         Ok(len)
     }

@@ -156,11 +156,7 @@ impl<'ctx> CodeGen<'ctx> {
     pub(super) fn copy_str(&mut self, msg: PointerValue<'ctx>) -> Result<PointerValue<'ctx>> {
         let strlen_fn = self.module.get_function("strlen").unwrap();
         let n = self
-            .builder
-            .build_call(strlen_fn, &[msg.into()], "chan_msg_len")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(strlen_fn, &[msg.into()], "chan_msg_len")
             .into_int_value();
         let one = self.context.i32_type().const_int(1, false);
         let size = self

@@ -42,11 +42,7 @@ impl<'ctx> super::CodeGen<'ctx> {
         let total_bytes = self.builder.build_int_add(cell_bytes, sixteen, "box_sz").unwrap();
         let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
         let raw_ptr = self
-            .builder
-            .build_call(malloc_fn, &[total_bytes.into()], "box_raw")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(malloc_fn, &[total_bytes.into()], "box_raw")
             .into_pointer_value();
         let one_i64 = self.context.i64_type().const_int(1, false);
         // raw_ptr + 0: weak_count = 1
@@ -83,11 +79,7 @@ impl<'ctx> super::CodeGen<'ctx> {
         let alloc_bytes = self.builder.build_int_add(total_bytes, sixteen, "vb_alloc_sz").unwrap();
         let malloc_fn = self.module.get_function("malloc").expect("malloc in prelude");
         let raw_ptr = self
-            .builder
-            .build_call(malloc_fn, &[alloc_bytes.into()], "vb_raw")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(malloc_fn, &[alloc_bytes.into()], "vb_raw")
             .into_pointer_value();
         let one_i64 = self.context.i64_type().const_int(1, false);
         // raw_ptr + 0: weak_count = 1
@@ -139,11 +131,7 @@ impl<'ctx> super::CodeGen<'ctx> {
             .unwrap();
         let realloc_fn = self.module.get_function("realloc").expect("realloc in prelude");
         let new_raw = self
-            .builder
-            .build_call(realloc_fn, &[raw_to_realloc.into(), alloc_bytes.into()], "vec_realloc")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(realloc_fn, &[raw_to_realloc.into(), alloc_bytes.into()], "vec_realloc")
             .into_pointer_value();
 
         let function = self.current_function()?;

@@ -25,7 +25,7 @@ fn llvm_opt_level(level: u8) -> OptimizationLevel {
 /// 与 `opt -O<level>` 运行的默认流水线一致。
 /// 注:不可写成 `mem2reg,default<O2>`——顶层为模块流水线,裸函数 Pass 名会
 /// 使解析器误入函数 Pass 上下文而报错 `unknown function pass 'default<O2>'`
-/// (已用 opt-18 实测确认);默认流水线本身已含 mem2reg 等价变换。
+/// (已用 opt-18 / opt-23 实测确认);默认流水线本身已含 mem2reg 等价变换。
 fn pipeline_for(level: u8) -> String {
     match level {
         0 | 1 => "default<O1>".to_string(),

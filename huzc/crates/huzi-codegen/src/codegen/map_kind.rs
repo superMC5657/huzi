@@ -229,11 +229,7 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> IntValue<'ctx> {
         let sc = self.module.get_function("strcmp").expect("strcmp in prelude");
         let c = self
-            .builder
-            .build_call(sc, &[stored.into(), key.into()], "map_cmp")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(sc, &[stored.into(), key.into()], "map_cmp")
             .into_int_value();
         self.builder
             .build_int_compare(

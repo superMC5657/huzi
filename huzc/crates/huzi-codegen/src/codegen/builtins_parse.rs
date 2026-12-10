@@ -69,12 +69,7 @@ impl<'ctx> CodeGen<'ctx> {
         let base = i32_t.const_int(10, false);
 
         let parsed_i64 = self
-            .builder
-            .build_call(strtoll_fn, &[str_val.into(), endptr_alloca.into(), base.into()], "strtoll_call")
-            .unwrap()
-            .try_as_basic_value()
-            .basic()
-            .unwrap()
+            .call_basic(strtoll_fn, &[str_val.into(), endptr_alloca.into(), base.into()], "strtoll_call")
             .into_int_value();
 
         let end_val = self
@@ -118,12 +113,7 @@ impl<'ctx> CodeGen<'ctx> {
         let strtod_fn = self.module.get_function("strtod").unwrap();
 
         let parsed_f64 = self
-            .builder
-            .build_call(strtod_fn, &[str_val.into(), endptr_alloca.into()], "strtod_call")
-            .unwrap()
-            .try_as_basic_value()
-            .basic()
-            .unwrap()
+            .call_basic(strtod_fn, &[str_val.into(), endptr_alloca.into()], "strtod_call")
             .into_float_value();
 
         let end_val = self

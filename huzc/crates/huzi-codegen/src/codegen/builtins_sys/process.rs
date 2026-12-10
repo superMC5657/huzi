@@ -17,12 +17,7 @@ impl<'ctx> CodeGen<'ctx> {
         let getenv_fn = self.module.get_function("getenv").unwrap();
 
         let raw = self
-            .builder
-            .build_call(getenv_fn, &[key.into()], "getenv_call")
-            .unwrap()
-            .try_as_basic_value()
-            .basic()
-            .unwrap()
+            .call_basic(getenv_fn, &[key.into()], "getenv_call")
             .into_pointer_value();
 
         let is_null = self.builder.build_is_null(raw, "env_is_null").unwrap();
@@ -55,12 +50,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         let localtime_fn = self.module.get_function("localtime").unwrap();
         let tm_ptr = self
-            .builder
-            .build_call(localtime_fn, &[ts_alloca.into()], "localtime_call")
-            .unwrap()
-            .try_as_basic_value()
-            .basic()
-            .unwrap()
+            .call_basic(localtime_fn, &[ts_alloca.into()], "localtime_call")
             .into_pointer_value();
 
         let function = self.current_function()?;
@@ -183,11 +173,7 @@ impl<'ctx> CodeGen<'ctx> {
         let new_cap = self.builder.build_int_mul(cur_cap, i32_t.const_int(2, false), "new_cap").unwrap();
         let cur_buf = self.builder.build_load(ptr_t, buf_alloca, "cur_buf").unwrap().into_pointer_value();
         let grown_buf = self
-            .builder
-            .build_call(realloc_fn, &[cur_buf.into(), new_cap.into()], "grown_buf")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(realloc_fn, &[cur_buf.into(), new_cap.into()], "grown_buf")
             .into_pointer_value();
         self.builder.build_store(buf_alloca, grown_buf).unwrap();
         self.builder.build_store(cap_alloca, new_cap).unwrap();
@@ -217,11 +203,7 @@ impl<'ctx> CodeGen<'ctx> {
             self.builder.build_gep(i8_t, cur_buf, &[cur_len], "dst_ptr").unwrap()
         };
         let n_read = self
-            .builder
-            .build_call(fread_fn, &[dst_ptr.into(), one_i64.into(), chunk_size_i64.into(), pipe.into()], "n_read")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(fread_fn, &[dst_ptr.into(), one_i64.into(), chunk_size_i64.into(), pipe.into()], "n_read")
             .into_int_value();
         let n_read_i32 = self.builder.build_int_cast(n_read, i32_t, "n_read_i32").unwrap();
         let has_bytes = self.builder.build_int_compare(inkwell::IntPredicate::SGT, n_read_i32, i32_t.const_int(0, false), "has_bytes").unwrap();
@@ -263,13 +245,8 @@ impl<'ctx> CodeGen<'ctx> {
         let popen_fn = self.prelude_fn(popen_name)?;
         let pclose_fn = self.prelude_fn(pclose_name)?;
 
-        let pipe_call = self
-            .builder
-            .build_call(popen_fn, &[cmd.into(), mode.into()], "pipe_open")
-            .unwrap();
-        let pipe = pipe_call
-            .try_as_basic_value()
-            .unwrap_basic()
+        let pipe = self
+            .call_basic(popen_fn, &[cmd.into(), mode.into()], "pipe_open")
             .into_pointer_value();
 
         let function = self.current_function()?;
@@ -330,13 +307,8 @@ impl<'ctx> CodeGen<'ctx> {
         let i32_t = self.context.i32_type();
         self.builder.position_at_end(ok_bb);
         let out_buf = self.read_pipe_to_string(pipe)?;
-        let close_call = self
-            .builder
-            .build_call(pclose_fn, &[pipe.into()], "pipe_close")
-            .unwrap();
-        let raw_status = close_call
-            .try_as_basic_value()
-            .unwrap_basic()
+        let raw_status = self
+            .call_basic(pclose_fn, &[pipe.into()], "pipe_close")
             .into_int_value();
 
         let exit_code = if cfg!(windows) {

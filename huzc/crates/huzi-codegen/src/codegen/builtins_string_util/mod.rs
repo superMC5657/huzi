@@ -21,13 +21,7 @@ impl<'ctx> CodeGen<'ctx> {
         name: &str,
     ) -> Result<IntValue<'ctx>> {
         let strlen_fn = self.module.get_function("strlen").unwrap();
-        Ok(self
-            .builder
-            .build_call(strlen_fn, &[ptr.into()], name)
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
-            .into_int_value())
+        Ok(self.call_basic(strlen_fn, &[ptr.into()], name).into_int_value())
     }
 
     /// ASCII 空白判定:空格/`\t`/`\n`/`\r`(返回 i1)。

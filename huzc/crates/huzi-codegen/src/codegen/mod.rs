@@ -406,6 +406,27 @@ impl<'ctx> CodeGen<'ctx> {
             })
     }
 
+    /// 构建直接调用并提取基本返回值（用于已知非 void 返回的调用）。
+    pub(super) fn call_basic(
+        &self,
+        function: FunctionValue<'ctx>,
+        args: &[inkwell::values::BasicMetadataValueEnum<'ctx>],
+        name: &str,
+    ) -> inkwell::values::BasicValueEnum<'ctx> {
+        self.builder
+            .build_call(function, args, name)
+            .unwrap()
+            .try_as_basic_value()
+            .unwrap_basic()
+    }
+
+    /// 从任意调用指令提取可选基本返回值（void 返回时为 None）。
+    pub(super) fn call_basic_opt(
+        call: inkwell::values::CallSiteValue<'ctx>,
+    ) -> Option<inkwell::values::BasicValueEnum<'ctx>> {
+        call.try_as_basic_value().basic()
+    }
+
     // ==================== Diagnostics ====================
 
     /// 收集当前可见的全部名字(函数、结构体、枚举、作用域变量与内置函数),

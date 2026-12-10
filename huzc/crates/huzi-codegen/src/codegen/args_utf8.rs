@@ -70,23 +70,15 @@ impl<'ctx> CodeGen<'ctx> {
 
         // 解析宽字符参数：LPWSTR *wargv = CommandLineToArgvW(GetCommandLineW(), &n);
         let cmdline = self
-            .builder
-            .build_call(cmdline_fn, &[], "w_cmdline")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(cmdline_fn, &[], "w_cmdline")
             .into_pointer_value();
         let n_slot = self.builder.build_alloca(i32_type, "w_argc").unwrap();
         let wargv = self
-            .builder
-            .build_call(
+            .call_basic(
                 to_argv_fn,
                 &[cmdline.into(), n_slot.into()],
                 "w_argv",
             )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
             .into_pointer_value();
 
         // CommandLineToArgvW 返回 NULL 时：保留原样 ANSI 参数。
@@ -310,25 +302,21 @@ impl<'ctx> CodeGen<'ctx> {
     ) -> inkwell::values::IntValue<'ctx> {
         let i32_type = self.context.i32_type();
         let null_ptr = self.context.ptr_type(AddressSpace::default()).const_null();
-        self.builder
-            .build_call(
-                convert_fn,
-                &[
-                    i32_type.const_int(CP_UTF8, false).into(),
-                    i32_type.const_zero().into(),
-                    wstr.into(),
-                    i32_type.const_int(u32::MAX as u64, false).into(),
-                    out.into(),
-                    out_len.into(),
-                    null_ptr.into(),
-                    null_ptr.into(),
-                ],
-                name,
-            )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
-            .into_int_value()
+        self.call_basic(
+            convert_fn,
+            &[
+                i32_type.const_int(CP_UTF8, false).into(),
+                i32_type.const_zero().into(),
+                wstr.into(),
+                i32_type.const_int(u32::MAX as u64, false).into(),
+                out.into(),
+                out_len.into(),
+                null_ptr.into(),
+                null_ptr.into(),
+            ],
+            name,
+        )
+        .into_int_value()
     }
 
     /// 获取参数支持全局变量的地址（`huzi_argc` / `huzi_argv`）。

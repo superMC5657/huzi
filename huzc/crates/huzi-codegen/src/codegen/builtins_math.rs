@@ -31,12 +31,7 @@ impl<'ctx> CodeGen<'ctx> {
                     .build_float_cast(float_val, self.context.f64_type(), "to_f64")
                     .unwrap()
             };
-            let result = self
-                .builder
-                .build_call(fabs_fn, &[arg_f64.into()], "abs_result")
-                .unwrap()
-                .try_as_basic_value()
-                .unwrap_basic();
+            let result = self.call_basic(fabs_fn, &[arg_f64.into()], "abs_result");
             Ok(result)
         } else {
             Err(HuziError::new_global("abs() requires a numeric argument"))
@@ -59,12 +54,7 @@ impl<'ctx> CodeGen<'ctx> {
         let arg = self.compile_expr(&arguments[0])?;
         let arg_f64 = self.to_f64(arg, &format!("{}()", fn_name))?;
 
-        let result = self
-            .builder
-            .build_call(f, &[arg_f64.into()], "libm_result")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic();
+        let result = self.call_basic(f, &[arg_f64.into()], "libm_result");
 
         Ok(result)
     }
@@ -78,12 +68,7 @@ impl<'ctx> CodeGen<'ctx> {
         let base_f64 = self.to_f64(base, "pow()")?;
         let exp_f64 = self.to_f64(exp, "pow()")?;
 
-        let result = self
-            .builder
-            .build_call(pow_fn, &[base_f64.into(), exp_f64.into()], "pow_result")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic();
+        let result = self.call_basic(pow_fn, &[base_f64.into(), exp_f64.into()], "pow_result");
 
         Ok(result)
     }

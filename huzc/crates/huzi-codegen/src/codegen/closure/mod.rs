@@ -144,9 +144,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_indirect_call(fn_type, fn_ptr, &call_args, "closure_call")
             .map_err(|_| HuziError::new_global("Failed to build closure indirect call"))?;
 
-        Ok(call_res
-            .try_as_basic_value()
-            .basic()
+        Ok(Self::call_basic_opt(call_res)
             .unwrap_or_else(|| self.context.i32_type().const_zero().into()))
     }
 
@@ -224,7 +222,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(target_fn, &call_args, "f_call")
             .map_err(|_| HuziError::new_global("Failed to build thunk call"))?;
 
-        if let Some(ret_val) = call_res.try_as_basic_value().basic() {
+        if let Some(ret_val) = Self::call_basic_opt(call_res) {
             self.builder.build_return(Some(&ret_val)).map_err(|_| HuziError::new_global("Failed to build thunk ret"))?;
         } else {
             let zero = self.context.i32_type().const_zero();

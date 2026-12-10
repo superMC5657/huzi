@@ -31,15 +31,7 @@ impl<'ctx> CodeGen<'ctx> {
             // 空 `print()` 复用共享空串(与 `free_str` 安全态同一全局)。
             let empty_str = self.empty_str_ptr();
             let printf_fn = self.module.get_function("printf").unwrap();
-            let call = self
-                .builder
-                .build_call(
-                    printf_fn,
-                    &[empty_str.into()],
-                    "print_empty",
-                )
-                .unwrap();
-            return Ok(call.try_as_basic_value().unwrap_basic());
+            return Ok(self.call_basic(printf_fn, &[empty_str.into()], "print_empty"));
         }
 
         let mut format_string = String::new();
@@ -253,11 +245,7 @@ impl<'ctx> CodeGen<'ctx> {
         let mut call_args: Vec<BasicMetadataValueEnum<'ctx>> =
             vec![format_ptr.into()];
         call_args.extend(args);
-        self.builder
-            .build_call(printf_fn, &call_args, "print_call")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+        self.call_basic(printf_fn, &call_args, "print_call")
     }
 
     /// 落盘待定的标量片段(无换行),清空缓冲。

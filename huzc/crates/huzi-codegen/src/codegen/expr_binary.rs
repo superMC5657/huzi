@@ -270,15 +270,11 @@ impl<'ctx> CodeGen<'ctx> {
             .get_function("strcmp")
             .expect("strcmp declared in prelude");
         let cmp = self
-            .builder
-            .build_call(
+            .call_basic(
                 strcmp_fn,
                 &[left.into_pointer_value().into(), right.into_pointer_value().into()],
                 "str_cmp",
             )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
             .into_int_value();
         let zero = self.context.i32_type().const_int(0, false);
         let (int_pred, _) = Self::compare_predicates(op);

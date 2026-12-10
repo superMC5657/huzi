@@ -46,11 +46,7 @@ impl<'ctx> CodeGen<'ctx> {
             seek_end.into(),
         ], "rf_seek_end");
         let size = self
-            .builder
-            .build_call(ftell_fn, &[file.into()], "rf_size")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(ftell_fn, &[file.into()], "rf_size")
             .into_int_value();
         self.emit_void_call(fseek_fn, &[
             file.into(),
@@ -69,11 +65,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
         let one64 = self.context.i64_type().const_int(1, false);
         let n = self
-            .builder
-            .build_call(fread_fn, &[buf.into(), one64.into(), size64.into(), file.into()], "rf_n")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(fread_fn, &[buf.into(), one64.into(), size64.into(), file.into()], "rf_n")
             .into_int_value();
         let term = unsafe {
             self.builder
@@ -126,22 +118,14 @@ impl<'ctx> CodeGen<'ctx> {
         self.builder.position_at_end(ok_block);
         let one64 = self.context.i64_type().const_int(1, false);
         let len = self
-            .builder
-            .build_call(strlen_fn, &[content.into()], "wf_len")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(strlen_fn, &[content.into()], "wf_len")
             .into_int_value();
         let len64 = self
             .builder
             .build_int_z_extend(len, self.context.i64_type(), "wf_len64")
             .unwrap();
         let written = self
-            .builder
-            .build_call(fwrite_fn, &[content.into(), one64.into(), len64.into(), file.into()], "wf_n")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(fwrite_fn, &[content.into(), one64.into(), len64.into(), file.into()], "wf_n")
             .into_int_value();
         let all_written = self
             .builder

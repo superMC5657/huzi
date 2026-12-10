@@ -30,11 +30,7 @@ impl<'ctx> CodeGen<'ctx> {
         // 每次循环读取一个字符，直到遇到 '\n'、EOF 或缓冲区满。
         self.builder.position_at_end(loop_block);
         let c = self
-            .builder
-            .build_call(getchar_fn, &[], "ch")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+            .call_basic(getchar_fn, &[], "ch")
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 getchar 返回 -1。
@@ -144,8 +140,7 @@ impl<'ctx> CodeGen<'ctx> {
         let int_ptr = self.build_alloca(self.context.i32_type().into(), "int_input")?;
 
         let scanf_ret = self
-            .builder
-            .build_call(
+            .call_basic(
                 scanf_fn,
                 &[
                     format_str.into(),
@@ -153,9 +148,6 @@ impl<'ctx> CodeGen<'ctx> {
                 ],
                 "scanf_int",
             )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 scanf 返回 -1。
@@ -188,8 +180,7 @@ impl<'ctx> CodeGen<'ctx> {
         let float_ptr = self.build_alloca(self.context.f64_type().into(), "float_input")?;
 
         let scanf_ret = self
-            .builder
-            .build_call(
+            .call_basic(
                 scanf_fn,
                 &[
                     format_str.into(),
@@ -197,9 +188,6 @@ impl<'ctx> CodeGen<'ctx> {
                 ],
                 "scanf_float",
             )
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 scanf 返回 -1。

@@ -90,11 +90,7 @@ impl<'ctx> CodeGen<'ctx> {
     fn try_fopen(&mut self, path: PointerValue<'ctx>) -> PointerValue<'ctx> {
         let fopen_fn = self.module.get_function("fopen").expect("fopen in prelude");
         let mode = self.intern_cstr("rb", "probe_mode");
-        self.builder
-            .build_call(fopen_fn, &[path.into(), mode.into()], "probe_file")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+        self.call_basic(fopen_fn, &[path.into(), mode.into()], "probe_file")
             .into_pointer_value()
     }
 

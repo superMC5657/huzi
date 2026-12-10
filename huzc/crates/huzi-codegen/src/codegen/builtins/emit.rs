@@ -18,11 +18,7 @@ impl<'ctx> CodeGen<'ctx> {
         tag: &str,
     ) -> PointerValue<'ctx> {
         let malloc_fn = self.module.get_function("malloc").unwrap();
-        self.builder
-            .build_call(malloc_fn, &[size.into()], tag)
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic()
+        self.call_basic(malloc_fn, &[size.into()], tag)
             .into_pointer_value()
     }
 

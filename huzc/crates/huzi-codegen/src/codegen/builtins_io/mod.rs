@@ -36,12 +36,9 @@ impl<'ctx> CodeGen<'ctx> {
         let end_block = self.context.append_basic_block(function, "rf_end");
 
         let mode = self.cstr_const("rb");
-        let call = self.builder.build_call(
-            fopen_fn,
-            &[path.into(), mode.into()],
-            "rf_file",
-        ).unwrap();
-        let file = call.try_as_basic_value().unwrap_basic().into_pointer_value();
+        let file = self
+            .call_basic(fopen_fn, &[path.into(), mode.into()], "rf_file")
+            .into_pointer_value();
         let result_ptr = self.build_alloca(self.context.ptr_type(inkwell::AddressSpace::default()).into(), "rf_res")?;
 
         let is_null = self
@@ -84,12 +81,9 @@ impl<'ctx> CodeGen<'ctx> {
         let end_block = self.context.append_basic_block(function, "wf_end");
 
         let mode = self.cstr_const("wb");
-        let call = self.builder.build_call(
-            fopen_fn,
-            &[path.into(), mode.into()],
-            "wf_file",
-        ).unwrap();
-        let file = call.try_as_basic_value().unwrap_basic().into_pointer_value();
+        let file = self
+            .call_basic(fopen_fn, &[path.into(), mode.into()], "wf_file")
+            .into_pointer_value();
         let result_ptr = self.build_alloca(self.context.bool_type().into(), "wf_res")?;
 
         let is_null = self.builder.build_is_null(file, "wf_is_null").unwrap();

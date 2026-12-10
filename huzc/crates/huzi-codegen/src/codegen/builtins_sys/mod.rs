@@ -18,12 +18,7 @@ use inkwell::values::{BasicValueEnum, IntValue};
 impl<'ctx> CodeGen<'ctx> {
     pub(super) fn compile_rand(&mut self) -> Result<BasicValueEnum<'ctx>> {
         let rand_fn = self.module.get_function("rand").expect("rand in prelude");
-        Ok(self
-            .builder
-            .build_call(rand_fn, &[], "rand_call")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic())
+        Ok(self.call_basic(rand_fn, &[], "rand_call"))
     }
 
     /// `srand(seed)`:设置伪随机数序列起点。
@@ -43,12 +38,7 @@ impl<'ctx> CodeGen<'ctx> {
             .context
             .ptr_type(inkwell::AddressSpace::default())
             .const_null();
-        Ok(self
-            .builder
-            .build_call(time_fn, &[null_timer.into()], "time_call")
-            .unwrap()
-            .try_as_basic_value()
-            .unwrap_basic())
+        Ok(self.call_basic(time_fn, &[null_timer.into()], "time_call"))
     }
 
     pub(super) fn i32_builtin_arg(&mut self, arguments: &[Expr], name: &str) -> Result<IntValue<'ctx>> {
