@@ -14,7 +14,7 @@ Huzi 是一种简洁、强类型、注重人体工学的静态编译型编程语
 
 ## 快速开始
 
-仓库使用 `pixi`（[pixi.toml](pixi.toml)）统一管理 Windows / Linux 的 LLVM 23.1 工具链（`llvmdev`、`llvm-tools`、`clang`、`lld`）。以下命令都在仓库根执行：
+仓库使用 `pixi`（[pixi.toml](pixi.toml)）统一管理 Windows / Linux / macOS 的 LLVM 23.1 工具链（`llvmdev`、`llvm-tools`、`clang`、`lld`）。以下命令都在仓库根执行：
 
 ```bash
 # 0. 首次安装 LLVM 23 工具链环境

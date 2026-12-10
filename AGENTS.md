@@ -75,8 +75,10 @@ huzc/crates/huzi-codegen/src/codegen/
 
 ## 验证流程（重构/改动的验收标准，cwd=仓库根）
 
-1. `cargo build --manifest-path huzc/Cargo.toml --workspace` — **零错误、零警告**（或 `cd huzc` 后 `cargo build --workspace`）。
-2. `bash check.sh` — 仓库统一门禁（12 道，执行顺序即编号顺序：1 `huzc/test.sh` 编译器回归 → 2 `huzi-src/test.sh` 标准库自测 → 3 `huzc fmt --check huzc/test/cases` 格式门禁 → 4 `bench_compare.py` 性能抽查 → 5 `dump_diff.py` 自举前端对拍 → 6 `parse_diff.py` 自举 parser 对拍 → 7 `ast_diff.py` 自举 ast 对拍 → 7b `eval_diff.py` 自举 eval 对拍 → 8 `parse_ast_diff.py` 自举 parse-ast 对拍 → 9 P3 hzast 文件模式 → 10 `hzir_diff.py` P4-a hzir 自检与对拍 → 11 `contract_check.py` Canonical 契约门禁；脚本内保留 `[1/10]`~`[11/10]` 旧编号，7b 为例外编号不占 1-11 计数。跳过单项用对应开关（如 `SKIP_BENCH=1`、`SKIP_DUMPDIFF=1`、`SKIP_CONTRACT=1` 前缀 `bash check.sh`）。单跑编译器回归可用 `bash huzc/test.sh`（cwd=`huzc` 时为 `bash test.sh`）；交互类示例（如 `10_guess_number_game.hz`）跳过。
+> 仓库根通过 [pixi.toml](pixi.toml) 统一提供 LLVM 23.1 工具链：可在仓库根直接用 `pixi run build` / `pixi run check`，或在 `pixi shell` 内执行下列命令。
+
+1. `pixi run build`（或 `cargo build --manifest-path huzc/Cargo.toml --workspace`）— **零错误、零警告**（或 `cd huzc` 后 `cargo build --workspace`）。
+2. `pixi run check`（或 `bash check.sh`）— 仓库统一门禁（12 道，执行顺序即编号顺序：1 `huzc/test.sh` 编译器回归 → 2 `huzi-src/test.sh` 标准库自测 → 3 `huzc fmt --check huzc/test/cases` 格式门禁 → 4 `bench_compare.py` 性能抽查 → 5 `dump_diff.py` 自举前端对拍 → 6 `parse_diff.py` 自举 parser 对拍 → 7 `ast_diff.py` 自举 ast 对拍 → 7b `eval_diff.py` 自举 eval 对拍 → 8 `parse_ast_diff.py` 自举 parse-ast 对拍 → 9 P3 hzast 文件模式 → 10 `hzir_diff.py` P4-a hzir 自检与对拍 → 11 `contract_check.py` Canonical 契约门禁；脚本内保留 `[1/10]`~`[11/10]` 旧编号，7b 为例外编号不占 1-11 计数。跳过单项用对应开关（如 `SKIP_BENCH=1`、`SKIP_DUMPDIFF=1`、`SKIP_CONTRACT=1` 前缀 `bash check.sh`）。单跑编译器回归可用 `bash huzc/test.sh`（cwd=`huzc` 时为 `bash test.sh`）；交互类示例（如 `10_guess_number_game.hz`）跳过。
 3. `git diff` 复核：确认是纯搬移（删除行与新增行内容对应），没有夹带逻辑改动。
 4. 新增 builtin 必须同提交同步文档：`docs/guides/reference.md` 补签名 → `docs/STATUS.md` 打勾 → `huzc/test/cases/` 补示例，缺一即未通过。涉及标准库自举封装时同步 `huzi-src/` 对应 `lib.hz` 与 `test/cases/` 自测；涉及编辑器高亮时同步 `editors/vscode/syntaxes/huzi.tmLanguage.json`。
 
