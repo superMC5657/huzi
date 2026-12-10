@@ -15,6 +15,23 @@ impl OutputPaths {
             obj_path: build_intermediate_path(output, get_obj_ext())?,
         })
     }
+
+    /// 确保可执行文件、IR 与目标文件所在的父目录均已存在。
+    pub fn ensure_parent_dirs(&self) -> Result<(), String> {
+        ensure_parent_dir(&self.exe_path)?;
+        ensure_parent_dir(&self.ll_path)?;
+        ensure_parent_dir(&self.obj_path)?;
+        Ok(())
+    }
+}
+
+/// 确保路径的父目录存在（无父目录或空父路径表示当前目录，无需创建）。
+fn ensure_parent_dir(path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("创建输出目录 {} 失败: {}", parent.display(), e))?;
+    }
+    Ok(())
 }
 
 /// 将路径转换为 UTF-8 字符串切片；非 UTF-8 路径返回携带原路径 lossy 显示的错误。
@@ -76,5 +93,35 @@ fn build_intermediate_path(output: &str, ext: &str) -> Result<PathBuf, String> {
         Ok(PathBuf::from(format!("{}.{}", stem, ext)))
     } else {
         Ok(output_dir.join(format!("{}.{}", stem, ext)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn ensure_parent_dirs_creates_nested_directory() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!("huzc_paths_{}_{nanos}", std::process::id()));
+        let nested = root.join("a/b/out");
+        let paths = OutputPaths::new(nested.to_str().expect("temp path is UTF-8"))
+            .expect("OutputPaths::new succeeds");
+
+        assert!(!root.exists());
+        paths.ensure_parent_dirs().expect("ensure_parent_dirs succeeds");
+        assert!(root.join("a/b").is_dir());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn ensure_parent_dirs_skips_empty_parent() {
+        let paths = OutputPaths::new("app").expect("OutputPaths::new succeeds");
+        paths.ensure_parent_dirs().expect("bare filename succeeds");
     }
 }

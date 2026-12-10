@@ -82,6 +82,8 @@ pub(crate) fn compile_source_file(args: &Args) -> OutputPaths {
 
 /// 执行校验、优化、目标文件生成与链接流程。
 fn emit_and_link(paths: &OutputPaths, codegen: &CodeGen, args: &Args, quiet: bool) {
+    paths.ensure_parent_dirs().unwrap_or_else(|e| die(e));
+
     // [4/5] Verifying
     if !quiet {
         println!("[4/5] Verifying...");
