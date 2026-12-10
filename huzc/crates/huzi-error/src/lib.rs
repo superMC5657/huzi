@@ -4,7 +4,7 @@ mod render;
 mod suggest;
 
 pub use render::{render, render_with_color};
-pub use suggest::{did_you_mean, levenshtein};
+pub use suggest::did_you_mean;
 
 #[derive(Debug, Clone)]
 pub struct HuziError {

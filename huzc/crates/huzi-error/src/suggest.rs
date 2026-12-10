@@ -1,7 +1,7 @@
 //! "did you mean" 修复建议:用 Levenshtein 编辑距离在候选名中找最接近项。
 
 /// 两个字符串之间的 Levenshtein 编辑距离(插入/删除/替换,代价均为 1)。
-pub fn levenshtein(a: &str, b: &str) -> usize {
+fn levenshtein(a: &str, b: &str) -> usize {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
     let mut prev: Vec<usize> = (0..=b.len()).collect();

@@ -1,6 +1,6 @@
 //! 包管理与依赖解析 (Package management and dependency resolution)。
 //!
-//! 支持 `huzi.toml` 清单、`huzc add/fetch/build` 离线子命令,
+//! 支持 `huzi.toml` 清单、`huzc add/fetch/build/update` 子命令,
 //! 模块解析优先级:内置 -> 相对路径 -> `vendor/` -> `~/.huzi/packages/`。
 //!
 //! 模块拆分:`manifest` 清单解析、`version` 版本需求与最高满足求解、
@@ -25,6 +25,6 @@ pub use manifest::{Dependency, Manifest, format_manifest, parse_manifest};
 pub use resolve::{copy_dir_all, find_manifest_file, resolve_package_module};
 pub(crate) use resolve::resolve_package_full;
 pub use solve::{SelectedDep, SourceKind, resolve_closure, resolve_closure_with};
-pub use source::{IndexEntry, auth_token_for, default_registry, fetch_tarball, is_builtin_pkg, parse_index_toml, read_index, registry_for, vendor_dir_for};
+pub use source::{IndexEntry, auth_token_for, default_registry, fetch_tarball, is_builtin_pkg, parse_index_toml, read_index, vendor_dir_for};
 pub use update::{UpdatePlan, UpdateRow, apply_update, plan_update, render_matrix, run_update};
 pub use version::{Comparator, ComparatorOp, SemVersion, VersionReq, parse_version_req, select_max_satisfying};

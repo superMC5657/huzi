@@ -111,11 +111,6 @@ impl Type {
         matches!(self.canonical_name(), Some("i32" | "u32"))
     }
 
-    /// 是否为 `bool`(含 `Named("bool")`);纯查询。
-    pub fn is_bool(&self) -> bool {
-        self.canonical_name() == Some("bool")
-    }
-
     /// 将类型树中出现的 `Self` 替换为具体的类型名。
     pub fn substitute_self(&self, target: &str) -> Type {
         match self {
@@ -199,11 +194,6 @@ impl Span {
     /// 起始列(兼容 accessor,供 codegen DWARF 列号使用)。
     pub fn start_column(&self) -> usize {
         self.column
-    }
-
-    /// 是否为零宽(单点)区间。
-    pub fn is_empty(&self) -> bool {
-        (self.line, self.column) == (self.end_line, self.end_column)
     }
 }
 

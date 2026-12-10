@@ -17,13 +17,6 @@ pub struct IndexEntry {
 pub fn default_registry() -> Option<String> {
     std::env::var("HUZI_REGISTRY").ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
-/// 源选择:显式声明优先,其次环境默认源.
-pub fn registry_for(decl: Option<&str>) -> Option<String> {
-    if let Some(d) = decl.map(str::trim).filter(|s| !s.is_empty()) {
-        return Some(d.to_string());
-    }
-    default_registry()
-}
 /// 内置保留:std/core/alloc及`std/*`等走编译器内置,不进注册表.
 /// 单一定義于 `huzi_resolve`,此处薄包装保留原路径(求解器仍经由本模块调用)。
 pub fn is_builtin_pkg(name: &str) -> bool {

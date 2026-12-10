@@ -65,7 +65,6 @@ mod types;
 mod vec;
 mod vec_ops;
 pub(super) mod lower;
-pub(super) mod generic;
 
 
 // 内置函数名表:由 `builtins::registry` 声明表生成(单源真相),并入
