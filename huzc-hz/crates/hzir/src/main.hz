@@ -19,6 +19,11 @@ fn hz_prefix() -> str {
     }
 }
 
+fn is_windows() -> bool {
+    let r = env_get("OS")
+    return r.0 && r.1 == "Windows_NT"
+}
+
 fn to_win_path(p: str) -> str {
     let n = len(p)
     let mut res = ""
@@ -37,17 +42,20 @@ fn to_win_path(p: str) -> str {
 
 fn ensure_target(prefix: str) -> i32 {
     let d = concat(prefix, "target")
-    let cmd = concat("mkdir ", d)
-    let r = process_run(cmd)
-    let code = r.0
-    if code == 0 {
-        print("mkdir ok")
+    if is_windows() {
+        let w = to_win_path(d)
+        let cmd = concat("if not exist ", concat(w, concat(" mkdir ", w)))
+        let r = process_run(cmd)
+        if r.0 == 0 {
+            print("mkdir ok")
+        } else {
+            print("mkdir skip")
+        }
         return 0
     }
-    let w = to_win_path(d)
-    let cmd2 = concat("mkdir ", w)
-    let r2 = process_run(cmd2)
-    if r2.0 == 0 {
+    let cmd = concat("mkdir -p ", d)
+    let r = process_run(cmd)
+    if r.0 == 0 {
         print("mkdir ok")
     } else {
         print("mkdir skip")
@@ -240,23 +248,25 @@ fn check_one(name: str, ir: str, ll: str, exe: str, want: str) -> i32 {
             return 1
         }
     }
-    let wexe = to_win_path(exe)
-    let rr2 = process_run(wexe)
-    let rc2 = rr2.0
-    let oo2 = trim(rr2.1)
-    if rc2 != 0 {
-        print("run fail ", name)
-        return 1
+    if is_windows() {
+        let wexe = to_win_path(exe)
+        let rr2 = process_run(wexe)
+        let rc2 = rr2.0
+        let oo2 = trim(rr2.1)
+        if rc2 == 0 {
+            if oo2 == want {
+                print("pass ", name)
+                return 0
+            } else {
+                print("diff ", name)
+                print(oo2)
+                print(want)
+                return 1
+            }
+        }
     }
-    if oo2 == want {
-        print("pass ", name)
-        return 0
-    } else {
-        print("diff ", name)
-        print(oo2)
-        print(want)
-        return 1
-    }
+    print("run fail ", name)
+    return 1
 }
 
 fn run_case(prefix: str, n: i32) -> i32 {

@@ -24,6 +24,7 @@ LLVM_HOME = "$CONDA_PREFIX"
 build = "cargo build --manifest-path huzc/Cargo.toml --workspace"
 test = "cargo test --manifest-path huzc/Cargo.toml --workspace"
 check = "bash check.sh"
+clean = { cmd = "rm -rf huzc/target huzc-hz/target huzc/test/out huzi-src/test/out examples/task_engine/test/out huzc/test/__pycache__ huzc-hz/test/__pycache__ editors/vscode/out", cwd = "." }
 
 [target.win-64.tasks]
 check = "powershell -NoProfile -Command '$b = Join-Path (Split-Path (Split-Path (Split-Path (git --exec-path)))) bin\\bash.exe; if (Test-Path $b) { & $b check.sh } else { bash check.sh }'"

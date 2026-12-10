@@ -4,8 +4,8 @@
 # 用法（在项目根目录 huzc/ 下执行）:
 #   执行命令：python test/bench_compare.py
 #
-# 基线文件 test/bench_baseline.txt 存档上次通过门禁的
-# huzi release / Rust -O 比值，仅做漂移提示、不参与门禁判定。
+# 基线日志文件 test/bench_baseline.txt 追加存档每次通过门禁的
+# 时间、CPU 与各档耗时/比值，仅做漂移提示、不参与门禁判定。
 #
 # 脚本会：
 #   1. 找到（或构建）huzc 编译器
@@ -14,7 +14,10 @@
 #   4. 用纯 Python 跑同样的三个内核并计时
 #   5. 输出五者对比表格，并校验数值一致性与性能回退门禁
 
+from datetime import datetime
 import os
+import platform
+import re
 import subprocess
 import sys
 import time
@@ -192,25 +195,100 @@ def verify_gate(dev_best, rel_best, rust_opt_best,
     print(f"性能门禁: 通过 (huzi release / Rust -O = {ratio:.2f}x <= {MAX_REL_VS_RUST_OPT_RATIO:.2f}x)")
 
 
+def get_cpu_info():
+    """获取当前 CPU 型号与逻辑核心数，用于基准日志记录"""
+    name = ""
+    system = platform.system()
+    if system == "Linux":
+        try:
+            with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if ":" in line:
+                        k, v = line.split(":", 1)
+                        if k.strip() in ("model name", "Hardware", "Processor"):
+                            name = v.strip()
+                            if name:
+                                break
+        except OSError:
+            pass
+    elif system == "Darwin":
+        try:
+            proc = subprocess.run(
+                ["sysctl", "-n", "machdep.cpu.brand_string"],
+                capture_output=True, text=True, timeout=2
+            )
+            if proc.returncode == 0:
+                name = proc.stdout.strip()
+        except Exception:
+            pass
+    elif system == "Windows":
+        try:
+            import winreg
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                val, _ = winreg.QueryValueEx(key, "ProcessorNameString")
+                name = str(val).strip()
+        except Exception:
+            pass
+    if not name:
+        name = (
+            platform.processor()
+            or os.environ.get("PROCESSOR_IDENTIFIER", "")
+            or platform.machine()
+            or "unknown"
+        )
+    name = " ".join(name.replace("|", "/").split())
+    cores = os.cpu_count()
+    return f"{name} ({cores} cores)" if cores else name
+
+
+def _parse_baseline_ratio(line):
+    """从日志行解析比值（兼容新日志格式与旧单行浮点数格式）"""
+    m = re.search(r"\bratio=([0-9]+(?:\.[0-9]+)?)", line)
+    if m:
+        return float(m.group(1))
+    return float(line)
+
+
 def load_baseline():
-    """读取历史基线比值；文件缺失或非法时返回 None（不判失败）"""
+    """读取最近一次历史基线比值；文件缺失或无有效记录时返回 None（不判失败）"""
+    last_ratio = None
     try:
         with open(BASELINE_FILE, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
+            for raw in f:
+                line = raw.strip()
                 if not line or line.startswith("#"):
                     continue
-                return float(line)
-    except (OSError, ValueError):
+                try:
+                    last_ratio = _parse_baseline_ratio(line)
+                except ValueError:
+                    continue
+    except OSError:
         return None
-    return None
+    return last_ratio
 
 
-def save_baseline(ratio):
-    """门禁通过后把本次比值存档（覆盖写，仅归档历史）"""
-    with open(BASELINE_FILE, "w", encoding="utf-8") as f:
-        f.write("# huzi release / Rust -O 历史基线（仅漂移提示，硬门禁仍为 2.0x）\n")
-        f.write(f"{ratio:.4f}\n")
+def save_baseline(ratio, dev_best, rel_best, rust_dev_best, rust_opt_best, py_total):
+    """门禁通过后将时间、CPU 与各档耗时/比值追加写入基线日志"""
+    need_header = not os.path.exists(BASELINE_FILE) or os.path.getsize(BASELINE_FILE) == 0
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cpu = get_cpu_info()
+    entry = (
+        f"[{ts}] ratio={ratio:.4f} | "
+        f"huzi_dev={dev_best * 1000:.1f}ms "
+        f"huzi_rel={rel_best * 1000:.1f}ms "
+        f"rust_dev={rust_dev_best * 1000:.1f}ms "
+        f"rust_opt={rust_opt_best * 1000:.1f}ms "
+        f"py={py_total * 1000:.1f}ms | "
+        f"cpu={cpu}\n"
+    )
+    with open(BASELINE_FILE, "a", encoding="utf-8") as f:
+        if need_header:
+            f.write("# huzi 性能基准日志（仅漂移提示，硬门禁仍为 huzi_rel/rust_opt <= 2.00x）\n")
+            f.write("# 格式: [时间] ratio=<比值> | huzi_dev=<ms> huzi_rel=<ms> rust_dev=<ms> rust_opt=<ms> py=<ms> | cpu=<CPU>\n")
+        f.write(entry)
 
 
 def report_baseline(ratio):
@@ -270,8 +348,8 @@ def main():
                 dev_out, rel_out, rust_dev_out, rust_opt_out)
     ratio = rel_best / rust_opt_best if rust_opt_best > 0 else float("inf")
     report_baseline(ratio)
-    save_baseline(ratio)
-    print(f"基线已存档: {BASELINE_FILE}")
+    save_baseline(ratio, dev_best, rel_best, rust_dev_best, rust_opt_best, py_total)
+    print(f"基线日志已追加: {BASELINE_FILE}")
 
 
 if __name__ == "__main__":
