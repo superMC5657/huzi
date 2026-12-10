@@ -307,8 +307,37 @@ fn resolve_exe_path(out_exe: &Path) -> PathBuf {
     }
 }
 
+/// 若可执行文件位于 `<root>/test/out/` 下且 `<root>` 非空,返回 `<root>` 作为子进程工作目录,
+/// 使测试内硬编码的 `"test/out/..."` 相对路径与输出目录一致(无论从仓库根还是子工程目录启动)。
+fn suite_root_for_exe(exe: &Path) -> Option<&Path> {
+    let out_dir = exe.parent()?;
+    if out_dir.file_name()?.to_str()? != "out" {
+        return None;
+    }
+    let test_dir = out_dir.parent()?;
+    if test_dir.file_name()?.to_str()? != "test" {
+        return None;
+    }
+    let root = test_dir.parent()?;
+    if root.as_os_str().is_empty() || !root.is_dir() {
+        return None;
+    }
+    Some(root)
+}
+
 fn run_program(exe: &Path, stdin_content: Option<&str>) -> Result<RunOutput, RunError> {
-    let mut cmd = Command::new(exe);
+    let suite_root = suite_root_for_exe(exe);
+    let resolved_exe = if suite_root.is_some() && exe.is_relative() {
+        std::env::current_dir()
+            .map(|cwd| cwd.join(exe))
+            .unwrap_or_else(|_| exe.to_path_buf())
+    } else {
+        exe.to_path_buf()
+    };
+    let mut cmd = Command::new(&resolved_exe);
+    if let Some(root) = suite_root {
+        cmd.current_dir(root);
+    }
     cmd.env("HUZI_TEST_ENV", "huzi_env_ok");
     run_with_timeout(&mut cmd, stdin_content, RUN_TIMEOUT)
 }

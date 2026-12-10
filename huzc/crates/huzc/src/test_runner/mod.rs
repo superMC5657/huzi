@@ -8,7 +8,6 @@ mod exec;
 use crate::cli::TestArgs;
 use discover::discover_tests;
 use exec::{resolve_output_dir, run_single_test};
-use std::fs;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,10 +33,6 @@ pub fn run_tests(args: &TestArgs) -> bool {
         println!("未找到匹配的测试用例。路径: {}", args.path);
         return true;
     }
-
-    // Ensure common test/out directory exists for cases that perform file I/O
-    let _ = fs::create_dir_all("test/out");
-    let _ = fs::create_dir_all("huzc/test/out");
 
     let mut pass = 0;
     let mut fail = 0;
