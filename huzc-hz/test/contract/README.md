@@ -6,7 +6,7 @@
 ## 本目录拥有的（6 表 + 1 校验器）
 
 - `escapes.json`：Canonical JSON 转义表（仅 5 种：`"` `\` `\n` `\r` `\t`）。
-- `key_order.json`：Canonical JSON 键序（30 形紧凑无空白，末尾单 LF 由 `print` 带）。
+- `key_order.json`：Canonical JSON 键序（31 形紧凑无空白，末尾单 LF 由 `print` 带）。
 - `vector_ids.json`：合成向量 ID（`ast` 36 向量 + `eval` 20 行名前缀 + `unknown_id` 双非零探针）。
 - `corpus.json`：语料清单（133 文件，顺序与 `corpus.hz` 一致）/ fd==corpus 覆盖域 /
   parser 4 内置负例 / parse-ast 内置正超例 / hzir 3 对拍 + 5 模板用例。
@@ -23,12 +23,12 @@
 
 ## 适配器（机械引用，未改值未改行为；阶段划分见 `pipeline.json[stages]`）
 
-- `huzc-hz/crates/hzlex/dump_diff.py` ← `split_lines.json[vectors]`（lex 阶段；启动即验五向量同效，删 contract 则 FAIL；无其他硬编码常量）
-- `huzc-hz/crates/hzparse/parse_diff.py` ← `corpus.json[coverage, negatives]`（parse 阶段；语料清单仍读 `corpus.hz` 本体，防假绿）
-- `huzc-hz/crates/hzparse/parse_ast_diff.py` ← `corpus.json[parse_ast_builtin]`（parse_ast 阶段）
-- `huzc-hz/crates/hzast/ast_diff.py` ← `vector_ids.json[ast, unknown_id]`（symbols_json 阶段；`UNKNOWN_ID` 单源自表）
-- `huzc-hz/crates/hzast/eval_diff.py` ← `vector_ids.json[eval]`（symbols_eval 阶段）
-- `huzc-hz/crates/hzir/hzir_diff.py` ← `corpus.json[hzir]`（lower 阶段；期望字节仍在 `expected/*.stdout` 与 `json/*.json` 原位，contract 只 pin 清单）
+- `huzc-hz/test/dump_diff.py` ← `split_lines.json[vectors]`（lex 阶段；启动即验五向量同效，删 contract 则 FAIL；无其他硬编码常量）
+- `huzc-hz/test/parse_diff.py` ← `corpus.json[coverage, negatives]`（parse 阶段；语料清单仍读 `corpus.hz` 本体，防假绿）
+- `huzc-hz/test/parse_ast_diff.py` ← `corpus.json[parse_ast_builtin]`（parse_ast 阶段）
+- `huzc-hz/test/ast_diff.py` ← `vector_ids.json[ast, unknown_id]`（symbols_json 阶段；`UNKNOWN_ID` 单源自表）
+- `huzc-hz/test/eval_diff.py` ← `vector_ids.json[eval]`（symbols_eval 阶段）
+- `huzc-hz/test/hzir_diff.py` ← `corpus.json[hzir]`（lower 阶段；期望字节仍在 `expected/*.stdout` 与 `json/*.json` 原位，contract 只 pin 清单）
 - Rust `huzc/crates/huzc/src/ast_json/*` 未动（`include_str!` 有摩擦风险，零警告优先），由校验器覆盖。
 
 ## 校验器门禁说明（verbatim.* 已退役）

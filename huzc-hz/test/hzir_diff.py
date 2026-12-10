@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# hzir_diff.py -- huzc 直编译与 hzir JSON-lower 双编译 stdout 对拍（P4-a 草稿，不入门禁）。
+# hzir_diff.py -- huzc 直编译与 hzir JSON-lower 双编译 stdout 对拍（已接入 check.sh [10/10]）。
 #
 # 用法:
-#   python huzc-hz/crates/hzir/hzir_diff.py <huzc-bin> <hzir-bin>
+#   python huzc-hz/test/hzir_diff.py <huzc-bin> <hzir-bin>
 # 例如 (仓库根):
-#   python huzc-hz/crates/hzir/hzir_diff.py ./huzc/target/debug/huzc.exe ./huzc-hz/target/hzir.exe
+#   python huzc-hz/test/hzir_diff.py ./huzc/target/debug/huzc.exe ./huzc-hz/target/hzir.exe
 #
-# 对拍口径 (冻结，见 huzc-hz/crates/hzir/RFC.md §4；P4-b 起模板用例见 RFC §5)：
+# 对拍口径 (冻结，见 huzc-hz/docs/SPEC.md):
 #   语料 = 3 个已放开用例（s1_hello/s2_arith/s5_sum）：
 #     1. JSON 新鲜度：huzc --dump-ast-json -i cases/<name>.hz 经 split_lines 后须
 #        len==1 且逐字节 == json/<name>.json（P2-b JSON，huzc/hzparse 双零一致）。
@@ -22,10 +22,10 @@
 #     2. 双编译：直编译运行 stdout vs hzir 二进制已生成的 target/hzir_s<tag>.exe
 #        （模板 IR→clang 全在 Huzi 内）运行 stdout，双零退出且三方与 expected
 #        经 split_lines 后逐字节一致（无旧.ll==新.ll 项，模板只有一份 IR）。
-#   8 个原模板（emit_s*）由 hzir 二进制自检（exit 0 + "hzir all 13 pass"）覆盖，
+#   13 个原模板（emit_s*）由 hzir 二进制自检（exit 0 + "hzir all 13 pass"）覆盖，
 #   本脚本另验其 3 对应新旧 IR 逐字节一致（target/hzir_s<N>.ll == target/hzir_s<N>j.ll）。
 #
-# 比较方法(冻结，复用 hzlex/dump_diff.py:10-20 与 hzparse/parse_ast_diff.py:20-25)：
+# 比较方法(冻结，复用 dump_diff.py 与 parse_ast_diff.py)：
 #   两侧统一按 b'\n' 切分（尾空行 pop 保留），二进制安全，不 strip 任何字节。
 #   判据：切后除末空外每一行都以 b'\r' 结尾即判 Windows-CRLF 模式，每行去一个尾部
 #   b'\r'（内容 \r + \r\n 行尾则留一个 \r，内容无损）；否则判 LF/混合模式原样保留。
@@ -35,7 +35,7 @@
 # 退出码：用法/路径错误返回 2；全部 PASS 返回 0；有 FAIL 返回 1。
 #
 # 构建产物与临时文件只放仓库树内（huzc-hz/target/，已被 **/target/ 忽略），
-# 不用系统 Temp。本草稿不接入 check.sh。
+# 不用系统 Temp。
 
 import os
 import subprocess
@@ -43,7 +43,7 @@ import sys
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；本表须与之同值（contract_check.py 锁死）。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 
@@ -54,7 +54,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 对拍/模板用例机读家 huzc-hz/contract/corpus.json[hzir]（值与原来字面量一致）；管线阶段见 pipeline.json[lower]，本脚本为该阶段适配器。
+# 对拍/模板用例机读家 huzc-hz/test/contract/corpus.json[hzir]（值与原来字面量一致）；管线阶段见 pipeline.json[lower]，本脚本为该阶段适配器。
 CASES = [tuple(c) for c in _contract_load("corpus.json")["hzir"]["cases"]]
 
 # 模板用例（P4-b 起；tag 为 hzir_s<tag> 后缀，无 json 项）。

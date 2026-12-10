@@ -17,9 +17,9 @@ Huzi（`.hz`）的 VS Code 插件：语法高亮 + 语言服务（诊断、补�
 ```bash
 # 方式一：链接到扩展目录（改完重启 VS Code 即生效）
 # Windows (PowerShell)
-New-Item -ItemType Junction -Path "$HOME\.vscode\extensions\huzi-0.1.0" -Target "$PWD"
+New-Item -ItemType Junction -Path "$HOME\.vscode\extensions\huzi-0.3.1" -Target "$PWD"
 # Linux / macOS
-ln -s "$PWD" ~/.vscode/extensions/huzi-0.1.0
+ln -s "$PWD" ~/.vscode/extensions/huzi-0.3.1
 ```
 
 ```bash

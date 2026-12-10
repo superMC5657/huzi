@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-# parse_ast_diff.py -- huzc --dump-ast-json -i 与自举 hzparse --dump-ast-json -i 的 P1 对拍（P2-b 草稿，不入门禁）。
+# parse_ast_diff.py -- huzc --dump-ast-json -i 与自举 hzparse --dump-ast-json -i 的 P1 对拍（已接入 check.sh [8/10]）。
 #
 # 用法:
-#   python huzc-hz/crates/hzparse/parse_ast_diff.py <huzc-bin> <hzparse-bin>
+#   python huzc-hz/test/parse_ast_diff.py <huzc-bin> <hzparse-bin>
 # 例如 (仓库根):
-#   python huzc-hz/crates/hzparse/parse_ast_diff.py ./huzc/target/debug/huzc.exe ./huzc-hz/crates/hzparse/hzparse.exe
+#   python huzc-hz/test/parse_ast_diff.py ./huzc/target/debug/huzc.exe ./huzc-hz/target/hzparse.exe
 #
 # 对拍口径 (冻结，见 huzc-hz/docs/SPEC.md):
 #   语料 = src/corpus.hz 中 P1 子集交集（动态判定，无需另建清单）:
 #     对 corpus.hz 逐文件跑 huzc --dump-ast-json -i <file> vs hzparse --dump-ast-json -i <file>。
 #     双零退出 -> 按 split_lines 切分后须 len==1 且逐字节 == 即 PASS；
-#       任一长度!=1 或内容 diff 即 FAIL（复用 huzc-hz/crates/hzlex/dump_diff.py:10-20 判据，
+#       任一长度!=1 或内容 diff 即 FAIL（复用 huzc-hz/test/dump_diff.py 判据，
 #       二进制安全，不 strip；警告：不要换成 diff --strip-trailing-cr 或 sed）。
 #     双非零退出 -> PASS(neg)（超子集，不比较内容）；一零一非零 -> FAIL(status)。
 #   另加 2 内置用例（正/超各一，与本地验证同文件）:
@@ -25,10 +25,10 @@
 #   任一侧 dump 非零退出即按双非零/单零判，不比较内容。
 #
 # 退出码: 用法/路径错误返回 2; 全部 PASS 返回 0; 有 FAIL 返回 1.
-# 覆盖率: 复用 parse_diff.py 的 fd==corpus 校验思路，但本草稿暂不做强制覆盖率门，
-#   只打印 passed/failed（避免 P2-b 未定 P1 清单前误红；正式入门禁时再收紧）。
+# 覆盖率: 复用 parse_diff.py 的 fd==corpus 校验思路，但本脚本在 P2-b 阶段暂不做强制覆盖率门，
+#   只打印 passed/failed。
 #
-# 内置用例临时文件只放仓库树内（huzc-hz/crates/hzparse/target/tmp/，已被 **/target/ 忽略），不用系统 Temp。
+# 内置用例临时文件只放仓库树内（huzc-hz/target/tmp/parse_ast_diff/，已被 **/target/ 忽略），不用系统 Temp。
 
 import os
 import re
@@ -37,7 +37,7 @@ import sys
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；本表须与之同值（contract_check.py 锁死）。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 
@@ -48,7 +48,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 内置正/超例机读家 huzc-hz/contract/corpus.json[parse_ast_builtin]（与本地验证同文件）；管线阶段见 pipeline.json[parse_ast]，本脚本为该阶段适配器。
+# 内置正/超例机读家 huzc-hz/test/contract/corpus.json[parse_ast_builtin]（与本地验证同文件）；管线阶段见 pipeline.json[parse_ast]，本脚本为该阶段适配器。
 POS_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["pos_src"]
 NEG_SRC = _contract_load("corpus.json")["parse_ast_builtin"]["neg_src"]
 

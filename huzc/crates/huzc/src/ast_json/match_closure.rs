@@ -1,5 +1,5 @@
 //! P3c match/closure 子集序列化（字面量/枚举变体形状臂 + 守卫 + 无捕获闭包）。
-//! 与 hzast `json_p3c.hz` 逐字节一致，键序固定，紧凑无空白。
+//! 与 hzast `json.hz` 逐字节一致，键序固定，紧凑无空白。
 //! 缺臂（空 arms）/ 非形状臂（Variable/Wildcard/Float/Char/泛型闭包/块闭包）一律 `Err` 双非零。
 use huzi_ast::{ClosureBody, MatchArm, MatchExpr, Pattern};
 

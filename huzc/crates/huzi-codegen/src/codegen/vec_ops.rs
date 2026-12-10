@@ -1,6 +1,6 @@
 //! Vec 增删操作:`pop(v)` / `remove(v, idx)` / `insert(v, idx, val)` / `clear(v)`。
 //!
-//! 与 `vec.rs` 同属 vec 模块:构造/push/下标/len 留在 `vec.rs`,本文件只放
+//! 与 `vec/mod.rs` 同属 vec 模块:构造/push/下标/len 留在 `vec/`,本文件只放
 //! 增删四个内置函数。内存布局不变 `{ data: ptr, len: i32, cap: i32 }`;
 //! 扩容复用 push 的 realloc 翻倍逻辑(空 vec 首扩 4);下标检查复用
 //! `emit_vec_bounds_check`(无符号比较,负下标自然落入失败分支);元素搬移

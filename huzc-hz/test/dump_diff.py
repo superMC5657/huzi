@@ -2,15 +2,15 @@
 # dump_diff.py —— hzlex 与 huzc --dump-tokens 的文本对拍(只做文本比较,不解析语义)。
 #
 # 用法:
-#   python huzc-hz/crates/hzlex/dump_diff.py <huzc-bin> <hzlex-bin> <corpus-root>
+#   python huzc-hz/test/dump_diff.py <huzc-bin> <hzlex-bin> <corpus-root>
 # 例如:
-#   python huzc-hz/crates/hzlex/dump_diff.py ./huzc/target/debug/huzc ./huzc-hz/crates/hzlex/hzlex huzc/test/cases
-#   python huzc-hz/crates/hzlex/dump_diff.py ./huzc/target/debug/huzc ./huzc-hz/crates/hzlex/hzlex huzi-src
+#   python huzc-hz/test/dump_diff.py ./huzc/target/debug/huzc ./huzc-hz/target/hzlex huzc/test/cases
+#   python huzc-hz/test/dump_diff.py ./huzc/target/debug/huzc ./huzc-hz/target/hzlex huzi-src
 #
 # 比较方法(冻结):两侧统一按 b'\n' 切分(尾空行 pop 保留),二进制安全,不 strip 任何字节。
-#   本规则的机读家见 huzc-hz/contract/split_lines.json（参照本即下 split_lines，
+#   本规则的机读家见 huzc-hz/test/contract/split_lines.json（参照本即下 split_lines，
 #   contract_check.py 校验各脚本实现与之同效）；本脚本为管线 lex 阶段适配器，
-#   阶段划分见 huzc-hz/contract/pipeline.json[lex]（只共享数据+脚本，无代码依赖）。
+#   阶段划分见 huzc-hz/test/contract/pipeline.json[lex]（只共享数据+脚本，无代码依赖）。
 #   本脚本无其他硬编码契约常量，启动即验 split_lines.json 五向量同效，
 #   删 contract 则 FAIL（期望单源的删除测试方向）。
 #   判据:切后除末空外每一行都以 b'\r' 结尾即判 Windows-CRLF 模式,每行去一个尾部 b'\r'
@@ -32,7 +32,7 @@ import sys
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；管线阶段见 pipeline.json[lex]。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；管线阶段见 pipeline.json[lex]。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 

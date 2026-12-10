@@ -96,6 +96,12 @@ huzc test test/cases -r
 | `--debug` | `-g` | 嵌入 DWARF 调试符号并保持 `-O0` | `-g` |
 | `--emit-ir` | | 仅输出 LLVM IR 文件（`.ll`）后退出，不生成目标文件与可执行文件 | `--emit-ir -o app` |
 | `--linker <name>` | `-l` | 指定底层链接器 (`auto`/`cc`/`msvc`/`mingw`/`clang`) | `-l cc` |
+| `--dump-tokens` | | 打印词法 Token 流（供 `hzlex` 对拍） | `--dump-tokens -i main.hz` |
+| `--dump-parse-stats` | | 打印九维语法统计（供 `hzparse` 对拍） | `--dump-parse-stats -i main.hz` |
+| `--dump-ast-json` | | 导出 Canonical AST JSON（供 `hzparse`/`hzast` 对拍） | `--dump-ast-json -i main.hz` |
+| `--ast-json-test <id>` | | 按向量 ID 导出合成 AST JSON（36 向量测试） | `--ast-json-test expr_num` |
+
+> 子命令入口：`huzc run` / `test` / `fmt` / `build` / `add` / `fetch` / `update` 见第 5–6 节与第 9 节文档导航。
 
 ---
 
@@ -244,7 +250,7 @@ python test/bench_compare.py
 # 方式二：cwd=huzc 经回归脚本顺带跑
 RUN_BENCH=1 bash test.sh
 
-# 方式三：cwd=仓库根 经统一门禁跑（含 [4/5] 性能抽查；仓库根请用 huzc/test/... 路径）
+# 方式三：cwd=仓库根 经统一门禁跑（含 [4/10] 性能抽查；仓库根请用 huzc/test/... 路径）
 bash check.sh
 python huzc/test/bench_compare.py
 RUN_BENCH=1 bash huzc/test.sh
@@ -304,5 +310,5 @@ Compile error at line 19, column 1: 类型 'Point' 的方法 'show' 冲突:已�
 
 - **L1 保底**：补全三板斧（关键字/同文件符号、`Point.` 字段/`Enum::` 变体/`math::` 函数、未知基通用成员兜底，坏文件仍可补关键字）；跳转（import 行到文件头、`模块::函数` 到模块内 fn 符号，失败回退同文件）；语义高亮（keyword/variable/function/type 图例，`::` 后标识符归 function）。
 - **L2 精化**：存量行为只加单测锁定（枚举 `::` 变体、字段前缀过滤、越界永不 panic、空白/非法 import 不跳、`:` 后类型与 `::` 后函数高亮），不改行为。
-- **L3 std import 感知**（✅）：`import std.json` 可解析到 `huzi-src`（读 `huzi.toml lib_entry`，参照 `modules.rs probe_entry_file`）；补全：`json::` 读模块文件符号、`std::` 读 `std/lib.hz` export 表；跳转：`resolve_import_uri` 收敛共享探查，`模块::符号` 按 fn→类型→任意落点。
+- **L3 std import 感知**（✅）：`import std.json` 可解析到 `huzi-src`（读 `huzi.toml lib_entry`，参照 `huzi-resolve/src/probe.rs::probe_entry_file`）；补全：`json::` 读模块文件符号、`std::` 读 `std/lib.hz` export 表；跳转：`resolve_import_uri` 收敛共享探查，`模块::符号` 按 fn→类型→任意落点。
 - **L4 Trait/impl 成员**（✅）：`Point.` 补全 impl 方法、`Trait::` 补全 trait 方法（读 `symbols.rs` trait/impl 表）；语义高亮小幅扩展（`export` 归 keyword）。

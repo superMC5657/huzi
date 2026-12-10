@@ -2,9 +2,9 @@
 # parse_diff.py —— huzc --dump-parse-stats 与自举 hzparse 的九维对拍。
 #
 # 用法:
-#   python huzc-hz/crates/hzparse/parse_diff.py <huzc-bin> <hzparse-bin>
+#   python huzc-hz/test/parse_diff.py <huzc-bin> <hzparse-bin>
 # 例如 (仓库根):
-#   python huzc-hz/crates/hzparse/parse_diff.py ./huzc/target/debug/huzc ./huzc-hz/crates/hzparse/hzparse
+#   python huzc-hz/test/parse_diff.py ./huzc/target/debug/huzc ./huzc-hz/target/hzparse
 #
 # 对拍口径 (冻结 + P2-a 增补):
 #   成功文件: Rust 侧 stdout 单行 `fns=.. ... depth=..` 须与 hzparse 侧
@@ -22,7 +22,7 @@
 #   huzc-hz/crates/hzlex/src, examples/task_engine/src, huzc-hz/crates/hzast 全量;
 #   neg/pkg/bench/hzir/hzparse 自身按冻结边界排除在外。
 #   内置负例临时文件只放仓库树内
-#   (huzc-hz/crates/hzparse/target/tmp/parse_diff_neg/，已被 **/target/ 忽略)，
+#   (huzc-hz/target/tmp/parse_diff_neg/，已被 **/target/ 忽略)，
 #   不用系统 Temp。
 #
 # 退出码: 用法/路径错误返回 2; 全部 PASS 返回 0; 有 FAIL 返回 1.
@@ -34,7 +34,7 @@ import sys
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；本表须与之同值（contract_check.py 锁死）。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 
@@ -45,7 +45,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 覆盖域 / 内置负例机读家 huzc-hz/contract/corpus.json（语料清单仍读 corpus.hz 本体，防假绿）；管线阶段见 pipeline.json[parse]，本脚本为该阶段适配器。
+# 覆盖域 / 内置负例机读家 huzc-hz/test/contract/corpus.json（语料清单仍读 corpus.hz 本体，防假绿）；管线阶段见 pipeline.json[parse]，本脚本为该阶段适配器。
 SPEC = _contract_load("corpus.json")
 NEGATIVES = SPEC["negatives"]
 

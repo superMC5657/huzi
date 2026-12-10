@@ -4,7 +4,7 @@
 //! 保持本文件 500 行以内)。
 //!
 //! 表示:变量槽内存放匿名结构体值 `{ data: ptr, len: i32, cap: i32 }`,data 指向堆
-//! (首个 push 即按需 `realloc` 翻倍,程序结束前不释放,与既有堆字符串一致)。
+//! (带 16 字节双计数 RC 头部,受 RAII 作用域析构与别名 retain 管理,并兼容 `free_vec`)。
 //! 槽判定:定长数组槽 ty 为指针、元组槽 elem 为空,只有 vec 槽同时满足
 //! "ty 为结构体 + elem 标记元素类型"(array_len 恒为 None)。
 //! 空 vec 由 `vec<T>()` 构造(data 为 null,len/cap 为 0,首次 push 分配初始容量);

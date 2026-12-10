@@ -1,4 +1,4 @@
-//! 子命令编排:`huzc add/fetch/build` 离线流程。
+//! 子命令编排:`huzc add/fetch/build/update` 包管理流程。
 //!
 //! 说明:`fetch` 按传递闭包逐包落盘最高满足版本
 //! (`vendor/<pkg>/<version>/`,含/全名即`vendor/<scope>/<name>/<ver>/`)并写 `huzi.lock`;

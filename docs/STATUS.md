@@ -56,7 +56,7 @@
 - [x] `str_from_bytes(vec<i32>) -> str`：字节向量构造字符串（自举标准库 UTF-8 编码的底层支撑）
 - [x] let 元组字段元素类型推断：`let kinds = r.1`（元组右值字段取 vec）后可直接索引/遍历
 - [x] 自举一期里程碑：`huzc-hz/crates/hzlex` 用 Huzi 重写词法器，selftest 断言全过，全语料词法分析零失败
-- [x] 自举二期里程碑：`huzc-hz/crates/hzparse` 用 Huzi 重写递归下降解析器与语法分析器，120 个源码文件全语料解析通过率 100%
+- [x] 自举二期里程碑：`huzc-hz/crates/hzparse` 用 Huzi 重写递归下降解析器与语法分析器，133 个语料文件全量解析通过率 100%
 - [x] 自举三期里程碑：`huzc-hz/crates/hzast` 纯 Huzi 抽象语法树（AST）与 Tree-Walking 解释求值器原型，闭环自测覆盖算术表达式树、变量环境绑定与修改、条件分支、While 循环累加、递归函数调用（阶乘/斐波那契）及字符串操作
 - [x] 字符级 UTF-8 API（自举标准库 `alloc::stringx`）：`char_len/chars/char_at/char_sub`，中英文混排按"字"计数、遍历与截取（示例 `57_unicode_string`）
 
@@ -78,10 +78,10 @@
 ### 测试与质量
 
 - [x] 单元测试：全 Workspace 覆盖，0 警告 0 错误
-- [x] 原生测试套件与集成回归全绿（`bash huzc/test.sh` 155 passed，单元测试 64 项），支持名称过滤与子集执行
+- [x] 原生测试套件与集成回归全绿（`bash huzc/test.sh` 158 passed，单元测试 205 项），支持名称过滤与子集执行
 - [x] 集成回归：`bash test.sh`（cwd=`huzc`；仓库根请用 `bash huzc/test.sh`；全量示例与负例测试全部通过，交互示例跳过）
-- [x] 性能门禁：`test/bench_compare.py`（cwd=`huzc`；仓库根请用 `huzc/test/bench_compare.py`，huzi release / Rust -O <= 2.0x；三门禁：结果一致性、release 优于 dev、比值门禁）；`test/bench_baseline.txt` 存档历史比值，仅漂移提示（超基线 10% 打印提示），不改阈值与三门禁；运行三处：cwd=`huzc` 直跑 / `RUN_BENCH=1 bash test.sh` 顺带跑 / 仓库根 `bash check.sh` [4/5] 抽查
-- [x] 构建产物：Release 产物三平台自动化归档上传
+- [x] 性能门禁：`test/bench_compare.py`（cwd=`huzc`；仓库根请用 `huzc/test/bench_compare.py`，huzi release / Rust -O <= 2.0x；三门禁：结果一致性、release 优于 dev、比值门禁）；`test/bench_baseline.txt` 存档历史比值，仅漂移提示（超基线 10% 打印提示），不改阈值与三门禁；运行三处：cwd=`huzc` 直跑 / `RUN_BENCH=1 bash test.sh` 顺带跑 / 仓库根 `bash check.sh` [4/10] 抽查
+- [x] 本地门禁架构：不使用云端 CI（见 §1）；本地按 12 道门禁（`bash check.sh`）验收
 - [x] 规范门禁：单文件 ≤800 行、单函数 ≤70 行、零警告、中文一事一提交
 
 ### 自举链封版（2026-10-03，`hzlex→hzparse→hzast→hzir` 子集链）
@@ -118,5 +118,5 @@
 - 诊断断言：`huzc/test/neg/expect/*.expect` 84 份，负例按 `stderr_contains`/`stdout_contains` 子串断言，缺文件即 FAIL；编译超时 60s、运行 10s，超时单独分类不计普通失败（`HuziError` 仍无 code 概念）。
 - 跑测器收敛：`huzc/test.sh` 退化为“构建 + 调 `huzc test`”薄壳，判定逻辑只剩原生 runner 一处；`env_box_ok.hz` 移入 `test/cases/` 并补快照，自举语料 132→133（`corpus.hz`/契约表同步）。
 - 崩溃面：查找类取值（形参下标/字段序/枚举负载/类型表/prelude）缺失一律返回 `HuziError`（`param_at`/`field_type_at`/`require`/`prelude_fn`，见 `AGENTS.md` §6）；inkwell builder 链的 unwrap 属不可失败噪音，保留。
-- 体量：全 workspace 非测试函数≤70行、单文件≤500行；当前门禁计数：编译器回归 158、标准库 17、fmt 78、bench ≤2.0x、自举对拍全绿（`bash check.sh` 十二道）。
+- 体量：全 workspace 非测试函数≤70行、单文件≤800行（见 `AGENTS.md` §1）；当前门禁计数：编译器回归 158（另跳过交互用例 1 个）、标准库 17、fmt 78、bench ≤2.0x、自举对拍全绿（`bash check.sh` 十二道）。
 - 深水区仍按 §3 取舍不动。

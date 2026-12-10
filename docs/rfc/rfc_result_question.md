@@ -1,6 +1,6 @@
 # RFC: Result<T> 与后缀 `?` 运算符（冻结）
 
-> 状态：已实现并冻结。更新日期：2026-09-20。
+> 状态：历史冻结设计快照（最初落地为 `ok_i32`/`err_i32` 等具体构造器；现 `huzi-src/core/result/lib.hz` 已演进为泛型 `Result<T>` 结构体字面量与 `impl Result` 固有方法）。
 > 关联：`rfc_p4_generics.md`（单态化）、`rfc_generic_inference.md`（调用点推导）。
 
 ## 1. 目标

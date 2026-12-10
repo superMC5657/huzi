@@ -38,23 +38,23 @@
 #                            huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖））
 #   8. parse_ast_diff.py      自举 parse-ast 对拍 P2-b（huzc --dump-ast-json -i vs 自举 hzparse --dump-ast-json -i，
 #                            仅 P1 子集 + 超集双非零，语料为 huzc-hz/crates/hzparse/src/corpus.hz 动态交集 + 2 内置正/超，
-#                            双零单行逐字节一致、双非零 PASS(neg)，128 绿；
+#                            双零单行逐字节一致、双非零 PASS(neg)，135 绿；
 #                            口径见 huzc-hz/docs/SPEC.md；
 #                            hzparse 经 `huzc build` 构建复用 huzc-hz/target/hzparse.exe（*.exe 已被 gitignore 覆盖））
 #   9. p3file_mode         P3 hzast 文件模式（hzast --dump-json -i <json> 读 P2-b 落盘 JSON 重输出；
 #                            ast_diff 37/37 回归 + P1 正例双零 split_lines 单行逐字节 + 超集双非零，
 #                            不扩子集；口径见 huzc-hz/crates/hzast/src/dump.hz dump_json_file；
 #                            hzast 经 `huzc build` 构建复用 huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖）；
-#                            内置正/超临时文件只放 huzc-hz/crates/hzast/target/tmp/p3file/（**/target/ 已忽略））
-#   10. hzir_diff.py       P4-a hzir 自检与对拍（target/hzir.exe 旧 8 模板 + 新 3 JSON-lower 自检全过 +
+#                            内置正/超临时文件只放 huzc-hz/target/tmp/p3file/（**/target/ 已忽略））
+#   10. hzir_diff.py       P4-a hzir 自检与对拍（target/hzir.exe 13 模板 + 3 JSON-lower 自检全过 +
 #                            hzir_diff 3/3：direct==json==expected + 旧.ll==新.ll；
-#                            口径见 huzc-hz/crates/hzir/RFC.md §4；
+#                            口径见 huzc-hz/docs/SPEC.md；
 #                            hzir 经 `huzc build` 构建，产物固定在
 #                            huzc-hz/target/hzir.exe（**/target/ 已忽略））
 #   注：[n/10] 编号保持不动，7b 为例外编号（执行顺序紧随阶段 7，即 7→7b→8，不占 1-11 计数）。
 #   7b. eval_diff.py         自举 eval 对拍 C1（huzc 即时编译 eval_ref.hz vs 自举 hzast --dump-eval，
 #                            20 行 name=value 逐字节一致，20/20；
-#                            口径见 huzc-hz/crates/hzast/RFC.md §1；
+#                            口径见 huzc-hz/docs/SPEC.md；
 #                            hzast 经 `huzc build` 构建复用 huzc-hz/target/hzast.exe（*.exe 已被 gitignore 覆盖））
 #   11. contract_check.py  Canonical 契约门禁（huzc-hz/test/contract 六表 + 转义/键序/向量/语料/换行
 #                            与生产者一致 + 三回声字节一致；
@@ -314,7 +314,7 @@ else
   # C2 回归：36 向量 + 未知 ID 双非零，共 37/37（P3 未扩变体，不断言 eval）
   "$PY" huzc-hz/test/ast_diff.py "$HUZC_BIN" "$HZAST_BIN" || { echo "FAIL [9/10]: 自举 ast 对拍未通过（37/37 回归）"; exit 1; }
   # P3 文件模式两例（内置正/超各一；临时文件只放仓库树内
-  # huzc-hz/crates/hzast/target/tmp/p3file/，已被 **/target/ 忽略，不用系统 Temp）：
+  # huzc-hz/target/tmp/p3file/，已被 **/target/ 忽略，不用系统 Temp）：
   #   正例 P1 最小 fact+main：huzc 落盘 JSON 与 hzast 重输出须双零且经 split_lines
   #   后 len==1 逐字节一致（CRLF 归一，口径同 ast_diff.py split_lines）；
   #   超例 struct S（源）+ match-kind JSON（超子集变体）：两侧须双非零。
@@ -379,7 +379,7 @@ P3EOF
   PASS_LIST="$PASS_LIST 9.P3文件模式"
 fi
 
-# 阶段 10：P4-a hzir 自检与对拍（target/hzir.exe 旧 8 模板 + 新 3 JSON-lower 自检全过 +
+# 阶段 10：P4-a hzir 自检与对拍（target/hzir.exe 13 模板 + 3 JSON-lower 自检全过 +
 #           hzir_diff.py 3/3：direct==json==expected + 旧.ll==新.ll）
 echo "===== [10/10] P4-a hzir 自检与对拍 hzir_diff.py ====="
 if [ "$SKIP_HZIR" = "1" ]; then
@@ -394,8 +394,8 @@ else
   # （**/target/ 已被 gitignore 覆盖，不脏工作区；伴生 .ll/.obj 同理被忽略）
   HZIR_BIN="huzc-hz/target/hzir.exe"
   "$HUZC_BIN" build --path huzc-hz/crates/hzir --output "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 构建失败"; exit 1; }
-  # hzir 自检（8 模板 + 3 JSON-lower 全在 Huzi 内 write+clang+run，exit 0 + 双 pass 行）
-  "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 自检未通过（旧 8 + 新 3）"; exit 1; }
+  # hzir 自检（13 模板 + 3 JSON-lower 全在 Huzi 内 write+clang+run，exit 0 + 双 pass 行）
+  "$HZIR_BIN" || { echo "FAIL [10/10]: hzir 自检未通过（13 模板 + 3 JSON-lower）"; exit 1; }
   PY=""
   for cand in python3 python py; do
     if "$cand" -c "import sys; exit(0 if sys.version_info[0] >= 3 else 1)" >/dev/null 2>&1; then

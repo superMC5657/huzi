@@ -1,5 +1,7 @@
 # RFC: P4 用户泛型（显式单态化）
 
+> 历史设计文档（已实现）：文中 OUT 项中的“调用点实参类型推导”与“泛型枚举/模式匹配”已分别在后续版本与 `rfc_generic_inference.md` 中实现。
+
 ## 1. 目标与范围
 - **目标**：为 Huzi 语言提供最小可用的泛型结构体（Generic Struct）与泛型函数（Generic Function），基于编译期单态化（Monomorphization）实现零运行时抽象开销。
 - **IN**：

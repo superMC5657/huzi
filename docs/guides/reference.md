@@ -48,6 +48,7 @@
 | `Map<str, str>` | 键值映射表（`str->str`） | `{ ptr, i32, i32 }` | 值字段为 `ptr`；`map_get` 返回 `(bool, str)` |
 | `Map<i32, i32>` | 键值映射表（`i32->i32`） | `{ ptr, i32, i32 }` | 键哈希直接用键值；`map_keys` 返回 `vec<i32>` |
 | `Box<T>` | 堆指针泛型 | `ptr` | 堆分配，`T` 为具名结构体或标量（`i32`/`i64`/`f64`/`bool`/`str`）；结构体字段点号自动解引用，标量经前缀 `*b` 显式解引用（直达最内层，逐层空检查），引用计数 (RC) 追踪 |
+| `weak Box<T>` | 自动置零弱引用 | `ptr` | 不增加强引用计数，强引用对象析构后读取自动置零为 `null`；两阶段销毁消除循环引用 |
 | `fn(T1, T2) -> Ret` | 一等函数与闭包类型 | `{ ptr, ptr }` | 胖指针（函数指针与环境上下文指针），统一支持闭包与顶层函数升格 |
 
 ---
@@ -131,7 +132,7 @@
 - `tcp_close(sock: i32)`: 关闭套接字。
 
 ### 4.9 多线程并发 (Threading)
-- `spawn(func, arg: i32|i64) -> i64`: 创建子线程并传入参数，返回线程句柄。
+- `spawn(func, [arg: i32|i64]) -> i64`: 创建子线程并可选传入参数，返回线程句柄。
 - `join(handle: i64) -> i32`: 等待子线程结束并获取返回值；句柄须为整数，否则编译期拒绝（负例 `join_bad_type`）。
 - `chan_new(cap: i32) -> i64`: 创建字符串通道（容量收敛到 1..=4096），返回句柄。
 - `chan_send(ch: i64, msg: str) -> bool`: 发送消息；缓冲满时阻塞直至有空间；句柄为 null 返回 false（非 null 无效句柄未做校验，勿传垃圾值）；句柄/消息类型不匹配编译期拒绝（负例 `chan_send_bad_handle`）。
@@ -190,7 +191,7 @@ Huzi 采用确定性作用域析构（RAII Drop）与双计数弱引用（Swift 
   - `opt.unwrap_or(default: T) -> T`: 获取内部值；若为 `None` 则返回提供的默认值 `default`。
   - `opt.map(f: fn(T) -> U) -> Option<U>`: 对内部值应用变换函数，返回映射后的 `Option<U>`。
   - `opt.and_then(f: fn(T) -> Option<U>) -> Option<U>`: 链式绑定函数（Monadic bind），支持级联可能返回 None 的后续步骤。
-- **`Result<T>`**（错误处理结构体：`struct Result<T> { ok: bool, value: T, error: str }`）：
+- **`Result<T>`**（错误处理结构体：`struct Result<T> { ok: bool, value: T, err: str }`）：
   - `res.is_ok() -> bool`: 判断计算是否成功。
   - `res.is_err() -> bool`: 判断计算是否失败。
   - `res.unwrap() -> T`: 获取成功值；若失败则触发 `panic("called Result::unwrap on an Err value: ...")`。
@@ -201,21 +202,22 @@ Huzi 采用确定性作用域析构（RAII Drop）与双计数弱引用（Swift 
 
 - `process_run(cmd: str) -> (i32, str)`：执行系统命令并阻塞捕获其退出码与标准输出。
 - `command_new(program: str) -> Command`：创建 `Command` 构建器实例。
-- `command_arg(cmd: Command, arg: str) -> Command`：追加单个命令行实参。
-- `command_args(cmd: Command, args: vec<str>) -> Command`：批量追加命令行实参。
-- `command_run(cmd: Command) -> Output`：执行构建的命令，返回 `Output` 结构体。
-- `output_status(out: Output) -> i32`：获取命令退出码（0 表示成功）。
+- `command_arg(self: Command, a: str) -> Command`：追加单个命令行实参。
+- `command_output(self: Command) -> Output`：执行构建的命令，返回 `Output` 结构体。
+- `run(cmd: str) -> Output`：直接执行命令行字符串，返回 `Output` 结构体。
+- `output_is_success(out: Output) -> bool`：判断退出码是否为 `0`。
+- `output_exit_code(out: Output) -> i32`：获取命令退出码（`0` 表示成功）。
 - `output_stdout(out: Output) -> str`：获取子进程捕获的标准输出文本。
 
 ### 4.15 跨平台路径处理 (自举标准库 `std.path`)
 
-- `is_sep(c: char) -> bool`：判断字符是否为路径分隔符（`/` 或 `\`）。
+- `is_sep(ch: str) -> bool`：判断单字符字符串是否为路径分隔符（`/` 或 `\`）。
 - `is_abs(p: str) -> bool`：判断路径是否为绝对路径（支持 POSIX `/`、Windows 盘符 `C:\` 及 UNC 共享路径 `\\`）。
 - `path_join(a: str, b: str) -> str`：安全拼接两个路径分量，自动规范化分隔符。
 - `base(p: str) -> str`：提取路径的文件名或末级目录名。
-- `dir(p: str) -> str`：提取父目录路径（若无父级返回空串）。
+- `dir(p: str) -> str`：提取父目录路径（若无父级或为空串返回 `"."`）。
 - `ext(p: str) -> str`：提取文件扩展名（不含点号 `.`，无扩展名返回空串）。
-- `stem(p: str) -> str`：提取文件名主干（不含扩展名与前导点）。
+- `stem(p: str) -> str`：提取文件名主干（不含扩展名，保留前导点如 `.gitignore`）。
 - `normalize(p: str) -> str`：路径正规化（消除冗余的 `./` 分量并折叠 `../` 父级跳转）。
 
 ---
@@ -224,7 +226,8 @@ Huzi 采用确定性作用域析构（RAII Drop）与双计数弱引用（Swift 
 
 | 错误信息 | 触发条件 |
 |---------|---------|
-| `division by zero` | 整数除以 0 或对 0 取模 |
+| `division by zero` | 整数除以 0 |
+| `modulo by zero` | 整数对 0 取模 |
 | `array index out of bounds` | 数组访问越界 |
 | `vec index out of bounds` | 动态数组下标越界 |
 | `vec pop from empty vec` | 空 `vec` 执行 `pop` 弹出 |

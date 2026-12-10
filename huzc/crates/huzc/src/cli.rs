@@ -126,8 +126,7 @@ pub struct FetchArgs {
     #[arg(short, long, default_value = ".")]
     pub path: String,
 
-    /// 离线模式:仅用本地来源(显式 path/全局缓存/vendor)求解,不访问网络
-    /// (当前本就零网络,属断言式占位,行为与默认一致)
+    /// 离线模式:禁止访问注册表索引与下载 tarball,仅用本地来源(显式 path/全局缓存/vendor)求解
     #[arg(long)]
     pub offline: bool,
 

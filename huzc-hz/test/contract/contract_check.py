@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# contract_check.py —— Canonical JSON / eval / parse-stats 契约门禁（huzc-hz/contract 六表的唯一校验器）。
+# contract_check.py —— Canonical JSON / eval / parse-stats 契约门禁（huzc-hz/test/contract 六表的唯一校验器）。
 #
 # 用法（仓库根）:
-#   python huzc-hz/contract/contract_check.py
-#   HUZC_BIN=... HZAST_BIN=... HZPARSE_BIN=... python huzc-hz/contract/contract_check.py
+#   python huzc-hz/test/contract/contract_check.py
+#   HUZC_BIN=... HZAST_BIN=... HZPARSE_BIN=... python huzc-hz/test/contract/contract_check.py
 #
 # 校验内容（执行优先于解析）:
 #   (a) 六表与实际生产者一致：转义/键序对双侧二进制实际输出断言；
@@ -116,7 +116,7 @@ def check_shapes():
                   "fstring", "match", "arm", "closure", "variant", "type", "let",
                   "assign", "if", "while", "return", "print", "expr", "fn", "prog"}
     note(set(order) == want_kinds, "tables.key_order",
-         "30 shapes" if set(order) == want_kinds else repr(sorted(set(order) ^ want_kinds)))
+         "31 shapes" if set(order) == want_kinds else repr(sorted(set(order) ^ want_kinds)))
     note(order.get("prog") == ["fns", "main"] and order.get("arm") == ["pattern", "guard", "body"],
          "tables.key_order.spots")
     vec = load("vector_ids.json")

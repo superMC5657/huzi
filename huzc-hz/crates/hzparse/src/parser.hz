@@ -2,7 +2,7 @@
 #
 # 输入复用 hzlex 的平行数组词法约定 (kinds/texts/lines/cols);输出顶层结构计数
 # (stats) 与错误表 (errs)。对标 huzc/crates/huzi-parser 的递归下降形状,
-# 冻结边界见 ../RFC.md:只验结构,不做 match 穷尽 / 泛型求解 / 上下文检查。
+# 冻结边界见 huzc-hz/docs/SPEC.md:只验结构,不做 match 穷尽 / 泛型求解 / 上下文检查。
 #
 # 实现要点:游标 pos / 深度 dep / 最大深度 maxd 均为单元素 vec<i32>
 # 可变单元(句柄语义,调用间共享),天然支持 save/restore 回溯,顺手消解

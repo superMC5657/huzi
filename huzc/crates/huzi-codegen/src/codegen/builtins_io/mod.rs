@@ -2,7 +2,7 @@
 //!
 //! `read_file` 一次性读入整个文件(基于 fseek/ftell 定长,≤2GB),
 //! 返回以 `\0` 结尾的堆上字符串;打开失败返回空串。
-//! `write_file` 以文本模式整体写入,返回是否成功(true/false)。
+//! `write_file` 以二进制模式整体覆写写入,返回是否成功(true/false)。
 //!
 //! 子模块:`file_rw`(读写成功/失败分支发射)、`read_console`(控制台输入)。
 
@@ -61,7 +61,7 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(result)
     }
 
-    /// `write_file(path: str, content: str) -> bool`:整体写入文本文件。
+    /// `write_file(path: str, content: str) -> bool`:以二进制模式整体覆写写入文件。
     pub(super) fn compile_write_file(
         &mut self,
         arguments: &[Expr],

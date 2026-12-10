@@ -1,5 +1,7 @@
 # RFC: 泛型函数实参类型推导 (Generic Type Inference)
 
+> 状态：已实现（实际编译期诊断文案已本地化为中文，见 `huzi-codegen/src/codegen/lower/infer/`）。
+
 ## 1. 目标与设计动机
 在 Huzi 初始泛型实现 (P4) 中，调用泛型函数必须书写显式类型实参，例如 `id<i32>(42)`。
 本 RFC 规范泛型函数调用点的实参类型自动推导规则：

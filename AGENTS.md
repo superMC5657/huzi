@@ -18,9 +18,10 @@ huzi/                  # 仓库根（cwd=仓库根执行本文件命令）
 │   ├── crates/        # huzc / huzi-lexer / huzi-parser / huzi-ast / huzi-resolve / huzi-codegen / huzi-error / huzi-lsp
 │   ├── test/          # 特性示例、标准输出快照与负例集
 │   └── test.sh        # 编译器回归脚本（cwd=huzc，或仓库根 `bash huzc/test.sh`）
+├── huzc-hz/           # 自举编译器原型（hzlex/hzparse/hzast/hzir + 对拍/契约门禁）
 ├── huzi-src/          # 自举标准库（core/alloc/std + test 自测，见 huzi-src/README.md）
 ├── editors/           # 编辑器支持（README.md 矩阵 + vscode/ 官方插件工程）
-└── examples/          # 自举示例（hzlex/hzparse/hzast/hzir/task_engine）
+└── examples/          # 综合业务示例（task_engine）
 ```
 
 各模块归属文档：编译器工程见 `huzc/README.md`；标准库分层见 `huzi-src/README.md`；编辑器矩阵见 `editors/README.md`；用户手册入口见 `docs/USAGE.md`；状态快照见 `docs/STATUS.md`。
@@ -48,8 +49,9 @@ huzc/crates/huzi-codegen/src/codegen/
 ├── expr.rs         # 表达式编译
 ├── builtins*/      # prelude 声明 + print/read_*/数学/字符串内置函数（builtins/ + builtins_io/net/string/... 按组拆分）
 ├── aggregates/     # 结构体/枚举/match/数组（aggregates/ + match_expr/tuples/vec/boxed 按组拆分）
-├── rc.rs / drop.rs / mem_free.rs  # 双计数 RC 内核、RAII 析构、显式释放
-└── trait_/         # Trait 校验与脱糖
+├── heap/           # 16 字节双计数 RC 内核与 RAII 作用域管理（layout/retain/scope）
+├── drop.rs / mem_free.rs  # DropKind/DroppableSlot 定义、显式释放
+└── lower/          # 泛型单态化、Trait 校验/脱糖、实参类型推导、format 降糖
 ```
 
 ### 3. 各子工程边界
@@ -57,7 +59,8 @@ huzc/crates/huzi-codegen/src/codegen/
 - `huzc/`：唯一可依赖 LLVM/系统调用的地方（RC、socket、线程原语、`free_*`、panic 终止）。凡能用 Huzi 自身写的收录进 `huzi-src/`，不进 codegen。
 - `huzi-src/`：按 `core`（无堆纯逻辑）→ `alloc`（堆容器算法）→ `std`（OS 薄封装）分层；各包 `lib.hz` 为规范入口（`huzi.toml` 的 `lib_entry` 指定），经 `export` 重导出对外 API；不建空壳目录（SIMD/过程宏等不支持的不占位）。
 - `editors/vscode/`：关键字/内置函数表与 `huzc/crates/huzi-lexer/src/token.rs` 及 `docs/guides/reference.md` 对齐；加关键字或 builtin 时同步 `syntaxes/huzi.tmLanguage.json`。
-- `examples/`：自举示例各自闭环（源码 + 自测断言），不对编译器做反向依赖。
+- `huzc-hz/`：纯 Huzi 自举编译器原型与对拍测试，契约六表由 `huzc-hz/test/contract/` 统一维护。
+- `examples/`：综合业务示例各自闭环（源码 + 自测断言），不对编译器做反向依赖。
 
 ### 4. 重构纪律：纯搬移优先
 

@@ -391,7 +391,7 @@ fn parse_config(raw: str) -> Result<i32> {
 
 ### 系统级标准库开箱即用
 官方标准库自带跨平台系统调用能力：
-- `std.process`：进程创建与命令行启动（如 `let out = process::run("git", ["status"])`）。
+- `std.process`：进程创建与命令行启动（如 `let out = process::run("git status")`）。
 - `std.path`：跨平台路径拼接、规范化与后缀提取（全面支持 Windows 反斜杠与 Unix 正斜杠）。
 - `std.fsx`：便捷文件读写、按行切分与存在性探测。
 - `std.http`：基于 TCP 的原生产业级 HTTP 客户端。

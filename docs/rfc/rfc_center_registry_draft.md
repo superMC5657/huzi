@@ -1,6 +1,6 @@
 # RFC: 中心仓库 / 校验和 / 自动升级（草案，未冻结）
 
-> 状态：草案（Draft，未实现、未冻结）。日期：2026-09-26。
+> 状态：部分已落地（M1–M4 已实现 `huzi.lock` 校验和与 `source`/`registry` 字段、`fetch --offline/--frozen`、`huzc update [--dry-run]` 及 `file://`/`https://` 只读索引；§7 中 `STATUS`/`USAGE` 前置措辞补丁亦已执行；其余中心仓库服务端/`publish`/`yank` 等仍为未冻结草案）。日期：2026-09-26。
 > 来源：`原BACKLOG-C（已归档）` 包生态（从未启动，产品决策前置）。
 > 范围：只做决策前置，不写代码、不改行为。落地本文件即算包生态中心仓库 RFC 步骤完成，执行另估。
 > 必读现状：`docs/STATUS.md:90`、`:71`，`docs/USAGE.md` §6（包管理章节）。

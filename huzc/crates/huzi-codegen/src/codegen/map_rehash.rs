@@ -2,7 +2,7 @@
 //!
 //! 与 `map.rs`(构造/探测)与 `map_ops.rs`(put/get/has/remove/len)同属 map 模块:
 //! 本文件只放容量路径,保持各文件 500 行以内。条目布局与键/值类型由
-//! `MapKind` 决定,槽布局复用 `vec.rs` 的 `{ data, len, cap }`。
+//! `MapKind` 决定,槽布局复用 `vec/` 的 `{ data, len, cap }`。
 
 use super::map::MAP_MARK;
 use super::vec::VecParts;

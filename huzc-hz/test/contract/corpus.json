@@ -1,5 +1,5 @@
 {
-  "note": "语料与覆盖契约：corpus_files 逐字抄录 huzc-hz/crates/hzparse/src/corpus.hz（顺序一致）；coverage 抄录 huzc-hz/crates/hzparse/parse_diff.py expected_files 的枚举域；negatives 抄录 parse_diff.py 内置 4 负例；parse_ast_builtin 抄录 parse_ast_diff.py POS/NEG_SRC；hzir 抄录 huzc-hz/crates/hzir/hzir_diff.py CASES/TEMPLATE_CASES。全部未重设计。",
+  "note": "语料与覆盖契约：corpus_files 逐字抄录 huzc-hz/crates/hzparse/src/corpus.hz（顺序一致）；coverage 抄录 huzc-hz/test/parse_diff.py expected_files 的枚举域；negatives 抄录 parse_diff.py 内置 4 负例；parse_ast_builtin 抄录 parse_ast_diff.py POS/NEG_SRC；hzir 抄录 huzc-hz/test/hzir_diff.py CASES/TEMPLATE_CASES。全部未重设计。",
   "corpus_files": [
     "huzc/test/cases/01_variables_ops.hz",
     "huzc/test/cases/02_if_else.hz",

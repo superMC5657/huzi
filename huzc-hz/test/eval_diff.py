@@ -2,12 +2,12 @@
 # eval_diff.py —— hzast --dump-eval 与原生 eval_ref.hz 的 20 行对拍（C1）。
 #
 # 用法:
-#   python huzc-hz/crates/hzast/eval_diff.py <huzc-bin> <hzast-bin>
+#   python huzc-hz/test/eval_diff.py <huzc-bin> <hzast-bin>
 # 例如 (仓库根):
 #   huzc build --path huzc-hz/crates/hzast --output /tmp/hzast
-#   python huzc-hz/crates/hzast/eval_diff.py ./huzc/target/debug/huzc /tmp/hzast
+#   python huzc-hz/test/eval_diff.py ./huzc/target/debug/huzc /tmp/hzast
 #
-# 对拍口径 (P3 扩展，见 huzc-hz/crates/hzast/RFC.md §1 + P3 增补):
+# 对拍口径 (P3 扩展，见 huzc-hz/docs/SPEC.md):
 #   hzast 侧 `hzast --dump-eval` 打印 20 行 `name=value`（顺序固定）；
 #   原生侧由 huzc 即时编译 `huzc-hz/test/hzast/eval_ref.hz`（直写算式，不经 eval）
 #   并执行得同样 20 行；两侧按 b'\n' 切分、二进制安全比较，不 strip。
@@ -22,7 +22,7 @@ import tempfile
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；本表须与之同值（contract_check.py 锁死）。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 
@@ -33,7 +33,7 @@ def _contract_load(name):
         return json.load(f)
 
 
-# 20 行名前缀（顺序固定，含 `=` 后缀原文；机读家 huzc-hz/contract/vector_ids.json[eval]；管线阶段见 pipeline.json[symbols_eval]，本脚本为该阶段适配器）。
+# 20 行名前缀（顺序固定，含 `=` 后缀原文；机读家 huzc-hz/test/contract/vector_ids.json[eval]；管线阶段见 pipeline.json[symbols_eval]，本脚本为该阶段适配器）。
 EVAL_NAMES = _contract_load("vector_ids.json")["eval"]
 
 

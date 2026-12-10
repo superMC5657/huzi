@@ -1,6 +1,6 @@
 //! 字符串内置函数的循环类 IR 助手:split 的计数/填充、子串匹配、
 //! 区间拷贝、vec<str> 组装。入口(`compile_split` 等)保留在
-//! `builtins_string.rs`,此处只放超长循环体,保证两文件都不超 500 行。
+//! `builtins_string/`,此处只放超长循环体,保证两文件都不超 500 行。
 //!
 //! 约定:字符串为 NUL 结尾的字节堆指针,下标与区间一律按字节语义
 //! (UTF-8 多字节不做字符语义,与 `s[i]`/`emit_str_bounds_check` 一致)。
@@ -51,7 +51,7 @@ impl<'ctx> CodeGen<'ctx> {
         cond
     }
 
-    /// 组装 vec<str> 值 `{ data, len, cap = len }`(布局与 vec.rs 一致)。
+    /// 组装 vec<str> 值 `{ data, len, cap = len }`(布局与 `vec/` 一致)。
     pub(super) fn assemble_str_vec(
         &mut self,
         data: PointerValue<'ctx>,

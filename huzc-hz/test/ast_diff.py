@@ -2,12 +2,12 @@
 # ast_diff.py —— huzc --ast-json-test 与 hzast --dump-json 的 36 向量对拍（C2+P3+P3b+P3c）。
 #
 # 用法:
-#   python huzc-hz/crates/hzast/ast_diff.py <huzc-bin> <hzast-bin>
+#   python huzc-hz/test/ast_diff.py <huzc-bin> <hzast-bin>
 # 例如 (仓库根):
 #   huzc build --path huzc-hz/crates/hzast --output /tmp/hzast
-#   python huzc-hz/crates/hzast/ast_diff.py ./huzc/target/debug/huzc /tmp/hzast
+#   python huzc-hz/test/ast_diff.py ./huzc/target/debug/huzc /tmp/hzast
 #
-# 对拍口径 (P3 扩展，见 huzc-hz/crates/hzast/RFC.md §2 + P3 增补):
+# 对拍口径 (P3 扩展，见 huzc-hz/docs/SPEC.md):
 #   语料为 36 个固定向量 ID（非 .hz 文件；Huzi 侧无通用解析器）：
 #     expr_num/expr_bool/expr_str/expr_str_esc/expr_var/expr_bin/expr_un/expr_call/
 #     expr_tuple/expr_array/expr_index/expr_enum_some/expr_enum_none/expr_enum_ok/expr_enum_err/expr_try/
@@ -26,7 +26,7 @@ import sys
 
 
 def _contract_file(name):
-    # 契约唯一机读家见 huzc-hz/contract/README.md；本表须与之同值（contract_check.py 锁死）。
+    # 契约唯一机读家见 huzc-hz/test/contract/README.md；本表须与之同值（contract_check.py 锁死）。
     here = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(here, "contract", name)
 
@@ -39,7 +39,7 @@ def _contract_load(name):
 
 IDS = _contract_load("vector_ids.json")["ast"]
 
-# 双非零否定探针（机读家 huzc-hz/contract/vector_ids.json[unknown_id]；管线阶段见 pipeline.json[symbols_json]）。
+# 双非零否定探针（机读家 huzc-hz/test/contract/vector_ids.json[unknown_id]；管线阶段见 pipeline.json[symbols_json]）。
 UNKNOWN_ID = _contract_load("vector_ids.json")["unknown_id"]
 
 
