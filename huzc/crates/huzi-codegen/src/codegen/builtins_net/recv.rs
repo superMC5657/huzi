@@ -43,7 +43,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(recv_fn, &[sock_arg.into(), buf.into(), len_arg, flags.into()], "read_bytes")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let read_i32 = if !cfg!(windows) {

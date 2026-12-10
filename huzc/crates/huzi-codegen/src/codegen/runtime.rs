@@ -104,7 +104,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strlen_fn, &[str_ptr.into()], "str_len")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let cond = self
             .builder

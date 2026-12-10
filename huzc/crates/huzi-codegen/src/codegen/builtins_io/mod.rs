@@ -41,7 +41,7 @@ impl<'ctx> CodeGen<'ctx> {
             &[path.into(), mode.into()],
             "rf_file",
         ).unwrap();
-        let file = call.try_as_basic_value().unwrap_left().into_pointer_value();
+        let file = call.try_as_basic_value().unwrap_basic().into_pointer_value();
         let result_ptr = self.build_alloca(self.context.ptr_type(inkwell::AddressSpace::default()).into(), "rf_res")?;
 
         let is_null = self
@@ -89,7 +89,7 @@ impl<'ctx> CodeGen<'ctx> {
             &[path.into(), mode.into()],
             "wf_file",
         ).unwrap();
-        let file = call.try_as_basic_value().unwrap_left().into_pointer_value();
+        let file = call.try_as_basic_value().unwrap_basic().into_pointer_value();
         let result_ptr = self.build_alloca(self.context.bool_type().into(), "wf_res")?;
 
         let is_null = self.builder.build_is_null(file, "wf_is_null").unwrap();

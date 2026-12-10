@@ -96,7 +96,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value();
 
         let handle_i64 = self
@@ -188,7 +188,7 @@ impl<'ctx> CodeGen<'ctx> {
         let is_win = cfg!(windows);
         let ptr_ty = self.context.ptr_type(AddressSpace::default());
 
-        if let Some(basic) = call_res.try_as_basic_value().left() {
+        if let Some(basic) = call_res.try_as_basic_value().basic() {
             if basic.is_int_value() {
                 let int_val = basic.into_int_value();
                 if is_win {

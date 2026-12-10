@@ -87,7 +87,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(conn_fn, &[sock_arg.into(), sin_alloca.into(), sin_len.into()], "conn_ret")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let zero = self.context.i32_type().const_int(0, false);
@@ -116,7 +116,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strcmp_fn, &[host.into(), local_str.into()], "is_local")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let is_local = self
             .builder
@@ -134,7 +134,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(inet_fn, &[host.into()], "parsed_ip")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let loopback = self.context.i32_type().const_int(0x0100007F, false);
         self.builder
@@ -153,7 +153,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(sock_fn, &[af.into(), st.into(), proto.into()], "sock")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left();
+            .unwrap_basic();
 
         if cfg!(windows) {
             let sock_i64 = sock_raw.into_int_value();
@@ -224,7 +224,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strlen_fn, &[data_val.into()], "data_len")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let sock_arg = self.sock_to_param(sock_val);
@@ -244,7 +244,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(send_fn, &[sock_arg.into(), data_val.into(), len_arg, flags.into()], "sent")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left();
+            .unwrap_basic();
 
         if !cfg!(windows) {
             let sent_i64 = sent.into_int_value();
@@ -310,7 +310,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(bind_fn, &[sock_arg.into(), sin_alloca.into(), sin_len.into()], "bind_ret")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let listen_fn = self.module.get_function("listen").unwrap();
@@ -320,7 +320,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(listen_fn, &[sock_arg.into(), backlog.into()], "listen_ret")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let zero = self.context.i32_type().const_int(0, false);
@@ -360,7 +360,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(accept_fn, &[sock_arg.into(), null_ptr.into(), null_ptr.into()], "client")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left();
+            .unwrap_basic();
 
         if cfg!(windows) {
             let client_i64 = client_raw.into_int_value();

@@ -1,6 +1,6 @@
 # Huzc — Huzi 官方编译器
 
-`huzc` 是 Huzi 语言的官方参考编译器，用 Rust 编写，后端基于 LLVM-18 生成原生机器代码。
+`huzc` 是 Huzi 语言的官方参考编译器，用 Rust 编写，后端基于 LLVM-23 生成原生机器代码。
 
 ## 项目结构
 
@@ -21,16 +21,25 @@ huzc/
 
 ## 快速开始
 
-进入 `huzc/` 目录执行：
+LLVM 23.1 工具链由仓库根的 `pixi.toml` 统一管理。推荐在仓库根通过 `pixi` 执行，或先 `pixi shell` 进入环境后再切到 `huzc/` 目录执行：
 
 ```bash
-cargo build --workspace                            # 构建编译器
+# 仓库根一键构建与全量门禁
+pixi run build
+pixi run test
+pixi run check
+
+# 或进入 pixi shell 后在 huzc/ 目录内执行
+pixi shell
+cd huzc
+cargo build --workspace                                # 构建编译器（debug）
+cargo build --workspace --release                      # 构建编译器（release）
 ./target/debug/huzc run test/cases/01_variables_ops.hz # 一键编译并运行单源文件
-./target/debug/huzc test test/cases                # 原生跨平台测试运行器
-./target/debug/huzc fmt --check test/cases         # 语法树格式化门禁检查
+./target/debug/huzc test test/cases                    # 原生跨平台测试运行器
+./target/debug/huzc fmt --check test/cases             # 语法树格式化门禁检查
 ```
 
-提交前在仓库根跑 `bash check.sh`（或 `SKIP_BENCH=1 bash check.sh` 跳过性能、`SKIP_DUMPDIFF=1 bash check.sh` 跳过对拍），一次跑完十二道门禁。
+提交前在仓库根跑 `pixi run check`（或在 `pixi shell` 内跑 `SKIP_BENCH=1 bash check.sh` 跳过性能、`SKIP_DUMPDIFF=1 bash check.sh` 跳过对拍），一次跑完十二道门禁。
 
 ## 文档
 

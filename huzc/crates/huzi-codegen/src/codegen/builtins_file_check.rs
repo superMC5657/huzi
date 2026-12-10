@@ -94,7 +94,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(fopen_fn, &[path.into(), mode.into()], "probe_file")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value()
     }
 

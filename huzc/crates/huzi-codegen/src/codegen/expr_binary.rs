@@ -278,7 +278,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let zero = self.context.i32_type().const_int(0, false);
         let (int_pred, _) = Self::compare_predicates(op);

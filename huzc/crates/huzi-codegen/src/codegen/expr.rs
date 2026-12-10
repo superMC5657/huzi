@@ -223,7 +223,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         let call = self.builder.build_call(function, &args, "call").unwrap();
 
-        Ok(call.try_as_basic_value().unwrap_left())
+        Ok(call.try_as_basic_value().unwrap_basic())
     }
 
     /// 校验调用实参的 AST 约束（`box(..)`/`null` 赋值兼容性及含堆结构体按值传参禁令）。

@@ -133,6 +133,7 @@ impl<'ctx> CodeGen<'ctx> {
             inkwell::types::BasicTypeEnum::PointerType(t) => Some(t.size_of()),
             inkwell::types::BasicTypeEnum::StructType(t) => t.size_of(),
             inkwell::types::BasicTypeEnum::VectorType(t) => t.size_of(),
+            inkwell::types::BasicTypeEnum::ScalableVectorType(t) => t.size_of(),
         };
         let size = size_opt
             .ok_or_else(|| HuziError::new_global("Cannot determine vec element size"))?;

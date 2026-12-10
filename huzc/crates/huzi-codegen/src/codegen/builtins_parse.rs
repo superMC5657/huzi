@@ -73,7 +73,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strtoll_fn, &[str_val.into(), endptr_alloca.into(), base.into()], "strtoll_call")
             .unwrap()
             .try_as_basic_value()
-            .left()
+            .basic()
             .unwrap()
             .into_int_value();
 
@@ -122,7 +122,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strtod_fn, &[str_val.into(), endptr_alloca.into()], "strtod_call")
             .unwrap()
             .try_as_basic_value()
-            .left()
+            .basic()
             .unwrap()
             .into_float_value();
 

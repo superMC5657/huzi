@@ -233,7 +233,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(sc, &[stored.into(), key.into()], "map_cmp")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         self.builder
             .build_int_compare(

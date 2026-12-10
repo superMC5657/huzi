@@ -23,7 +23,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(rand_fn, &[], "rand_call")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left())
+            .unwrap_basic())
     }
 
     /// `srand(seed)`:设置伪随机数序列起点。
@@ -48,7 +48,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(time_fn, &[null_timer.into()], "time_call")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left())
+            .unwrap_basic())
     }
 
     pub(super) fn i32_builtin_arg(&mut self, arguments: &[Expr], name: &str) -> Result<IntValue<'ctx>> {

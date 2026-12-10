@@ -1,6 +1,6 @@
 # Huzi 仓库中文入口
 
-Huzi 是一种简洁、强类型、注重人体工学的静态编译型编程语言，语法风格类似 Python，后端基于 LLVM-18 生成高效原生机器代码。
+Huzi 是一种简洁、强类型、注重人体工学的静态编译型编程语言，语法风格类似 Python，后端基于 LLVM-23 生成高效原生机器代码。
 
 ## 模块一览
 
@@ -14,14 +14,25 @@ Huzi 是一种简洁、强类型、注重人体工学的静态编译型编程语
 
 ## 快速开始
 
-以下命令都在仓库根执行：
+仓库使用 `pixi`（[pixi.toml](pixi.toml)）统一管理 Windows / Linux 的 LLVM 23.1 工具链（`llvmdev`、`llvm-tools`、`clang`、`lld`）。以下命令都在仓库根执行：
 
 ```bash
-# 1. 构建编译器
-cargo build --manifest-path huzc/Cargo.toml --workspace
+# 0. 首次安装 LLVM 23 工具链环境
+pixi install
 
-# 2. 一键跑完全部门禁（约数分钟；跳过性能抽查用 SKIP_BENCH=1 bash check.sh）
-bash check.sh
+# 1. 构建编译器（等价于在 pixi 环境中执行 cargo build --manifest-path huzc/Cargo.toml --workspace）
+pixi run build
+
+# 2. 运行工作区单元测试
+pixi run test
+
+# 3. 一键跑完全部门禁（Windows/Linux 通用）
+pixi run check
+
+# 4. 或进入已激活 LLVM 23 环境的交互终端后直接跑 cargo / huzc
+pixi shell
+cargo build --manifest-path huzc/Cargo.toml --workspace --release
+./huzc/target/debug/huzc run huzc/test/cases/01_variables_ops.hz
 ```
 
 | 阶段 | 内容 |
@@ -32,7 +43,7 @@ bash check.sh
 | [4/5] 性能抽查 | release 性能相对 Rust -O 不超过 2.0x |
 | [5/5] 自举对拍 | huzc --dump-tokens vs 自举 hzlex 逐字节一致 |
 
-> Windows 用户请在 Git Bash / MSYS2 / WSL 中运行，并确保 LLVM 的 `llc` / `opt` 已在 `PATH` 中。
+> 如在 `pixi shell` 内直接执行，Windows 用户请使用 Git Bash 跑 `bash check.sh`（或直接用 `pixi run check`，已自动定位 Git Bash）；在 Windows 与 Ubuntu/WSL 共享同一仓库目录时，建议在 Ubuntu 侧配置 `~/.pixi/config.toml` 开启 `detached-environments = true` 避免 `.pixi/` 互相覆盖。
 
 ## 文档导航
 

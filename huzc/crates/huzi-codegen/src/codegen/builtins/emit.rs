@@ -22,7 +22,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(malloc_fn, &[size.into()], tag)
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value()
     }
 

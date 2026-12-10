@@ -74,7 +74,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(cmdline_fn, &[], "w_cmdline")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value();
         let n_slot = self.builder.build_alloca(i32_type, "w_argc").unwrap();
         let wargv = self
@@ -86,7 +86,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value();
 
         // CommandLineToArgvW 返回 NULL 时：保留原样 ANSI 参数。
@@ -327,7 +327,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value()
     }
 

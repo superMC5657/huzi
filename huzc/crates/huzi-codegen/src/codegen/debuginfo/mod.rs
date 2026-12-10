@@ -63,7 +63,7 @@ fn llvm_size_align(ty: BasicTypeEnum) -> (u64, u32) {
             let (elem_size, elem_align) = llvm_size_align(t.get_element_type());
             (elem_size * t.len() as u64, elem_align)
         }
-        BasicTypeEnum::VectorType(_) => (16, 16),
+        BasicTypeEnum::VectorType(_) | BasicTypeEnum::ScalableVectorType(_) => (16, 16),
         BasicTypeEnum::StructType(t) => {
             let mut offset = 0u64;
             let mut align = 1u32;
@@ -333,7 +333,7 @@ impl<'ctx> CodeGen<'ctx> {
             }
             BasicTypeEnum::StructType(st) => self.di_struct_type(st),
             BasicTypeEnum::ArrayType(_) => None,
-            BasicTypeEnum::VectorType(_) => None,
+            BasicTypeEnum::VectorType(_) | BasicTypeEnum::ScalableVectorType(_) => None,
         }
     }
 
@@ -373,7 +373,7 @@ impl<'ctx> CodeGen<'ctx> {
                 BasicTypeEnum::PointerType(_) => "p".to_string(),
                 BasicTypeEnum::StructType(_) => "s".to_string(),
                 BasicTypeEnum::ArrayType(_) => "a".to_string(),
-                BasicTypeEnum::VectorType(_) => "v".to_string(),
+                BasicTypeEnum::VectorType(_) | BasicTypeEnum::ScalableVectorType(_) => "v".to_string(),
             })
             .collect();
         let member_names: Vec<String> = (0..fields.len()).map(|i| format!(".{}", i)).collect();

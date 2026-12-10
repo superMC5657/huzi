@@ -4,12 +4,12 @@
 
 ## 1. 简介
 
-Huzi 是一种简洁、强类型的静态编译型编程语言，语法风格类似 Python，编译后直接生成高效的原生机器代码。`huzc` 是其官方参考编译器，基于 Rust 开发，后端依托 LLVM-18 (inkwell 0.5.0)。
+Huzi 是一种简洁、强类型的静态编译型编程语言，语法风格类似 Python，编译后直接生成高效的原生机器代码。`huzc` 是其官方参考编译器，基于 Rust 开发，后端依托 LLVM-23 (inkwell 0.11.0)。
 
 ## 2. 环境要求
 
-- Rust 1.70+
-- LLVM 18
+- Rust 1.85+
+- LLVM 23.1（推荐在仓库根使用 `pixi install` 自动配置 `llvmdev`、`llvm-tools`、`clang`、`lld`）
 - Windows 10/11 (x86_64) / Linux / macOS
 - `clang` 或 `lld-link` (用于目标代码链接)
 
@@ -20,6 +20,10 @@ Huzi 是一种简洁、强类型的静态编译型编程语言，语法风格类
 ### 3.1 构建编译器
 
 ```bash
+# 推荐：仓库根经 pixi 统一使用 LLVM 23.1 工具链
+pixi run build
+
+# 或在 pixi shell 内（cwd=huzc）
 cargo build --workspace
 cargo build --release
 ```

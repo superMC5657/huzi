@@ -146,7 +146,7 @@ impl<'ctx> CodeGen<'ctx> {
 
         Ok(call_res
             .try_as_basic_value()
-            .left()
+            .basic()
             .unwrap_or_else(|| self.context.i32_type().const_zero().into()))
     }
 
@@ -224,7 +224,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(target_fn, &call_args, "f_call")
             .map_err(|_| HuziError::new_global("Failed to build thunk call"))?;
 
-        if let Some(ret_val) = call_res.try_as_basic_value().left() {
+        if let Some(ret_val) = call_res.try_as_basic_value().basic() {
             self.builder.build_return(Some(&ret_val)).map_err(|_| HuziError::new_global("Failed to build thunk ret"))?;
         } else {
             let zero = self.context.i32_type().const_zero();

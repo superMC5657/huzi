@@ -34,7 +34,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(getchar_fn, &[], "ch")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 getchar 返回 -1。
@@ -155,7 +155,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 scanf 返回 -1。
@@ -199,7 +199,7 @@ impl<'ctx> CodeGen<'ctx> {
             )
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         // 记录 EOF 供 is_eof() 查询：输入结束时 scanf 返回 -1。

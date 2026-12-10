@@ -1,0 +1,32 @@
+[workspace]
+name = "huzi"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64"]
+
+[dependencies]
+llvmdev = "23.1.*"
+llvm-tools = "23.1.*"
+clang = "23.1.*"
+lld = "23.1.*"
+zlib = "*"
+libxml2-devel = "*"
+zstd = "*"
+
+[target.win-64.activation]
+scripts = ["huzc/pixi-win-activate.bat"]
+
+[target.win-64.activation.env]
+LLVM_SYS_231_PREFIX = "%CONDA_PREFIX%\\Library"
+LLVM_HOME = "%CONDA_PREFIX%\\Library"
+
+[target.linux-64.activation.env]
+LLVM_SYS_231_PREFIX = "$CONDA_PREFIX"
+LLVM_HOME = "$CONDA_PREFIX"
+
+[tasks]
+build = "cargo build --manifest-path huzc/Cargo.toml --workspace"
+test = "cargo test --manifest-path huzc/Cargo.toml --workspace"
+check = "bash check.sh"
+
+[target.win-64.tasks]
+check = "pwsh -NoProfile -Command '& (Join-Path (Split-Path (Split-Path (Get-Command git).Source)) bin\\bash.exe) check.sh'"

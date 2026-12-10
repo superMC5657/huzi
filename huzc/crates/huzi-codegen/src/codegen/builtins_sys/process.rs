@@ -21,7 +21,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(getenv_fn, &[key.into()], "getenv_call")
             .unwrap()
             .try_as_basic_value()
-            .left()
+            .basic()
             .unwrap()
             .into_pointer_value();
 
@@ -59,7 +59,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(localtime_fn, &[ts_alloca.into()], "localtime_call")
             .unwrap()
             .try_as_basic_value()
-            .left()
+            .basic()
             .unwrap()
             .into_pointer_value();
 
@@ -187,7 +187,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(realloc_fn, &[cur_buf.into(), new_cap.into()], "grown_buf")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value();
         self.builder.build_store(buf_alloca, grown_buf).unwrap();
         self.builder.build_store(cap_alloca, new_cap).unwrap();
@@ -221,7 +221,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(fread_fn, &[dst_ptr.into(), one_i64.into(), chunk_size_i64.into(), pipe.into()], "n_read")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let n_read_i32 = self.builder.build_int_cast(n_read, i32_t, "n_read_i32").unwrap();
         let has_bytes = self.builder.build_int_compare(inkwell::IntPredicate::SGT, n_read_i32, i32_t.const_int(0, false), "has_bytes").unwrap();
@@ -269,7 +269,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
         let pipe = pipe_call
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_pointer_value();
 
         let function = self.current_function()?;
@@ -336,7 +336,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap();
         let raw_status = close_call
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
 
         let exit_code = if cfg!(windows) {

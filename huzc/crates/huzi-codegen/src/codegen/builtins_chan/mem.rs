@@ -160,7 +160,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strlen_fn, &[msg.into()], "chan_msg_len")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let one = self.context.i32_type().const_int(1, false);
         let size = self

@@ -39,7 +39,7 @@ impl<'ctx> CodeGen<'ctx> {
                     "print_empty",
                 )
                 .unwrap();
-            return Ok(call.try_as_basic_value().unwrap_left());
+            return Ok(call.try_as_basic_value().unwrap_basic());
         }
 
         let mut format_string = String::new();
@@ -257,7 +257,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(printf_fn, &call_args, "print_call")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
     }
 
     /// 落盘待定的标量片段(无换行),清空缓冲。

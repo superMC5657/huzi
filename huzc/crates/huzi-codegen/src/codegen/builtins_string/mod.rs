@@ -64,7 +64,7 @@ impl<'ctx> CodeGen<'ctx> {
                 .build_call(strlen_fn, &[ptr.into()], "len")
                 .unwrap()
                 .try_as_basic_value()
-                .unwrap_left()
+                .unwrap_basic()
                 .into_int_value();
             arg_ptrs.push(ptr);
             arg_lens.push(len);

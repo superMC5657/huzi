@@ -36,7 +36,7 @@ impl<'ctx> CodeGen<'ctx> {
                 .build_call(fabs_fn, &[arg_f64.into()], "abs_result")
                 .unwrap()
                 .try_as_basic_value()
-                .unwrap_left();
+                .unwrap_basic();
             Ok(result)
         } else {
             Err(HuziError::new_global("abs() requires a numeric argument"))
@@ -64,7 +64,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(f, &[arg_f64.into()], "libm_result")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left();
+            .unwrap_basic();
 
         Ok(result)
     }
@@ -83,7 +83,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(pow_fn, &[base_f64.into(), exp_f64.into()], "pow_result")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left();
+            .unwrap_basic();
 
         Ok(result)
     }

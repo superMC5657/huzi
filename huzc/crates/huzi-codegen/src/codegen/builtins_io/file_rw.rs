@@ -50,7 +50,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(ftell_fn, &[file.into()], "rf_size")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         self.emit_void_call(fseek_fn, &[
             file.into(),
@@ -73,7 +73,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(fread_fn, &[buf.into(), one64.into(), size64.into(), file.into()], "rf_n")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let term = unsafe {
             self.builder
@@ -130,7 +130,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(strlen_fn, &[content.into()], "wf_len")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let len64 = self
             .builder
@@ -141,7 +141,7 @@ impl<'ctx> CodeGen<'ctx> {
             .build_call(fwrite_fn, &[content.into(), one64.into(), len64.into(), file.into()], "wf_n")
             .unwrap()
             .try_as_basic_value()
-            .unwrap_left()
+            .unwrap_basic()
             .into_int_value();
         let all_written = self
             .builder
