@@ -87,7 +87,7 @@ def build_boot(huzc, proj_rel, out):
 def resolve_binaries():
     huzc = resolve_huzc()
     if huzc is None:
-        note(False, "binaries", "huzc missing (先跑 check.sh [1/10] 或 cargo build)")
+        note(False, "binaries", "huzc missing (先跑 check.sh [1/12] 或 cargo build)")
         return None
     hzast = os.environ.get("HZAST_BIN", "") or exe_default(os.path.join("huzc-hz", "target", "hzast"))
     hzparse = os.environ.get("HZPARSE_BIN", "") or exe_default(os.path.join("huzc-hz", "target", "hzparse"))

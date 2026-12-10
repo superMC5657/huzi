@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# hzir_diff.py -- huzc 直编译与 hzir JSON-lower 双编译 stdout 对拍（已接入 check.sh [10/10]）。
+# hzir_diff.py -- huzc 直编译与 hzir JSON-lower 双编译 stdout 对拍（已接入 check.sh [11/12]）。
 #
 # 用法:
 #   python huzc-hz/test/hzir_diff.py <huzc-bin> <hzir-bin>

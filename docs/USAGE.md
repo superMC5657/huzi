@@ -250,7 +250,7 @@ python test/bench_compare.py
 # 方式二：cwd=huzc 经回归脚本顺带跑
 RUN_BENCH=1 bash test.sh
 
-# 方式三：cwd=仓库根 经统一门禁跑（含 [4/10] 性能抽查；仓库根请用 huzc/test/... 路径）
+# 方式三：cwd=仓库根 经统一门禁跑（含 [4/12] 性能抽查；仓库根请用 huzc/test/... 路径）
 bash check.sh
 python huzc/test/bench_compare.py
 RUN_BENCH=1 bash huzc/test.sh

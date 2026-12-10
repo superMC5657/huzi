@@ -223,7 +223,7 @@ fn check_one(name: str, ir: str, ll: str, exe: str, want: str) -> i32 {
         print("write fail ", name)
         return 1
     }
-    let c1 = concat("clang ", ll)
+    let c1 = concat("clang -Wno-override-module ", ll)
     let c2 = concat(c1, " -o ")
     let cmd = concat(c2, exe)
     let br = process_run(cmd)

@@ -12,7 +12,7 @@
   parser 4 内置负例 / parse-ast 内置正超例 / hzir 3 对拍 + 5 模板用例。
 - `split_lines.json`：行切分规则 + 十六进制向量（参照本为 `dump_diff.py split_lines`）。
 - `pipeline.json`：管线深模块（lex→parse→parse_ast→symbols_json→symbols_eval→lower 六阶段的表/适配器/计数 + P1 探针引用；`neg_json` 为 `check.sh` P3 超集 JSON 的逐字抄录归家）。
-- `contract_check.py`：唯一校验器（表↔生产者一致 + 三回声字节一致 + `agree.pipeline.*` 六阶段锁），`check.sh [11/10]` 调用它。
+- `contract_check.py`：唯一校验器（表↔生产者一致 + 三回声字节一致 + `agree.pipeline.*` 六阶段锁），`check.sh [12/12]` 调用它。
 
 ## 保持冻结的（不在此改）
 

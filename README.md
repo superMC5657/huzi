@@ -38,18 +38,18 @@ cargo build --manifest-path huzc/Cargo.toml --workspace --release
 
 | 阶段 | 内容 |
 |------|------|
-| [1/10] 编译器回归 | 构建 + 示例与负例测试（`huzc/test.sh`） |
-| [2/10] 标准库自测 | 自举标准库自测（`huzi-src/test.sh`） |
-| [3/10] 格式化门禁 | 检查示例代码格式（`huzc fmt --check huzc/test/cases`） |
-| [4/10] 性能抽查 | release 性能相对 Rust -O 不超过 2.0x |
-| [5/10] 词法对拍 | `huzc --dump-tokens` vs 自举 `hzlex` 逐字节一致 |
-| [6/10] 语法对拍 | `huzc --dump-parse-stats` vs 自举 `hzparse` 统计与首错对拍 |
-| [7/10] AST 对拍 | `huzc --ast-json-test` vs 自举 `hzast --dump-json` 37 项对拍 |
-| [7b] 求值对拍 | `huzc` 原生编译 vs 自举 `hzast --dump-eval` 20 行对拍 |
-| [8/10] 前端落盘对拍 | `huzc --dump-ast-json` vs `hzparse --dump-ast-json` P1 子集对拍 |
-| [9/10] P3 文件模式 | `hzast --dump-json -i` P3 文件模式回环与回归 |
-| [10/10] IR 对拍 | `huzc` 直编译 vs 自举 `hzir` 13 模板 + 3 JSON-lower 对拍 |
-| [11/10] 契约门禁 | Canonical JSON / 管线六表三方一致性校验（`contract_check.py`） |
+| [1/12] 编译器回归 | 构建 + 示例与负例测试（`huzc/test.sh`） |
+| [2/12] 标准库自测 | 自举标准库自测（`huzi-src/test.sh`） |
+| [3/12] 格式化门禁 | 检查示例代码格式（`huzc fmt --check huzc/test/cases`） |
+| [4/12] 性能抽查 | release 性能相对 Rust -O 不超过 2.0x |
+| [5/12] 词法对拍 | `huzc --dump-tokens` vs 自举 `hzlex` 逐字节一致 |
+| [6/12] 语法对拍 | `huzc --dump-parse-stats` vs 自举 `hzparse` 统计与首错对拍 |
+| [7/12] AST 对拍 | `huzc --ast-json-test` vs 自举 `hzast --dump-json` 37 项对拍 |
+| [8/12] 求值对拍 | `huzc` 原生编译 vs 自举 `hzast --dump-eval` 20 行对拍 |
+| [9/12] 前端落盘对拍 | `huzc --dump-ast-json` vs `hzparse --dump-ast-json` P1 子集对拍 |
+| [10/12] P3 文件模式 | `hzast --dump-json -i` P3 文件模式回环与回归 |
+| [11/12] IR 对拍 | `huzc` 直编译 vs 自举 `hzir` 13 模板 + 3 JSON-lower 对拍 |
+| [12/12] 契约门禁 | Canonical JSON / 管线六表三方一致性校验（`contract_check.py`） |
 
 > 如在 `pixi shell` 内直接执行，Windows 用户请使用 Git Bash 跑 `bash check.sh`（或直接用 `pixi run check`，已自动定位 Git Bash）；在 Windows 与 Ubuntu/WSL 共享同一仓库目录时，建议在 Ubuntu 侧配置 `~/.pixi/config.toml` 开启 `detached-environments = true` 避免 `.pixi/` 互相覆盖。
 

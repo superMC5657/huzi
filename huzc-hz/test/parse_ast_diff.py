@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# parse_ast_diff.py -- huzc --dump-ast-json -i 与自举 hzparse --dump-ast-json -i 的 P1 对拍（已接入 check.sh [8/10]）。
+# parse_ast_diff.py -- huzc --dump-ast-json -i 与自举 hzparse --dump-ast-json -i 的 P1 对拍（已接入 check.sh [9/12]）。
 #
 # 用法:
 #   python huzc-hz/test/parse_ast_diff.py <huzc-bin> <hzparse-bin>
