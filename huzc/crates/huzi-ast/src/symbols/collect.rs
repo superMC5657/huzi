@@ -20,6 +20,7 @@ pub(super) fn collect_fn(span: Span, f: &FnStmt, out: &mut Vec<Symbol>) {
     collect_block(&f.body, out);
 }
 
+/// 登记 `struct` 符号（含泛型形参签名）。
 pub(super) fn collect_struct(span: Span, d: &StructDef, out: &mut Vec<Symbol>) {
     let type_params = if d.type_params.is_empty() {
         String::new()
@@ -34,6 +35,7 @@ pub(super) fn collect_struct(span: Span, d: &StructDef, out: &mut Vec<Symbol>) {
     });
 }
 
+/// 登记 `enum` 符号及其全部变体符号。
 pub(super) fn collect_enum(span: Span, d: &EnumDef, out: &mut Vec<Symbol>) {
     let type_params_str = if d.type_params.is_empty() {
         String::new()
@@ -114,6 +116,7 @@ pub(super) fn collect_block(block: &Block, out: &mut Vec<Symbol>) {
     }
 }
 
+/// 展开 `let` 绑定名（跳过 `_`）并登记变量符号。
 pub(super) fn collect_let_symbols(span: Span, l: &LetStmt, out: &mut Vec<Symbol>) {
     for (name, mutable) in l.bound_names() {
         if name == "_" {

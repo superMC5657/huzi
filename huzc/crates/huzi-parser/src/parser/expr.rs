@@ -236,7 +236,7 @@ impl Parser {
 
     /// 后缀阶段之一：下标 `base[index]`。
     fn parse_index_suffix(&mut self, base: Expr) -> Result<Expr> {
-        self.advance(); // consume '['
+        self.advance();
         let index = self.parse_expression()?;
         self.expect(&Token::RBracket, "Expected ']' after index")?;
         Ok(Expr::ArrayIndex(ArrayIndexExpr {

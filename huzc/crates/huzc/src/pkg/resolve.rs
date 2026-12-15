@@ -3,7 +3,7 @@
 //! 说明:模块文件查找仍按 `vendor/<pkg>/<version>/` 精确目录行为,
 //! 版本“选哪一份”由 `resolve_closure` 最高满足求解 + `fetch` 落盘决定
 //! (逐包取最高满足版本,冲突直接报错,不做自动升级)。
-//! M2:有锁时优先读锁选定版本目录,无锁/锁目录缺失回退降序(兼容旧工程)。
+//! 有锁时优先读锁选定版本目录,无锁或锁目录缺失时回退降序（兼容未锁工程）。
 
 use super::lock::{lock_path_for, read_lock_file};
 use super::manifest::parse_manifest;

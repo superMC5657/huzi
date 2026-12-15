@@ -1,4 +1,4 @@
-# parser/p1json —— P1 落盘 JSON 转义/拼装（对标 hzast json.hz + ast_json.rs:10-28）。
+# parser/p1json —— P1 落盘 JSON 转义/拼装（对标 hzast json.hz + ast_json/mod.rs escape）。
 # 仅 5 种转义，键序固定，紧凑无空白；超子集由调用方判非零，本文件不判子集。
 fn p1_escape(s: str) -> str {
     let n = len(s)
@@ -58,7 +58,7 @@ fn p1_join(parts: vec<str>) -> str {
     return concat(res, "]")
 }
 
-# P3 复合值 JSON 形状（键序固定，与 hzast json.hz + ast_json.rs 同序；只拼装不判子集）。
+# P3 复合值 JSON 形状（键序固定，与 hzast json.hz + ast_json/expr.rs 同序；只拼装不判子集）。
 fn p1_tuple_json(elems: vec<str>) -> str {
     return concat("{\"kind\":\"tuple\",\"elems\":", p1_join(elems), "}")
 }
@@ -79,7 +79,7 @@ fn p1_try_json(inner: str) -> str {
     return concat("{\"kind\":\"try\",\"expr\":", inner, "}")
 }
 
-# P3b 结构/字段/方法/fstring JSON 形状（键序与 hzast json.hz + ast_json.rs 同序）。
+# P3b 结构/字段/方法/fstring JSON 形状（键序与 hzast json.hz + ast_json/* 同序）。
 fn p1_struct_json(name: str, fields: vec<str>) -> str {
     return concat("{\"kind\":\"struct\",\"name\":", p1_quoted(name), ",\"fields\":", p1_join(fields), "}")
 }
@@ -104,7 +104,7 @@ fn p1_type_json(name: str, args: vec<str>) -> str {
     return concat("{\"kind\":\"type\",\"name\":", p1_quoted(name), ",\"args\":", p1_join(args), "}")
 }
 
-# P3c match/closure JSON 形状（键序与 hzast json.hz + ast_json.rs 同序；只拼装不判子集）。
+# P3c match/closure JSON 形状（键序与 hzast json.hz + ast_json/match_closure.rs 同序；只拼装不判子集）。
 fn p1_variant_pat_json(full: str, bindings: vec<str>) -> str {
     return concat("{\"kind\":\"variant\",\"name\":", p1_quoted(full), ",\"bindings\":", p1_strs(bindings), "}")
 }

@@ -10,6 +10,7 @@ use self::collect::{
     collect_block, collect_enum, collect_fn, collect_let_symbols, collect_struct,
 };
 
+/// AST 符号表的符号分类。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SymbolKind {
     Function,

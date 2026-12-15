@@ -1,4 +1,4 @@
-# parser/p1stmt —— P1 子集语句/块（JSON 直出，仅 Stmt7，对标 ast_json.rs:125-226）。
+# parser/p1stmt —— P1 子集语句/块（JSON 直出，仅 Stmt7，对标 ast_json/stmt.rs）。
 # `assign/print` 折叠与 Rust 同形；`elif/for/裸块/复赋值` 等一律失败（超集非零）。
 import cursor
 import typ

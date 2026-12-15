@@ -1,4 +1,4 @@
-# parser/p1prog —— P1 程序/函数（JSON 直出，对标 ast_json.rs:228-283 program_to_json）。
+# parser/p1prog —— P1 程序/函数（JSON 直出，对标 ast_json/mod.rs program_to_json）。
 # `fns` 为除 `main` 外顶层 fn；`main` 为 main 体或顶层非 fn 语句（有 main 体则优先）。
 import cursor
 import typ

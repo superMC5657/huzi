@@ -271,7 +271,7 @@ fn expr_closure(params: vec<str>, body: Box<Expr>) -> Box<Expr> {
     return box(Expr { kind: "closure", op: "", name: "", num_val: 0, bool_val: false, str_val: "", left: body, right: null, args: vec<Box<Expr>>(), field_names: params, match_arms: vec<Box<MatchArm>>() })
 }
 
-# P3b 类型：只存 name+args（不求解不检查，与 ast_json.rs type_to_json 同键序）。
+# P3b 类型：只存 name+args（不求解不检查，与 ast_json/types.rs type_to_json 同键序）。
 struct TypeRef {
     name: str,
     args: vec<Box<TypeRef>>,

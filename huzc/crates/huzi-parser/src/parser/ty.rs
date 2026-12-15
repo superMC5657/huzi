@@ -31,7 +31,7 @@ impl Parser {
     }
 
     fn parse_array_type(&mut self) -> Result<Type> {
-        self.advance(); // consume '['
+        self.advance();
         let elem_type = self.parse_type()?;
         self.expect(&Token::Semi, "Expected ';' in array type")?;
         let size = self.expect_integer("Expected array size")? as usize;
@@ -40,7 +40,7 @@ impl Parser {
     }
 
     fn parse_tuple_type(&mut self) -> Result<Type> {
-        self.advance(); // consume '('
+        self.advance();
         if self.check(&Token::RParen) {
             self.advance();
             return Ok(Type::Unit);
@@ -52,7 +52,7 @@ impl Parser {
 
     /// 解析函数/闭包类型：`fn(T1, T2) -> Ret`
     fn parse_fn_type(&mut self) -> Result<Type> {
-        self.advance(); // consume 'fn'
+        self.advance();
         self.expect(&Token::LParen, "Expected '(' after 'fn' in function type")?;
         let param_types =
             self.parse_comma_separated(&Token::RParen, false, |p, _| p.parse_type())?;
@@ -96,7 +96,7 @@ impl Parser {
     /// 结构体、泛型形参或嵌套 `Box<..>`(递归,最内层须为具名结构体或形参);
     /// 词法上 `>>` 为两个 `Greater`,内外层各消费一个。
     fn parse_box_type(&mut self) -> Result<Type> {
-        self.advance(); // consume '<'
+        self.advance();
         let inner = self.parse_type()?;
         match &inner {
             Type::Named(_) | Type::Box(_) | Type::Generic(_) | Type::Applied(..) => {}
@@ -113,7 +113,7 @@ impl Parser {
 
     /// 解析具名类型后的 `<T1, T2, ...>` 参数化类型(如 `Stack<i32>`, `vec<i32>`)。
     fn parse_applied_type(&mut self, name: String) -> Result<Type> {
-        self.advance(); // consume '<'
+        self.advance();
         let args = self.parse_comma_separated(&Token::Greater, true, |p, _| p.parse_type())?;
         self.expect(&Token::Greater, "Expected '>' after type arguments")?;
         if args.is_empty() {

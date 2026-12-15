@@ -1,4 +1,4 @@
-# parser/p1p3c —— P3c 落盘（match/closure，JSON 直出，对标 ast_json.rs match_closure）。
+# parser/p1p3c —— P3c 落盘（match/closure，JSON 直出，对标 ast_json/match_closure.rs）。
 # 字面量/变体形状臂 + 守卫 + 无捕获闭包；变量/通配/空臂/类型/块体一律失败（超集非零）。
 # 与 p1expr/p1stmt 互递归（沿用 atom/expr 循环模式）。
 import cursor

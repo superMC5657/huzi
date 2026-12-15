@@ -175,7 +175,7 @@ fn dump_p3b_struct() -> i32 {
     return 0
 }
 
-# P3b 类型打印：只序列化（TypeRef name+args，与 ast_json.rs type_to_json 同串）。
+# P3b 类型打印：只序列化（TypeRef name+args，与 ast_json/types.rs type_to_json 同串）。
 fn dump_p3b_types() -> i32 {
     print(concat("type_atom=", json::type_to_json(ast::type_atom("i32"))))
     let mut targs = vec<Box<TypeRef>>()

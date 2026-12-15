@@ -1,4 +1,4 @@
-# parser/p1p3b —— P3b 落盘（struct/field/method，JSON 直出，对标 ast_json.rs）。
+# parser/p1p3b —— P3b 落盘（struct/field/method，JSON 直出，对标 ast_json/expr.rs 与 types.rs）。
 # 后缀 `.` 链 + 结构体字面量；与 p1expr 互递归（沿用 atom/expr 循环模式）。
 # fstring 因词法层 `f` 前缀已丢弃（见 lexer.hz is_fstr），本文件不判，仍走 string。
 import cursor

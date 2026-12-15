@@ -36,7 +36,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("scanf", scanf_fn, None);
 
-        // 用于 read_line 的 getchar
         let getchar_fn = self.context.i32_type().fn_type(&[], false);
         self.module.add_function("getchar", getchar_fn, None);
     }
@@ -67,7 +66,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("free", free_fn, None);
 
-        // 用于 to_string 的 sprintf
         let sprintf_fn = self.context.i32_type().fn_type(
             &[
                 self.context.ptr_type(AddressSpace::default()).into(),
@@ -77,7 +75,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("sprintf", sprintf_fn, None);
 
-        // 用于获取字符串长度的 strlen
         let strlen_fn = self.context.i32_type().fn_type(
             &[self
                 .context
@@ -100,7 +97,6 @@ impl<'ctx> CodeGen<'ctx> {
 
     /// 解析与环境:strtoll/strtod/getenv/localtime/strftime。
     fn declare_parse_env(&mut self) {
-        // 用于 parse_int 的 strtoll
         let strtoll_fn = self.context.i64_type().fn_type(
             &[
                 self.context.ptr_type(AddressSpace::default()).into(),
@@ -111,7 +107,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("strtoll", strtoll_fn, None);
 
-        // 用于 parse_float 的 strtod
         let strtod_fn = self.context.f64_type().fn_type(
             &[
                 self.context.ptr_type(AddressSpace::default()).into(),
@@ -121,7 +116,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("strtod", strtod_fn, None);
 
-        // 用于 env_get 的 getenv
         let getenv_fn = self.context.ptr_type(AddressSpace::default()).fn_type(
             &[self.context.ptr_type(AddressSpace::default()).into()],
             false,
@@ -156,7 +150,6 @@ impl<'ctx> CodeGen<'ctx> {
         );
         self.module.add_function("exit", exit_fn, None);
 
-        // 用于伪随机数的 rand/srand
         let rand_fn = self.context.i32_type().fn_type(&[], false);
         self.module.add_function("rand", rand_fn, None);
         let srand_fn = self

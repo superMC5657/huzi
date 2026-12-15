@@ -263,7 +263,7 @@ fn struct_fields_to_json(names: vec<str>, vals: vec<Box<Expr>>) -> str {
     return concat(res, "]")
 }
 
-# P3b 类型：只存 name+args（不求解不检查，与 ast_json.rs type_to_json 同键序）。
+# P3b 类型：只存 name+args（不求解不检查，与 ast_json/types.rs type_to_json 同键序）。
 fn type_to_json(t: Box<TypeRef>) -> str {
     return concat("{\"kind\":\"type\",\"name\":", json_quoted(t.name), ",\"args\":", types_to_json(t.args), "}")
 }

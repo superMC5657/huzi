@@ -8,7 +8,7 @@ impl Parser {
         if !self.check(&Token::Less) {
             return Ok(Vec::new());
         }
-        self.advance(); // consume '<'
+        self.advance();
         if self.check(&Token::Greater) {
             return Err(self.error("Expected type parameter name between '<' and '>'"));
         }

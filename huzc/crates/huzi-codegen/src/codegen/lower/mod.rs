@@ -134,16 +134,15 @@ impl Lowerer {
                 self.collect_module_templates(&m.name, prog)?;
             }
         }
-        // impl 方法模板:原管线中它们以脱糖生成的顶层函数形态(无模块前缀)
-        // 进入单态化收集;此处直接从 impl 块读取,顺序与原生成顺序一致。
+        // impl 方法模板直接从 impl 块读取并按声明顺序进入单态化收集。
         self.collect_impl_method_templates(program, modules)?;
         self.collect_templates(program)?;
         Ok(())
     }
 
-    /// 补收集 impl 方法中的函数模板(裸名登记,与无前缀收集分支同义)。
-    /// 登记键为脱糖生成的修饰名(`Target__method`),登记前先做与原管线一致的
-    /// `Self` 改写,否则 `Self` 会泄漏进模板并被模板校验拒绝。
+    /// 补收集 impl 方法中的函数模板（无模块前缀的裸名登记）。
+    /// 登记键为脱糖后的修饰名(`Target__method`),登记前先做 `Self` 改写,
+    /// 否则 `Self` 会泄漏进模板并被模板校验拒绝。
     fn collect_impl_method_templates(
         &mut self,
         program: &Program,
@@ -195,7 +194,7 @@ impl Lowerer {
     }
 
     /// 唯一改写遍:单遍语句循环,逐条先脱糖后单态化。
-    /// 优先级与原管线一致:trait 改写按 生成函数→模块→主程序,
+    /// 处理顺序:trait 改写按 生成函数→模块→主程序,
     /// 泛型改写按 模块→生成函数→主程序。
     fn rewrite(&mut self, program: &Program, modules: &mut [ModuleCode]) -> Result<Program> {
         let mut generated = self.generate_impl_functions(program, modules)?;

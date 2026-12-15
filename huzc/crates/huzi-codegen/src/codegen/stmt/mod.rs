@@ -129,6 +129,7 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(return_type)
     }
 
+    /// 按声明顺序绑定当前函数的全部形参槽位。
     fn bind_fn_params(&mut self, stmt: &FnStmt, function: FunctionValue<'ctx>, span: Span) -> Result<()> {
         for (i, param) in stmt.params.iter().enumerate() {
             self.bind_fn_param(param, function, i, span)?;

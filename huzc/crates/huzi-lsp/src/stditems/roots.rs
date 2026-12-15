@@ -1,7 +1,7 @@
 //! 模块入口探查与候选根(纯磁盘探查,失败返回 `None`/空表,不抛错)。
 //!
 //! 薄适配器:顺序表与探查单一定义于 `huzi_resolve`,此处只注入 LSP 的
-//! 最小 `lib_entry` 行解析器(与存量语义一致)并按既有顺序组合候选根。
+//! 最小 `lib_entry` 行解析器并按顺序组合候选根。
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,7 @@ use tower_lsp_server::ls_types::Uri;
 
 use huzi_resolve::{EXE_PROBE_SUBS, HOME_PROBE_SUBS, HUZI_SRC_SUBS, STD_LIB_RELS, Fs};
 
-/// OS 注入的 FS 视图:`lib_entry` 用 LSP 存量最小行解析(与旧版一致)。
+/// OS 注入的 FS 视图:`lib_entry` 使用 LSP 的最小行解析器。
 fn lsp_read_text(path: &Path) -> Option<String> {
     std::fs::read_to_string(path).ok()
 }
@@ -62,7 +62,7 @@ pub(crate) fn module_file_roots(current_uri: Option<&Uri>) -> Vec<PathBuf> {
     roots
 }
 
-/// 标准库根:HUZI_LIB → 可执行文件旁 → 家目录(与存量跳转顺序一致)。
+/// 标准库根:HUZI_LIB → 可执行文件旁 → 家目录。
 fn std_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
     if let Ok(lib) = std::env::var("HUZI_LIB") {
