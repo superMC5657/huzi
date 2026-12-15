@@ -173,12 +173,12 @@ pub struct IfStmt {
     pub else_branch: Option<Block>,
 }
 
-/// `for` 循环的迭代来源:整数范围或数组。
+/// `for` 循环的迭代来源:整数范围或序列。
 #[derive(Debug, Clone)]
 pub enum ForSource {
     /// 范围迭代：`for i in start..end`
     Range { start: Expr, end: Expr },
-    /// `for x in arr`(数组变量/结构体字段,长度编译期已知)
+    /// `for x in seq`（定长数组、Vec 或字符串）
     Array(Expr),
 }
 

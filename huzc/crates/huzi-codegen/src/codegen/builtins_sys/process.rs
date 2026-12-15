@@ -1,4 +1,4 @@
-//! 环境与子进程:`env_get`/`localtime`/`process_run` 及管道读取。(自 `builtins_sys.rs` 纯搬移,零逻辑变化)。
+//! 环境与子进程:`env_get`/`localtime`/`process_run` 及管道读取。
 
 use super::super::CodeGen;
 use huzi_ast::Expr;
@@ -137,7 +137,6 @@ impl<'ctx> CodeGen<'ctx> {
     }
 
     /// 创建管道读取循环的 5 个基本块(循环/扩容/读取/累计/收尾),并跳入循环。
-    /// (自 `read_pipe_to_string` 提炼,块创建与入循环分支逐行原样搬移,零逻辑变化。)
     fn make_pipe_blocks(
         &mut self,
     ) -> Result<(
@@ -158,8 +157,7 @@ impl<'ctx> CodeGen<'ctx> {
         Ok((loop_bb, grow_bb, read_bb, check_bb, done_bb))
     }
 
-    /// 管道读循环的扩容分支:容量翻倍并 `realloc`,随后跳到读取分支。
-    /// (自 `read_pipe_to_string` 提炼,分支体逐行原样搬移,零逻辑变化。调用时 builder 已定位到 `grow_bb` 末尾。)
+    /// 管道读循环的扩容分支:容量翻倍并 `realloc`,随后跳到读取分支(调用时 builder 已定位到 `grow_bb` 末尾)。
     fn emit_pipe_grow_block(
         &mut self,
         buf_alloca: PointerValue<'ctx>,
@@ -180,8 +178,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.builder.build_unconditional_branch(read_bb).unwrap();
     }
 
-    /// 管道读循环的读取分支:从当前尾部追加读入最多一个块,返回本次字节数。
-    /// (自 `read_pipe_to_string` 提炼,分支体逐行原样搬移,零逻辑变化。调用时 builder 已定位到 `read_bb` 末尾。)
+    /// 管道读循环的读取分支:从当前尾部追加读入最多一个块,返回本次字节数(调用时 builder 已定位到 `read_bb` 末尾)。
     #[allow(clippy::too_many_arguments)]
     fn emit_pipe_read_block(
         &mut self,
@@ -211,8 +208,7 @@ impl<'ctx> CodeGen<'ctx> {
         n_read_i32
     }
 
-    /// 管道读取收尾:在有效载荷末尾补 NUL 并返回堆字符串指针。
-    /// (自 `read_pipe_to_string` 提炼,收尾体逐行原样搬移,零逻辑变化。调用时 builder 已定位到 `done_bb` 末尾。)
+    /// 管道读取收尾:在有效载荷末尾补 NUL 并返回堆字符串指针(调用时 builder 已定位到 `done_bb` 末尾)。
     fn finish_pipe_string(
         &mut self,
         buf_alloca: PointerValue<'ctx>,
@@ -272,8 +268,7 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(self.builder.build_load(tup_ty, res_alloca, "proc_tuple").unwrap())
     }
 
-    /// `process_run` 的管道打开失败分支:返回 `(-1, "")` 并跳到收尾块。
-    /// (自 `compile_process_run` 提炼,分支体逐行原样搬移,零逻辑变化。调用时不预设 builder 位置,内部先定位到 `fail_bb`。)
+    /// `process_run` 的管道打开失败分支:返回 `(-1, "")` 并跳到收尾块(内部先定位到 `fail_bb`)。
     fn emit_process_fail_branch(
         &mut self,
         tup_ty: StructType<'ctx>,
@@ -293,8 +288,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.builder.build_unconditional_branch(done_bb).unwrap();
     }
 
-    /// `process_run` 的成功分支:排空管道、关闭并解码退出码、落盘 `(code, output)`。
-    /// (自 `compile_process_run` 提炼,分支体逐行原样搬移,零逻辑变化。调用时不预设 builder 位置,内部先定位到 `ok_bb`。)
+    /// `process_run` 的成功分支:排空管道、关闭并解码退出码、落盘 `(code, output)`(内部先定位到 `ok_bb`)。
     fn emit_process_ok_result(
         &mut self,
         pipe: PointerValue<'ctx>,

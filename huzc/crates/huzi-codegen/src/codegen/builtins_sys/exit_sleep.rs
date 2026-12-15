@@ -1,4 +1,4 @@
-//! 退出/断言/睡眠:`exit`/`panic`/`sleep_ms`。(自 `builtins_sys.rs` 纯搬移,零逻辑变化)。
+//! 退出/断言/睡眠:`exit`/`panic`/`sleep_ms`。
 
 use super::super::CodeGen;
 use huzi_ast::Expr;

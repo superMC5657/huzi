@@ -1,4 +1,4 @@
-//! split 计数与填充:段数统计、逐段拷贝落盘、空/正常分支发射。(自 `builtins_string_util.rs` 纯搬移,零逻辑变化)。
+//! split 计数与填充:段数统计、逐段拷贝落盘、空/正常分支发射。
 
 use super::super::CodeGen;
 use huzi_error::Result;

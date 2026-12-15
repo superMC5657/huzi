@@ -1,5 +1,4 @@
 //! 向量合成（表达式/语句/程序合成 + ID 分发子函数）。
-//! 纯搬移自 `ast_json.rs`，逻辑逐行原样，仅可见性提升为 `pub(crate)`，跨模块引用加前缀。
 use huzi_ast::{BinOp, Block, Expr, FnStmt, Literal, Stmt, Type, UnOp};
 
 pub(crate) fn synth_span(stmt: Stmt) -> huzi_ast::Spanned<Stmt> {

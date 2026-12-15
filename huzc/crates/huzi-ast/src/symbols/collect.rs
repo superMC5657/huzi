@@ -20,7 +20,6 @@ pub(super) fn collect_fn(span: Span, f: &FnStmt, out: &mut Vec<Symbol>) {
     collect_block(&f.body, out);
 }
 
-/// 登记一个 `struct` 定义。
 pub(super) fn collect_struct(span: Span, d: &StructDef, out: &mut Vec<Symbol>) {
     let type_params = if d.type_params.is_empty() {
         String::new()
@@ -35,7 +34,6 @@ pub(super) fn collect_struct(span: Span, d: &StructDef, out: &mut Vec<Symbol>) {
     });
 }
 
-/// 登记一个 `enum` 定义及其全部变体。
 pub(super) fn collect_enum(span: Span, d: &EnumDef, out: &mut Vec<Symbol>) {
     let type_params_str = if d.type_params.is_empty() {
         String::new()
@@ -116,7 +114,6 @@ pub(super) fn collect_block(block: &Block, out: &mut Vec<Symbol>) {
     }
 }
 
-/// 收集 `let` 语句定义的局部变量符号。
 pub(super) fn collect_let_symbols(span: Span, l: &LetStmt, out: &mut Vec<Symbol>) {
     for (name, mutable) in l.bound_names() {
         if name == "_" {

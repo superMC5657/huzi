@@ -1,4 +1,4 @@
-//! stditems 单测:入口探查与补全项(纯搬移自 `stditems.rs`,与实现同级锁定)。
+//! stditems 单测:入口探查与补全项。
 
 use super::*;
 use std::path::PathBuf;

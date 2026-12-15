@@ -5,7 +5,6 @@
 //! `exit` 在 Huzi 层返回整数 0,仅为兼容表达式位置,无实际返回值。
 //!
 //! 子模块:`exit_sleep`(退出/断言/睡眠)、`process`(环境/时间格式化/子进程)。
-//! (目录化自 `builtins_sys.rs` 纯搬移,零逻辑变化。)
 
 mod exit_sleep;
 mod process;

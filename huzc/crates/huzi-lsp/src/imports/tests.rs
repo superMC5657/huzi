@@ -1,10 +1,8 @@
-//! 跳转单测(纯搬移自 `imports.rs`,与实现同级锁定)。
+//! 跳转单测。
 
 use super::*;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
-
-/// 相对路径映射单一定義于共享 `huzi_resolve::import_to_rel`,此处直接复用锁定。
 
 /// 并行安全的唯一临时目录。
 fn unique_dir(tag: &str) -> PathBuf {

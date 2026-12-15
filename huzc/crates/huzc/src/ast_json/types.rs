@@ -1,5 +1,4 @@
 //! 类型递归（P3b：仅名+参；复合 Array/Tuple/Box/Weak/Fn 为超集）。
-//! 纯搬移自 `ast_json.rs`，逻辑逐行原样，仅跨模块引用加 `super::` 前缀。
 use huzi_ast::Type;
 
 /// 类型递归（P3b：仅名+参；复合 Array/Tuple/Box/Weak/Fn 为超集）。

@@ -1,4 +1,4 @@
-// emit_fns: multi-define templates moved from main (pure move, P4-c)
+// emit_fns: multi-define templates (s7 call + s8 fib)
 // s7 call (add/mul/add_mul co-calls) + s8 fib live here
 // call sites use emit_fns::emit_s7 and emit_fns::emit_s8
 fn emit_s7() -> str {

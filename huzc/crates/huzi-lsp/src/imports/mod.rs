@@ -1,8 +1,7 @@
 //! 多文件跳转:import 行 -> 文件 Uri 与 `模块::函数` -> 模块文件内符号。
 //!
 //! 纯函数层,不触 codegen/LLVM:磁盘解析走 `Lexer` + `parse_recoverable`
-//! 全量解析(M3 仍全量,无 salsa)。任一步失败返回 `None`,
-//! 调用方回退同文件定义,不抛错。
+//! 全量解析。任一步失败返回 `None`,调用方回退同文件定义,不抛错。
 
 use std::path::PathBuf;
 
@@ -13,7 +12,6 @@ use crate::analysis::parse_and_collect;
 use crate::mapping::{huzi_range_to_lsp, word_at_position};
 
 /// import 行跳转:光标落在 `import X` 行且 `X` 解析到磁盘文件时,
-///
 /// 返回目标文件头 [`Location`]。
 pub fn import_jump_location(
     text: &str,
@@ -31,7 +29,6 @@ pub fn import_jump_location(
 }
 
 /// `模块::函数` 跳转:光标处 `A::b` 经 import 表找到模块文件,
-///
 /// 读盘全量解析后定位其 fn 符号;失败返回 `None`(调用方回退同文件)。
 pub fn module_fn_location(
     text: &str,
@@ -106,7 +103,7 @@ pub fn resolve_import_uri(
 }
 
 /// 点分 import 名 -> 模块文件路径(经共享候选根逐个探查)。
-/// 相对路径映射单一定義于 `huzi_resolve`,此处只组合候选根顺序。
+/// 相对路径映射单一定义于 `huzi_resolve`,此处只组合候选根顺序。
 fn resolve_module_path(
     import_name: &str,
     current_uri: Option<&Uri>,
@@ -190,7 +187,7 @@ fn double_colon_at(line: &str, char_col: usize) -> Option<(String, String)> {
     None
 }
 
-/// 全文 import 表中找绑定名为 `bind` 的点分名(末段匹配,单一定義于共享 `bind_name`)。
+/// 全文 import 表中找绑定名为 `bind` 的点分名(末段匹配,单一定义于共享 `bind_name`)。
 pub(crate) fn find_import_for_bind(text: &str, bind: &str) -> Option<String> {
     let rope = Rope::from_str(text);
     for idx in 0..rope.len_lines() {

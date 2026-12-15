@@ -1,28 +1,24 @@
 //! 前端降低 (Frontend lowering):trait 脱糖与泛型单态化的统一入口。
 //!
-//! 原 `trait_` 与 `generic` 两个顺序 AST→AST pass 在此融合为一个模块、
-//! 一道接缝、一个 `lower` 接口,对外保证输出无模板、无方法调用、无
-//! trait/impl 残留。`mangle` 经由 `lower` 统一出口供 `codegen` 内 sibling
-//! (`struct_value_guard`、`types`)使用;`subst` 为 `lower` 内部直引
-//! (`dispatch`/`instantiate`/`infer` 经 `mangle::`/`subst::` 直径,不经重导出);
-//! `codegen::generic` 垫片已退役,不再经由它进入降低管线。
+//! 对外保证输出无模板、无方法调用、无 trait/impl 残留。`mangle` 经由
+//! `lower` 统一出口供 `codegen` 内 sibling(`struct_value_guard`、`types`)使用;
+//! `subst` 为 `lower` 内部直引(`dispatch`/`instantiate`/`infer` 经
+//! `mangle::`/`subst::` 直引,不经重导出)。
 //!
 //! 内置签名单源:`builtins::registry::BUILTINS` 为唯一内置签名源,
 //! `trait_validate::builtin_fn_return_types` 与 `infer` 推导均薄读出它
-//! (值逐行一致,time 除外见 `infer` 注释;别名/方法族见 `trait_validate`,
-//! 容器单态化直通见 `dispatch`);
-//! `known_types` 初集为两者并集(accept-more-only),见 `INITIAL_KNOWN_TYPES`.
+//! (值逐行一致;别名/方法族见 `trait_validate`,容器单态化直通见 `dispatch`);
+//! `known_types` 初集见 `INITIAL_KNOWN_TYPES`。
 //!
 //! 融合只在 pass 级(`collect`→`rewrite`→`emit`,见下):`desugar_*.rs`、
 //! `dispatch`、`walk`、`infer/*` 保持切面分离,不合并;`collect()` 顺序不动
 //! (见 ADR-0002)。
 //!
-//! 内部三阶段(实际执行顺序;接受/拒绝语义与原管线一致,但多错误并存时
-//! 首个报错的位置可能与原两整轮管线不同,因收集与改写已交错):
+//! 内部三阶段:
 //! 1. 收集 (`collect`):trait 收集→trait 校验→模块泛型模板→impl 方法模板
 //!    (含 `Self` 改写)→主程序模板,收敛到同一 `Lowerer` 的共享表;
-//! 2. 改写 (`rewrite`):单遍语句循环,逐条先做方法脱糖再做单态化(原两整轮
-//!    改写在此逐条交错;模板函数体在实例化点幂等补脱糖,见 `instantiate.rs`);
+//! 2. 改写 (`rewrite`):单遍语句循环,逐条先做方法脱糖再做单态化
+//!    (模板函数体在实例化点幂等补脱糖,见 `instantiate.rs`);
 //! 3. 发射 (`emit`):剔除模板定义,追加单态化产物。
 
 mod desugar;
@@ -48,29 +44,21 @@ use huzi_ast::*;
 use huzi_error::{HuziError, Result};
 use std::collections::{HashMap, HashSet};
 
-/// 初始已知类型:原 trait 侧与泛型侧初集的并集(accept-more-only)。
-/// 单源真相:`Lowerer::new` 与校验均读此表,不各自维表;泛型侧的
-/// `map`/`Map`/`HashMap` 亦对 trait 目标类型检查可见(有意只放宽不收紧)。
+/// 初始已知类型:单源真相,`Lowerer::new` 与校验均读此表,
+/// `map`/`Map`/`HashMap` 亦对 trait 目标类型检查可见。
 const INITIAL_KNOWN_TYPES: &[&str] = &[
     "i32", "i64", "u32", "u64", "f32", "f64", "bool", "str", "char", "unit", "vec", "Box",
     "map", "Map", "HashMap",
 ];
 
-/// 是否为内置容器名(`vec`/`map` 族):单源真相,`dispatch` 单态化直通
-/// 读此谓词,不各自硬编码名单(行为与旧字面量逐项一致;`types/llvm.rs`
-/// 的 LLVM 映射名单属布局切面,见该处注释,有意不同源)。
+/// 是否为内置容器名(`vec`/`map` 族):`dispatch` 单态化直通读此谓词
+/// (`types/llvm.rs` 的 LLVM 映射名单属布局切面,见该处注释,有意不同源)。
 pub(super) fn is_builtin_container(name: &str) -> bool {
     name == "vec" || name == "map" || name == "Map" || name == "HashMap"
 }
 
-/// 前端降低器:原 trait 脱糖器与单态化器的字段收敛体。
-///
-/// trait 相关表(性状/已知类型/字段/方法)与泛型模板表(结构体/枚举/函数
-/// 模板及实例化产物)共存于此;`known_types` 为两者原来的并集
-/// (泛型侧的 `map`/`Map`/`HashMap` 亦对 trait 目标类型检查可见)。
-/// 该并集有意只放宽不收紧(accept-more-only):仅让更多目标类型通过校验,
-/// 不拒绝任何原先接受的程序;已接受程序的降低产物逐字节不变。
-/// 对外行为与原两 pass 串行完全一致,排序由 `lower` 接口强制。
+/// 前端降低器:持有 trait 语义表(性状/已知类型/字段/方法)与泛型模板表
+/// (结构体/枚举/函数模板及实例化产物)。
 pub(super) struct Lowerer {
     traits: HashMap<String, TraitDef>,
     known_types: HashSet<String>,
@@ -137,9 +125,7 @@ impl Lowerer {
         }
     }
 
-    /// 唯一收集遍:traits + templates + known types 收敛到共享表。
-    /// 子阶段按上述固定顺序执行;接受/拒绝语义与原管线一致,多错误并存时
-    /// 首个报错的位置可能与原两整轮管线不同。
+    /// 唯一收集遍:traits + templates + known types 收敛到共享表,按固定顺序执行。
     fn collect(&mut self, program: &Program, modules: &[ModuleCode]) -> Result<()> {
         self.collect_types_and_traits(program, modules)?;
         self.validate_and_collect_impls(program, modules)?;

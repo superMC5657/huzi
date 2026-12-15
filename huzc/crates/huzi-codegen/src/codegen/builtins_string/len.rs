@@ -1,4 +1,4 @@
-//! `len()` 内置函数(自 `builtins_string.rs` 纯搬移,零逻辑变化)。
+//! `len()` 内置函数。
 
 use super::CodeGen;
 use huzi_ast::*;

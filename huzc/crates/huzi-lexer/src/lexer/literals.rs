@@ -133,8 +133,8 @@ impl Lexer {
     }
 
     pub(super) fn read_fstring(&mut self) -> Result<Token> {
-        self.advance(); // consume 'f' or 'F'
-        self.advance(); // consume '"'
+        self.advance();
+        self.advance();
         let mut value = String::new();
 
         while !self.is_at_end() && self.peek() != '"' {
@@ -178,7 +178,7 @@ impl Lexer {
             ));
         }
 
-        self.advance(); // consume closing '"'
+        self.advance();
 
         Ok(Token::FString(value))
     }

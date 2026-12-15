@@ -118,7 +118,6 @@ impl Lexer {
                 }
                 // 同时支持 // 和 # 单行注释
                 '/' => {
-                    // 检查 // 注释
                     if self.pos + 1 < self.source.len() && self.source[self.pos + 1] == '/' {
                         self.skip_line_comment();
                     } else {
@@ -137,7 +136,6 @@ impl Lexer {
         while !self.is_at_end() && self.peek() != '\n' {
             self.advance();
         }
-        // 同时也跳过换行符
         if !self.is_at_end() && self.peek() == '\n' {
             self.advance();
             self.line += 1;

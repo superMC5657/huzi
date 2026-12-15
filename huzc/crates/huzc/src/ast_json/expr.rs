@@ -1,5 +1,4 @@
 //! 表达式递归（子集：Literal/Ident/Binary/Unary/Call + P3 复合 tuple/array/index/enum/try + P3b struct/field/method/fstring + P3c match/closure）。
-//! 纯搬移自 `ast_json.rs`，逻辑逐行原样，仅跨模块引用加 `super::` 前缀。
 use huzi_ast::{BinOp, Expr, Literal, UnOp};
 
 /// 二元运算符 spelling（与 hzast `op` 字符串一致）。

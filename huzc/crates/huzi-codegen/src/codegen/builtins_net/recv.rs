@@ -1,4 +1,4 @@
-//! `tcp_recv` 接收实现(自 `builtins_net.rs` 纯搬移,零逻辑变化)。
+//! `tcp_recv` 接收实现。
 
 use super::CodeGen;
 use huzi_ast::Expr;

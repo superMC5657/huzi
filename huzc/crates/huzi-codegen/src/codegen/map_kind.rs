@@ -221,7 +221,7 @@ impl<'ctx> CodeGen<'ctx> {
             .unwrap()
     }
 
-    /// 键相等(`str` 路径,供 `map_keys_equal` 与旧探测复用)。
+    /// 键相等(`str` 路径,供 `map_keys_equal` 与探测复用)。
     pub(super) fn map_key_matches_inner(
         &mut self,
         stored: PointerValue<'ctx>,

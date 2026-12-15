@@ -1,4 +1,4 @@
-//! 枚举构造与变体解析(自 `aggregates.rs` 纯搬移,零逻辑变化)。
+//! 枚举构造与变体解析。
 
 use super::super::{CodeGen, EnumInfo, EnumVariantInfo};
 use huzi_ast::*;

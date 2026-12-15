@@ -2,7 +2,7 @@
 //! 去重与循环导入检测。加载结果交给 codegen 的 add_module 注册。
 //!
 //! 出错策略分两层,供不同调用方选用:
-//! - `load_modules`:CLI 兼容入口,出错打印并 `die`(退出码 1),行为与旧版一致。
+//! - `load_modules`:CLI 兼容入口,出错打印并 `die`(退出码 1)。
 //! - `load_modules_result` / `load_modules_from_memory`:纯函数入口,返回
 //!   `Err(String)` 而不退出进程,供 LSP 等常驻进程直接调用;内存版不读盘。
 
@@ -41,8 +41,7 @@ struct LoadState {
 
 /// 加载主程序的全部 import,并把 Import 语句从程序中移除。
 /// 返回模块列表;内置模块的 AST 与路径均为 None。
-/// CLI 兼容入口:内部走 `load_modules_result`,出错仍 `die`,
-/// 成功路径的模块解析语义与旧版逐字节一致。
+/// CLI 兼容入口:内部走 `load_modules_result`,出错时 `die`。
 pub fn load_modules(program: &mut Program, base_dir: &Path) -> Vec<LoadedModule> {
     match load_modules_result(program, base_dir) {
         Ok(modules) => modules,
@@ -89,7 +88,7 @@ pub(super) fn extract_imports(program: &mut Program) -> Vec<String> {
 }
 
 /// import 名的符号绑定名:点分路径取末段(`mods.helpers` -> `helpers`)。
-/// 单一定義于 `huzi_resolve`,此处薄包装供内存加载器复用。
+/// 单一定义于 `huzi_resolve`,此处薄包装供内存加载器复用。
 pub(super) fn module_bind_name(import_name: &str) -> &str {
     huzi_resolve::bind_name(import_name)
 }
@@ -152,7 +151,7 @@ fn load_module_result(
     Ok(())
 }
 
-/// 磁盘版源码解析:首错即停,渲染文案与旧内联逻辑逐字一致。
+/// 磁盘版源码解析:首错即停并渲染诊断。
 fn parse_disk_source(name: &str, source: &str) -> Result<Program, String> {
     let tokens = Lexer::new(source.to_string())
         .tokenize()
@@ -162,7 +161,7 @@ fn parse_disk_source(name: &str, source: &str) -> Result<Program, String> {
         .map_err(|e| huzi_error::render(&e, source, &format!("Module '{name}' error")))
 }
 
-/// 模块文件只允许定义(fn/struct/enum/trait/impl)与 import,不允许顶层级语句。
+/// 模块文件只允许定义(fn/struct/enum/trait/impl)、import 与 export,不允许顶层级语句。
 /// 纯函数版:违规返回 `Err`,不退出进程。
 pub(super) fn validate_module_program_result(
     name: &str,

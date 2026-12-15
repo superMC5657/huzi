@@ -1,6 +1,5 @@
 # parser/atom —— 原子表达式入口(闭包/主分发/起始集)，依赖 cursor/typ/expr/stmt/atom_ident/atom_branch。
-# 由原 parser/atom.hz 拆分：标识组搬至 atom_ident.hz，分支组搬至 atom_branch.hz；
-# 本文件仅保留 Pz_closure/Pz_primary/Pz_expr_start(纯搬移，分发目标改为 qualified 调用)。
+# 本文件提供 `pz_closure`/`pz_primary`/`pz_expr_start`；标识组与分支组分别在 `atom_ident` 与 `atom_branch`。
 import cursor
 import typ
 import expr

@@ -1,7 +1,7 @@
 import core.assert
 
 fn main() -> i32 {
-    // 拆参迁移: Command{program,args} 按值传递被禁,改走标量 cmd:str 直调内置
+    // Command{program,args} 按值传递被禁,改走标量 cmd:str 直调内置
     let out = process_run("echo test_process_run")
     assert::assert_true(out.0 == 0)
     assert::assert_true(out.0 == 0)

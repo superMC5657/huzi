@@ -1,28 +1,21 @@
-//! Heap-ownership narrow interface (lane ica-1, converged lane ica-2).
+//! Heap-ownership narrow interface.
 //!
-//! Owns depth: 16-byte dual-count header layout (via `layout`), retain/release,
+//! Owns 16-byte dual-count header layout (via `layout`), retain/release,
 //! weak-zeroing load, droppable-scope register/drop/exempt + scope-stack
-//! lifecycle, vec/box cell allocation. Callers cross a single seam via the 5
-//! handle ops below plus scope-lifecycle helpers plus creation/query compat
-//! helpers (for out-of-scope callers this lane cannot touch). Header literals
-//! (`-8`/`-16`/`8`/`16`) and `droppable_scopes` touches live ONLY in `heap/*`;
-//! all other `codegen/*` files use these ops (struct field definition
-//! necessarily stays with `CodeGen` in `mod.rs`, Rust requirement).
+//! lifecycle, and vec/box cell allocation. Header literals
+//! (`-8`/`-16`/`8`/`16`) and `droppable_scopes` accesses live ONLY in `heap/*`;
+//! all other `codegen/*` files use these ops (the `CodeGen::droppable_scopes`
+//! field definition stays in `mod.rs` per Rust struct rules).
 //!
 //! Handle lifecycle strictly via 5 ops:
 //! `acquire_handle` (register), `alias_handle` (retain), `move_handle`
 //! (release), `drop_scope` (drop current), `exempt_return` (drop all except
 //! skip, for `return`/`?`/fallthrough; `defer` bodies stay in `defer.rs`).
-//! Scope-stack lifecycle via heap-owned helpers (`heap_initial_scopes`,
-//! `heap_push/pop/reset_scopes`, `heap_is_tracking`; thin delegation to
-//! `scope.rs` `*_impl`, same values/order, zero IR change).
+//! Scope-stack lifecycle delegates to `scope.rs` (`heap_initial_scopes`,
+//! `heap_push/pop/reset_scopes`, `heap_is_tracking`).
 //! Creation (`heap_alloc_*`, `heap_realloc_*`) and queries (`heap_load_weak`,
-//! `heap_ref/weak_count`) are heap-owned compat helpers (ADR-0001: 6 shims stay
-//! thin delegation, `*_impl` stays `pub(super)`): all out-of-scope files
-//! call them (or the 5 handle ops above) directly; the old `rc.rs`/`drop.rs`
-//! shim names are deleted (zero callers proven repo-wide), so no direct
-//! header/scope touches remain outside `heap/*` (except the struct field
-//! definition in `mod.rs`, which Rust requires to stay with `CodeGen`).
+//! `heap_ref/weak_count`) stay as thin wrappers (ADR-0001) so `*_impl`
+//! helpers in submodules remain `pub(super)`.
 
 mod layout;
 mod retain;
@@ -31,8 +24,7 @@ mod scope;
 pub(super) use super::CodeGen;
 
 impl<'ctx> super::CodeGen<'ctx> {
-    /// Register a droppable handle in the current scope (replaces
-    /// `register_droppable`; same `ptr, ty, kind` order).
+    /// Register a droppable handle in the current scope.
     pub(super) fn acquire_handle(
         &mut self,
         ptr: inkwell::values::PointerValue<'ctx>,
@@ -43,7 +35,7 @@ impl<'ctx> super::CodeGen<'ctx> {
     }
 
     /// Retain (alias) a live heap handle: `Box`/`Vec` bump strong, `WeakBox`
-    /// bumps weak. No-op on null (matches old `emit_retain_*`).
+    /// bumps weak. No-op on null.
     pub(super) fn alias_handle(
         &mut self,
         user_ptr: inkwell::values::PointerValue<'ctx>,
@@ -78,8 +70,7 @@ impl<'ctx> super::CodeGen<'ctx> {
     }
 
     /// Drop all active scopes except `skip_ptrs` (for `return`/`?`/fallthrough;
-    /// replaces `emit_drop_all_scopes`/`emit_release_active_boxes`; no `defer`
-    /// run here — callers run `emit_defers` separately as before).
+    /// callers run `emit_defers` separately).
     pub(super) fn exempt_return(
         &mut self,
         skip_ptrs: &[inkwell::values::PointerValue<'ctx>],
@@ -87,20 +78,19 @@ impl<'ctx> super::CodeGen<'ctx> {
         self.heap_drop_all_impl(skip_ptrs)
     }
 
-    // ---- Scope-stack lifecycle (heap-owned thin delegation to //
-    // ---- `scope.rs` `*_impl`; pure relocation, same values/order) //
+    // ---- Scope-stack lifecycle ----
 
     /// Initial scope stack (single empty scope; for `CodeGen::new`).
     pub(super) fn heap_initial_scopes() -> Vec<Vec<super::drop::DroppableSlot<'ctx>>> {
         Self::heap_initial_scopes_impl()
     }
 
-    /// Push one empty droppable scope (for `push_scope` droppable line).
+    /// Push one empty droppable scope.
     pub(super) fn heap_push_scope(&mut self) {
         self.heap_push_scope_impl();
     }
 
-    /// Pop one droppable scope (for `pop_scope` droppable line).
+    /// Pop one droppable scope.
     pub(super) fn heap_pop_scope(&mut self) {
         self.heap_pop_scope_impl();
     }
@@ -115,8 +105,7 @@ impl<'ctx> super::CodeGen<'ctx> {
         self.heap_is_tracking_impl(ptr)
     }
 
-    // ---- Creation / query compat helpers (heap-owned, for shims + //
-    // ---- out-of-scope callers; handle lifecycle still strictly via 5 ops) //
+    // ---- Creation / query helpers ----
 
     /// Allocate one Box cell (`content + 16-byte header`), init counts to 1.
     pub(super) fn heap_alloc_box_cell(

@@ -1,11 +1,11 @@
 //! 字符串内置函数的循环类 IR 助手:split 的计数/填充、子串匹配、
 //! 区间拷贝、vec<str> 组装。入口(`compile_split` 等)保留在
-//! `builtins_string/`,此处只放超长循环体,保证两文件都不超 500 行。
+//! `builtins_string/`,此处存放循环与构造助手。
 //!
 //! 约定:字符串为 NUL 结尾的字节堆指针,下标与区间一律按字节语义
 //! (UTF-8 多字节不做字符语义,与 `s[i]`/`emit_str_bounds_check` 一致)。
 //!
-//! 子模块:`split`(split 计数与填充)。(目录化自 `builtins_string_util.rs` 纯搬移,零逻辑变化。)
+//! 子模块:`split`(split 计数与填充)。
 
 mod split;
 

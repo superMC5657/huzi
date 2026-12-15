@@ -52,7 +52,7 @@ impl Parser {
 
         // 泛型函数调用：name<T1, T2>(args)
         if self.check(&Token::LParen) {
-            self.advance(); // consume '('
+            self.advance();
             let mut arguments = Vec::new();
             while !self.check(&Token::RParen) && !self.is_at_end() {
                 arguments.push(self.parse_expression()?);
@@ -93,7 +93,7 @@ impl Parser {
         if !self.check(&Token::Less) {
             return Ok(None);
         }
-        self.advance(); // consume '<'
+        self.advance();
         let mut type_args = Vec::new();
         while !self.check(&Token::Greater) && !self.is_at_end() {
             match self.parse_type() {
@@ -113,7 +113,7 @@ impl Parser {
             self.pos = saved;
             return Ok(None);
         }
-        self.advance(); // consume '>'
+        self.advance();
         Ok(Some(type_args))
     }
 
@@ -124,7 +124,6 @@ impl Parser {
         name: &str,
         type_args: Vec<Type>,
     ) -> Result<Option<Expr>> {
-        // 泛型枚举变体构造：name<T1, T2>::Variant 或 name<T1, T2>::Variant(args)
         if self.check(&Token::PathSep) {
             self.advance();
             let mut variant = self.expect_ident("Expected variant or symbol name after '::'")?;

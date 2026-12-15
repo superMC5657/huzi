@@ -19,8 +19,7 @@ use huzi_error::HuziError;
 pub fn format_source(source: &str) -> Result<String, HuziError> {
     let comments = collect_comments(source);
     // 经共享查询复用 lex→parse;符号表对 fmt 无用但查询统一返回
-    // (单次线性收集,相对 lex+parse 可忽略),保持 ONE-function 入口。
-    // 首错即停等价于旧 `Parser::parse`(recoverable 首条)。
+    // (单次线性收集,相对 lex+parse 可忽略),保持单一入口,首错即停。
     let (program, _symbols, errors) = huzi_parser::parse_with_symbols(source);
     if let Some(first) = errors.into_iter().next() {
         return Err(first);

@@ -128,7 +128,7 @@ pub(super) fn is_exportable(kind: HuziSymbolKind) -> bool {
     matches!(kind, HuziSymbolKind::Function | HuziSymbolKind::Struct | HuziSymbolKind::Enum | HuziSymbolKind::Trait)
 }
 
-/// Huzi 符号种类 -> 补全项种类(与 `completion.rs` 对齐)。
+/// Huzi 符号种类 -> 补全项种类(与 `completion/items.rs` 对齐)。
 pub(super) fn to_completion_kind(kind: HuziSymbolKind) -> CompletionItemKind {
     match kind {
         HuziSymbolKind::Function => CompletionItemKind::FUNCTION,

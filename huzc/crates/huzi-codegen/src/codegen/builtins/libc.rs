@@ -1,4 +1,4 @@
-//! C 运行时函数声明(printf/scanf/malloc/文件/管道等,链接到 libc)。(自 `builtins.rs` 纯搬移,零逻辑变化)。
+//! C 运行时函数声明(printf/scanf/malloc/文件/管道等,链接到 libc)。
 
 use super::super::CodeGen;
 use inkwell::AddressSpace;
@@ -14,7 +14,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.declare_pipe_str();
     }
 
-    /// 输入输出:printf/scanf/getchar。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 输入输出:printf/scanf/getchar。
     fn declare_print_input(&mut self) {
         // 用于 print 函数的 printf
         let print_fn = self.context.i32_type().fn_type(
@@ -41,7 +41,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.module.add_function("getchar", getchar_fn, None);
     }
 
-    /// 堆与字符串:malloc/realloc/free/sprintf/strlen/strcmp。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 堆与字符串:malloc/realloc/free/sprintf/strlen/strcmp。
     fn declare_alloc_str(&mut self) {
         // 用于字符串分配的 malloc（返回 i8*）
         let malloc_fn = self.context.ptr_type(inkwell::AddressSpace::default()).fn_type(
@@ -98,7 +98,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.module.add_function("strcmp", strcmp_fn, None);
     }
 
-    /// 解析与环境:strtoll/strtod/getenv/localtime/strftime。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 解析与环境:strtoll/strtod/getenv/localtime/strftime。
     fn declare_parse_env(&mut self) {
         // 用于 parse_int 的 strtoll
         let strtoll_fn = self.context.i64_type().fn_type(
@@ -147,7 +147,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.module.add_function("strftime", strftime_fn, None);
     }
 
-    /// 退出与时间:exit/rand/srand/time/sleep。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 退出与时间:exit/rand/srand/time/sleep。
     fn declare_exit_time(&mut self) {
         // 用于运行时错误中止的 exit（除以零、越界等）
         let exit_fn = self.context.void_type().fn_type(
@@ -191,7 +191,7 @@ impl<'ctx> CodeGen<'ctx> {
         }
     }
 
-    /// 文件读写:fopen/fclose/fread/fwrite/fseek/ftell。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 文件读写:fopen/fclose/fread/fwrite/fseek/ftell。
     fn declare_file_io(&mut self) {
         // 用于 read_file/write_file 的 stdio 函数（x86_64 上 size_t 为 64 位）
         let fopen_fn = self.context.ptr_type(AddressSpace::default()).fn_type(
@@ -243,7 +243,7 @@ impl<'ctx> CodeGen<'ctx> {
         self.module.add_function("ftell", ftell_fn, None);
     }
 
-    /// 管道与字符串:popen/pclose/strcpy/SetConsoleOutputCP。(自 `declare_libc_functions` 提炼,声明逐行原样搬移,零逻辑变化。)
+    /// 管道与字符串:popen/pclose/strcpy/SetConsoleOutputCP。
     fn declare_pipe_str(&mut self) {
         // 用于子进程管道的 popen 与 pclose
         let popen_fn_ty = self.context.ptr_type(AddressSpace::default()).fn_type(

@@ -1,5 +1,4 @@
 //! 语句递归（子集：Let/Expr/Return/If/While；Fn 由 `fn_to_json` 另行处理）。
-//! 纯搬移自 `ast_json.rs`，逻辑逐行原样，仅跨模块引用加 `super::` 前缀。
 use huzi_ast::Stmt;
 
 /// 语句递归（子集：Let/Expr/Return/If/While；Fn 由 `fn_to_json` 另行处理）。

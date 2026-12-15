@@ -1,4 +1,4 @@
-//! `trim`/`contains`:空白切除边界与子串匹配(自 `builtins_string/mod.rs` 纯搬移,零逻辑变化)。
+//! `trim`/`contains`:空白切除边界与子串匹配。
 
 use super::super::CodeGen;
 use huzi_ast::*;

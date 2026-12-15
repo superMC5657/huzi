@@ -1,5 +1,4 @@
-//! 泛型替换工具(`lower` 内部细节,内部经 `mangle::`/`subst::` 直径直引,不经重导出)。
-//! 调用方经 `lower(program, modules)` 单一入口进入降低;`generic` 垫片已退役。
+//! 泛型替换工具(`lower` 内部细节,内部经 `mangle::`/`subst::` 直引,不经重导出)。
 
 use huzi_ast::*;
 use std::collections::HashMap;
@@ -99,7 +98,6 @@ pub fn substitute_expr(expr: &mut Expr, mapping: &HashMap<String, Type>) {
 }
 
 /// 替换调用表达式中的类型参数:被调者/实参与显式类型实参。
-/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
 pub fn substitute_call_expr(c: &mut CallExpr, mapping: &HashMap<String, Type>) {
     substitute_expr(&mut c.callee, mapping);
     for arg in &mut c.arguments {
@@ -111,7 +109,6 @@ pub fn substitute_call_expr(c: &mut CallExpr, mapping: &HashMap<String, Type>) {
 }
 
 /// 替换 match 表达式中的类型参数: scrutinee/守卫/臂体。
-/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
 pub fn substitute_match_expr(m: &mut MatchExpr, mapping: &HashMap<String, Type>) {
     substitute_expr(&mut m.scrutinee, mapping);
     for arm in &mut m.arms {
@@ -123,7 +120,6 @@ pub fn substitute_match_expr(m: &mut MatchExpr, mapping: &HashMap<String, Type>)
 }
 
 /// 替换闭包中的类型参数:形参/返回标注与体。
-/// (自 `substitute_expr` 提炼,纯搬移,零逻辑变化。)
 pub fn substitute_closure_expr(c: &mut ClosureExpr, mapping: &HashMap<String, Type>) {
     for p in &mut c.params {
         if let Some(t) = &mut p.param_type {

@@ -1,4 +1,4 @@
-//! 结构体/数据枚举/元组的 DICompositeType(自 `debuginfo.rs` 纯搬移,零逻辑变化)。
+//! 结构体/数据枚举/元组的 DICompositeType。
 
 use super::{CodeGen, DW_ATE_SIGNED, llvm_size_align, struct_member_offsets};
 use inkwell::debug_info::{AsDIScope, DIFlags, DIFlagsConstants, DIType};

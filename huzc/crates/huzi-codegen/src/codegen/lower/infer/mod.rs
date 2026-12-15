@@ -192,21 +192,11 @@ impl TypeInferrer {
 
     /// 内置名推导(泛型侧):薄读出 `builtins::registry::BUILTINS`,不自维表。
     ///
-    /// 单源:`BUILTINS` 为唯一内置签名源(值与 `trait_validate` 逐行一致,
-    /// 见 `registry_tests::check_return_table`);重叠项经注册表直通后归一为
-    /// 推导侧 `Named` 风格(与字面量/变量风格一致,避免 `I32` 与 `Named("i32")`
-    /// 的 `PartialEq` 分裂导致误报推导冲突)。
-    /// 并集保留(accept-more-only,逐项已核对,行为零变化):
-    /// - `time` 经注册表直通 `i64`(`RetKind::I64`,与 docs/LLVM 一致);
-    /// - `format` 非分派别名(注册表不收录)保持 `str`;
-    /// - `Untracked` 但旧推导已知的 `rand`/`ref_count`/`weak_count`(`i32`)、
-    ///   `read_file_ok`(`bool`)、`map_keys`(`vec<str>`)保持回落;
-    /// - `vec`/`Box`/`map_new` 特化见 `infer_call_expr_type`(随形参/首实参,
-    ///   非固定返回,不入表);`?`/闭包 typing 见各自遍历,不入表;
-    ///   `vec_*` 别名旧推导本就不知,此处不新增(保持缺键)。
-    /// 新增覆盖(原推导侧缺失,经注册表补齐,只放宽不收紧):
-    /// `pow`/`parse_float`(`f64`)、`parse_int`/`exit`/`sleep_ms`/`write_file`/
-    /// `push`/`remove`/`insert`/`clear`(`i32`)、`split`(`vec<str>`)等。
+    /// 重叠项经注册表直通后归一为推导侧 `Named` 风格(与字面量/变量风格一致,
+    /// 避免 `I32` 与 `Named("i32")` 的 `PartialEq` 分裂导致误报推导冲突)。
+    /// 未入表或 `Untracked` 的固定返回项(`format`/`rand`/`ref_count`/`weak_count`/
+    /// `read_file_ok`/`map_keys`)由 `legacy_gap_type` 回落;`vec`/`Box`/`map_new`
+    /// 随形参/首实参推导,见 `infer_call_expr_type`。
     fn infer_builtin_name_type(&self, name: &str) -> Option<Type> {
         if let Some(ty) = Self::registry_infer_type(name) {
             return Some(ty);
@@ -215,8 +205,7 @@ impl TypeInferrer {
     }
 
     /// 注册表直通:非 `Untracked` 行经 `fn_return_entry` 取值后归一为 `Named` 风格。
-    /// `Unit`(`None` 内层)与缺键均返回 `None`(未知,与旧缺臂一致)。
-    /// (自旧 `match` 重叠项提炼,值与注册表逐行一致,零逻辑变化。)
+    /// `Unit`(`None` 内层)与缺键均返回 `None`(未知)。
     fn registry_infer_type(name: &str) -> Option<Type> {
         for spec in super::super::builtins::BUILTINS {
             if spec.name == name {
@@ -228,8 +217,7 @@ impl TypeInferrer {
         None
     }
 
-    /// 注册表单位变体归一为推导侧 `Named` 风格(显示/规范名/mangle 一致,仅变体统一)。
-    /// (自旧字面量提炼,纯搬移,零逻辑变化。)
+    /// 注册表单位变体归一为推导侧 `Named` 风格。
     fn normalize_to_named(ty: &Type) -> Type {
         match ty {
             Type::I32 => Type::Named("i32".to_string()),
@@ -261,8 +249,7 @@ impl TypeInferrer {
         }
     }
 
-    /// 并集回落:注册表 `Untracked`(缺键)/非收录但旧推导已知的固定项,逐项保留。
-    /// (自旧 `match` 纯搬移,零逻辑变化;`vec_*` 别名旧推导本就不知,此处不新增。)
+    /// 注册表 `Untracked` 或未收录但需固定推导的内置项回落(`vec_*` 别名保持缺键)。
     fn legacy_gap_type(name: &str) -> Option<Type> {
         match name {
             "rand" | "ref_count" | "weak_count" => Some(Type::Named("i32".to_string())),

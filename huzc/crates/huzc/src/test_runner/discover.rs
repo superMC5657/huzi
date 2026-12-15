@@ -127,7 +127,6 @@ pub(super) fn discover_tests(target_str: &str, filter: Option<&str>) -> Vec<Test
 
         collect_cases_from_dir(&base_dir, &mut cases);
 
-        // Check if there is an adjacent neg directory
         let mut neg_dir = None;
         if let Some(parent) = base_dir.parent() {
             let adj = parent.join("neg");

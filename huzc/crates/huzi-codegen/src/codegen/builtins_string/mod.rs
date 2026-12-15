@@ -1,4 +1,4 @@
-//! 字符串拼接:`concat` 求值与拷贝。(其余串函数见子模块;自原 `mod.rs` 纯搬移,零逻辑变化。)
+//! 字符串拼接:`concat` 求值与拷贝。
 //!
 //! 子模块:`len`(`len` 内置)、`to_str`(`to_string` 格式化)、
 //! `split_ops`(`split`/`substring`)、`trim`(`trim`/`contains`)。

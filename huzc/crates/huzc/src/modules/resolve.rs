@@ -8,8 +8,7 @@ use huzi_resolve::{
     import_to_rel, resolved_bind_name,
 };
 
-/// OS 注入的 FS 视图:`lib_entry` 经完整 `huzi.toml` 解析(节感知),
-/// 与旧内联逻辑逐字同语义。
+/// OS 注入的 FS 视图:`lib_entry` 经完整 `huzi.toml` 解析(节感知)。
 fn os_read_text(path: &Path) -> Option<String> {
     std::fs::read_to_string(path).ok()
 }
@@ -31,7 +30,6 @@ pub(super) fn probe_entry_file(root: &Path, file: &Path) -> Option<PathBuf> {
 }
 
 /// 全量磁盘解析:结果携带(路径, 来源, 锁版本, 绑定名),调用方不再重推。
-/// 搜索顺序与报错文案与旧 `resolve_module_file_result` 逐字一致。
 pub(super) fn resolve_module_full(
     import_name: &str,
     base_dir: &Path,
@@ -78,7 +76,7 @@ pub(super) fn resolve_module_full(
 
 /// 探查标准库模块文件:
 /// 优先级: HUZI_LIB 环境变量 -> 可执行文件相对路径 -> base_dir/工作目录相对路径 -> ~/.huzi/
-/// 后缀表收拢于共享 crate,组合顺序与旧版一致。
+/// 后缀表收拢于共享 crate,按上述顺序探查。
 fn resolve_std_module(file: &Path, base_dir: &Path) -> Option<PathBuf> {
     if let Ok(lib) = std::env::var("HUZI_LIB") {
         if let Some(hit) = probe_entry_file(&PathBuf::from(lib), file) {

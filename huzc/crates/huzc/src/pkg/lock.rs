@@ -3,7 +3,7 @@
 //! 文件位置:工程根 `huzi.lock`(与 `huzi.toml` 同目录),fetch 生成,
 //! build 校验(与清单约束/求解结果不一致直接报错,不做自动升级)。
 //!
-//! M1 扩展:`LockEntry` 新增 `source`/`checksum`/`registry` 可选字段,
+//! `LockEntry` 包含可选的 `source`/`checksum`/`registry` 字段,
 //! 旧锁缺字段解析为 `None`(兼容),新锁按 `name,version,source,checksum,registry`
 //! 键序写出;`checksum` 非空须为 `sha256:<64位小写hex>` 否则解析报错。
 
@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// 锁定条目:包名 + 精确版本 + 来源/校验和(可选,M1 新增)。
+/// 锁定条目:包名 + 精确版本 + 可选的来源/校验和。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LockEntry {
     pub name: String,
@@ -32,8 +32,8 @@ pub struct HuziLock {
 impl HuziLock {
     /// 由求解闭包生成(按包名排序,精确记录)。
     ///
-    /// M1 回填:`source` 由 `SelectedDep::source_kind` 映射;
-    /// `checksum`/`registry` 保持 `None`(点亮留给 M2)。
+    /// `source` 由 `SelectedDep::source_kind` 映射;`checksum` 与 `registry`
+    /// 置为 `None`,由落盘阶段按需回填。
     pub fn from_closure(closure: &BTreeMap<String, SelectedDep>) -> Self {
         let mut packages: Vec<LockEntry> = closure
             .iter()
@@ -54,7 +54,7 @@ impl HuziLock {
         self.packages.iter().find(|e| e.name == name).map(|e| e.version)
     }
 
-    /// 查包的整条锁定条目(M1 新增)。
+    /// 查包的整条锁定条目。
     pub fn get_entry(&self, name: &str) -> Option<&LockEntry> {
         self.packages.iter().find(|e| e.name == name)
     }

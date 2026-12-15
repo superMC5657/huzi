@@ -1,9 +1,7 @@
 //! 模块解析策略的唯一存放处(纯 core,无 IO)。
 //!
-//! `huzc` 磁盘/内存加载器(`modules/*`)、`pkg` 解析器(`pkg/resolve.rs`)、
-//! codegen 导出别名(`codegen/exports.rs` 的键拼接)与 LSP
-//! (`stditems/*`、`imports/*`)此前各持一份顺序表与路径拼接,
-//! 本 crate 收拢为单一定義,各调用方只剩薄适配器:
+//! 供 `huzc`（`modules/*`、`pkg/resolve.rs`）、`huzi-codegen`（`exports.rs`）
+//! 与 `huzi-lsp`（`stditems/*`、`imports/*`）共用的单一实现，各调用方只保留薄适配器：
 //!
 //! - 搜索顺序表见 [`tables`]:stem 入口候选、相对 `huzi-src` 后缀、
 //!   可执行文件旁后缀、家目录后缀、标准库 `lib.hz` 相对路径。
@@ -14,9 +12,8 @@
 //!   `lib_entry` 解析器亦由调用方注入(huzc 用完整 `huzi.toml`
 //!   解析,LSP 用最小行解析,二者在边缘输入上行为不同,故不统一)。
 //!
-//! 冻结语义(与各适配器此前行为逐字一致):`vendor/` 仍是唯一构建输入,
-//! 构建永不联网,path 优先且锁标记,菱形冲突为硬错误(不静默升级),
-//! 内置包拒绝,export 收割结果不变。
+//! 解析不变量:`vendor/` 是唯一构建输入,构建永不联网,
+//! path 优先且锁标记,菱形冲突为硬错误(不静默升级),内置包拒绝。
 //!
 //! 对外 API 仅经由本模块的 `pub use` 暴露;子模块自身为私有。
 

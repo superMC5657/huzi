@@ -1,6 +1,5 @@
 //! `Self` 改写与 impl 方法提升:将 `impl` 方法转换为顶层函数
 //! (修饰为 `TargetType__method`),并把签名与体内的 `Self` 替换为目标类型。
-//! (自原 `trait_/mod.rs` 纯搬移,零逻辑变化。)
 
 use super::Lowerer;
 use super::super::ModuleCode;
@@ -169,7 +168,6 @@ fn rewrite_self_in_expr(expr: &mut Expr, target_type: &str) {
 }
 
 /// 条件表达式内的 `Self` 改写。
-/// (自 `rewrite_self_in_expr` 提炼,纯搬移,零逻辑变化。)
 fn rewrite_self_in_if_expr(i: &mut IfExpr, target_type: &str) {
     rewrite_self_in_expr(&mut i.condition, target_type);
     rewrite_self_in_block(&mut i.then_branch, target_type);
@@ -177,7 +175,6 @@ fn rewrite_self_in_if_expr(i: &mut IfExpr, target_type: &str) {
 }
 
 /// match 表达式内的 `Self` 改写:scrutinee/守卫/臂体。
-/// (自 `rewrite_self_in_expr` 提炼,纯搬移,零逻辑变化。)
 fn rewrite_self_in_match_expr(m: &mut MatchExpr, target_type: &str) {
     rewrite_self_in_expr(&mut m.scrutinee, target_type);
     for arm in &mut m.arms {

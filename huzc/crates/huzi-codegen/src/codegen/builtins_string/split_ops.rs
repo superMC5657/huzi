@@ -1,4 +1,4 @@
-//! `split`/`substring`:vec<str> 切分构造与字节区间拷贝(自 `builtins_string/mod.rs` 纯搬移,零逻辑变化)。
+//! `split`/`substring`:vec<str> 切分构造与字节区间拷贝。
 
 use super::super::{CodeGen, VarSlot};
 use huzi_ast::*;

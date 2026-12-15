@@ -1,5 +1,4 @@
 # parser/atom_ident —— 标识表达式(泛型试探/vec构造/路径/结构体字面量)，仅依赖 cursor/typ/expr。
-# 源自 parser/atom.hz 同名区段逐行搬移(纯搬移，无跨模块回调)。
 import cursor
 import typ
 import expr

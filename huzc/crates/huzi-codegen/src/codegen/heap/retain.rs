@@ -1,8 +1,7 @@
 //! Retain/release + weak-zeroing + count queries (private details; only
-//! `heap/mod.rs` exposes wrappers). Pure relocation from `rc.rs`; header
-//! literals replaced by `layout::STRONG_OFF/WEAK_OFF` (same values, zero IR
-//! change). Null is always no-op; strong-zero drops one implicit weak;
-//! weak+strong-zero `free`s the shell; weak load auto-zeroes dead handles.
+//! `heap/mod.rs` exposes wrappers). Null is always no-op; strong-zero drops
+//! one implicit weak; weak+strong-zero `free`s the shell; weak load auto-zeroes
+//! dead handles.
 
 use super::layout::{STRONG_OFF, WEAK_OFF};
 use huzi_error::{HuziError, Result};

@@ -1,4 +1,4 @@
-//! 变体负载字段比较:联合体插槽加载、命名/结构体/元组字段判等、位宽统一。(自 `enum_eq.rs` 纯搬移,零逻辑变化)。
+//! 变体负载字段比较:联合体插槽加载、命名/结构体/元组字段判等、位宽统一。
 
 use super::super::{CodeGen, EnumVariantInfo};
 use super::is_primitive_type_name;

@@ -1,4 +1,4 @@
-//! 取址与字段定位:数组下标地址、左值地址、结构体/元组字段 GEP。(自 `expr_place.rs` 纯搬移,零逻辑变化)。
+//! 取址与字段定位:数组下标地址、左值地址、结构体/元组字段 GEP。
 
 use super::super::{CodeGen, StructFieldInfo};
 use huzi_ast::*;

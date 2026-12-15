@@ -1,10 +1,7 @@
 //! builtin 瞬态发射接缝:malloc 瞬态分配、C 串驻留与 scanf 格式。
 //!
-//! 各 builtin 发射点经此接缝申请瞬态堆内存与模块级 C 字符串,不再各自
-//! 直触 `malloc` 全局与 `build_global_string`:全局名与格式串与改前一致
-//! (调用方透传原字面量与原 tag),IR 字节一致。
-//! 去重仍由调用方负责(已有 `get_global` 命中复用保持原样);堆外释放等
-//! 生命周期约定不变(瞬态 malloc 留在 codegen,只内收归属)。
+//! 各 builtin 发射点经此接缝申请瞬态堆内存与模块级 C 字符串;
+//! 全局串去重仍由调用方负责(已有 `get_global` 命中复用)。
 
 use super::super::CodeGen;
 use inkwell::values::{IntValue, PointerValue};
@@ -29,12 +26,12 @@ impl<'ctx> CodeGen<'ctx> {
         global.as_pointer_value()
     }
 
-    /// `read_int` 的 `scanf` 格式(`%d`,全局名与改前一致)。
+    /// `read_int` 的 `scanf` 格式(`%d`)。
     pub(in crate::codegen) fn scanf_int_fmt(&mut self) -> PointerValue<'ctx> {
         self.intern_cstr("%d", "scanf_format_int")
     }
 
-    /// `read_float` 的 `scanf` 格式(`%lf`,全局名与改前一致)。
+    /// `read_float` 的 `scanf` 格式(`%lf`)。
     pub(in crate::codegen) fn scanf_float_fmt(&mut self) -> PointerValue<'ctx> {
         self.intern_cstr("%lf", "scanf_format_float")
     }

@@ -1,4 +1,4 @@
-//! 数学/网络/线程函数声明(链接到 libm/ws2_32/libc/pthread)。(自 `builtins.rs` 纯搬移,零逻辑变化)。
+//! 数学/网络/线程函数声明(链接到 libm/ws2_32/libc/pthread)。
 
 use super::super::CodeGen;
 use inkwell::AddressSpace;

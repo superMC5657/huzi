@@ -1,5 +1,4 @@
 # parser/atom_branch —— 分支表达式(if/match/模式)，仅依赖 cursor/expr/stmt。
-# 源自 parser/atom.hz 同名区段逐行搬移(纯搬移，无跨模块回调)。
 import cursor
 import expr
 import stmt

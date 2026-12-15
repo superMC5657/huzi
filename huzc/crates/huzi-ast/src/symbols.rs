@@ -10,7 +10,6 @@ use self::collect::{
     collect_block, collect_enum, collect_fn, collect_let_symbols, collect_struct,
 };
 
-/// 符号种类。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SymbolKind {
     Function,

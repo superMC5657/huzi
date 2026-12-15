@@ -1,5 +1,4 @@
 # parser/cursor —— 游标原语(位置/种类/文本探针、前进、失败与回溯点)，无依赖。
-# 源自 parser.hz 同名区段逐行搬移，仅加本文件头注释。
 # ---- 游标原语 ----
 fn pz_eof(kinds: vec<str>, pos: vec<i32>) -> bool {
     return pos[0] >= len(kinds)

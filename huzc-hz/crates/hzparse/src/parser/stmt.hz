@@ -1,6 +1,5 @@
 # parser/stmt —— 语句分发(块/顶层分发)，依赖 cursor/expr/atom/stmt_defs/stmt_ctrl。
-# 由原 parser/stmt.hz 拆分：定义组搬至 stmt_defs.hz，控制流搬至 stmt_ctrl.hz；
-# 本文件仅保留 pz_block 与 Pz_stmt 分发(纯搬移，分发目标改为跨模块 qualified 调用)。
+# 本文件提供 `pz_block` 与 `pz_stmt`；定义组与控制流分别在 `stmt_defs` 与 `stmt_ctrl`。
 import cursor
 import expr
 import atom

@@ -1,5 +1,4 @@
 //! 单态化实例化:泛型结构体/枚举/函数模板按类型实参特化并登记产物。
-//! (自 `generic/mod.rs` 纯搬移,零逻辑变化。)
 
 use super::Lowerer;
 use super::mangle::mangle_name;

@@ -171,7 +171,7 @@ impl Parser {
 
         let first = self.parse_expression()?;
 
-        // `for i in start..end` 范围循环,或 `for x in arr` 数组遍历。
+        // `for i in start..end` 范围循环,或 `for x in seq` 序列遍历（数组/Vec/字符串）。
         let source = if self.check(&Token::DotDot) {
             self.advance();
             let end = self.parse_expression()?;

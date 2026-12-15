@@ -1,5 +1,5 @@
 # hzparse 语料清单:自解析验收的全部文件(仓库根相对路径)。
-# root 为 ""(二进制在仓库根运行)或 "../../"(在 huzc-hz/hzparse 内运行)。
+# root 为 ""(在仓库根运行)或相对前缀(在子目录内运行)。
 fn with_root(root: str, p: str) -> str {
     if root == "" {
         return p

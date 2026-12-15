@@ -3,10 +3,6 @@
 //! - 紧凑、无空白、键序固定；转义仅 `"` `\` `\n` `\r` `\t`（与 `jsonq::escape_json_str` 同口径）。
 //! - Box 透明、Span 丢弃；`un` 统一为 `operand` 单字段；`if` 空 else 为 `[]`。
 //! - 子集外变体返回 `Err`（文件模式非零退出；向量模式未知 ID 返回 `None`）。
-//!
-//! 拆分说明（纯搬移）：类型定义与入口留本文件，子实现按组拆分
-//! `expr.rs`（表达式）/`match_closure.rs`（match 与闭包）/`stmt.rs`（语句）/`types.rs`（类型）/`vectors.rs`（向量合成）。
-//! 逻辑逐行原样搬移，仅可见性由私有提升为 `pub(super)` 以供跨子模块调用。
 pub(crate) mod expr;
 pub(crate) mod match_closure;
 pub(crate) mod stmt;

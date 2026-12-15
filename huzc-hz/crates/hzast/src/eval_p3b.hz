@@ -64,7 +64,7 @@ fn eval_field_from_joined(joined: str, field: str) -> Value {
     return Value::StrVal(r.1)
 }
 
-# P3b 分发：struct/field/method/fstring 四形（主函数仅此一行，保持 70 行内）。
+# P3b 分发：struct/field/method/fstring 四形。
 fn eval_p3b_val(e: Box<Expr>, env: Box<Env>, fns: vec<Box<FnDef>>) -> Value {
     if e.kind == "struct" {
         return eval_struct_val(e.name, e.field_names, e.args, env, fns)

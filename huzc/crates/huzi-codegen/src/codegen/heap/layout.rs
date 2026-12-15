@@ -2,9 +2,7 @@
 //! exposes wrappers). 16-byte dual-count header:
 //! `[user-16 .. user-8]: weak_count (i64)`, `[user-8 .. user]: strong_count`,
 //! `[user ..]: payload`. Counts init to 1; strong-zero drops one implicit weak;
-//! both-zero `free`s the 16-byte shell. Pure relocation from `drop.rs`
-//! (`realloc/alloc_vec_buffer`) + `boxed/alloc.rs` (`alloc_box_cell`); literals
-//! replaced by named consts below (same values, zero IR change).
+//! both-zero `free`s the 16-byte shell.
 
 use huzi_error::Result;
 use inkwell::types::BasicTypeEnum;

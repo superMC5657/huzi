@@ -10,7 +10,7 @@
 //!
 //! 子模块:`roots`(模块入口探查与候选根)、`binds`(`<bind>::` 与文件符号补全)、
 //! `members`(目标文件方法与 std 前缀/impl/trait 补全)。
-//! 顺序表单一定義于 `huzi_resolve::tables`,此处不再重复。
+//! 顺序表单一定义于 `huzi_resolve::tables`,此处不再重复。
 
 mod binds;
 mod members;

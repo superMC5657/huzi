@@ -18,7 +18,7 @@ pub fn default_registry() -> Option<String> {
     std::env::var("HUZI_REGISTRY").ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 /// 内置保留:std/core/alloc及`std/*`等走编译器内置,不进注册表.
-/// 单一定義于 `huzi_resolve`,此处薄包装保留原路径(求解器仍经由本模块调用)。
+/// 单一定义于 `huzi_resolve`,此处薄包装保留原路径(求解器仍经由本模块调用)。
 pub fn is_builtin_pkg(name: &str) -> bool {
     huzi_resolve::is_builtin_pkg(name)
 }

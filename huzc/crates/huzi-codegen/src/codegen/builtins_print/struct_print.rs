@@ -1,5 +1,4 @@
 //! `print` 的结构体值打印:`Name {k1: v1, ...}` 编译期字段展开与递归打印。
-//! (自 `builtins_print.rs` 纯搬移,零逻辑变化。)
 
 use super::super::{CodeGen, StructFieldInfo};
 use huzi_ast::Type;

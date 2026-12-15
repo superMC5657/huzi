@@ -349,7 +349,7 @@ fn eval_call(name: str, args: vec<Box<Expr>>, env: Box<Env>, fns: vec<Box<FnDef>
     return eval_fn_call(name, args, env, fns)
 }
 
-# 顶层函数调用（原 eval_call 体，闭包优先后回落至此）。
+# 顶层函数调用（闭包优先后回落至此）。
 fn eval_fn_call(name: str, args: vec<Box<Expr>>, env: Box<Env>, fns: vec<Box<FnDef>>) -> Value {
     let fn_lookup = find_fn(fns, name)
     if !fn_lookup.0 {

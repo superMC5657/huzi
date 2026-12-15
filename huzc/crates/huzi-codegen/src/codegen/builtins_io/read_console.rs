@@ -1,5 +1,4 @@
 //! 控制台输入:`read_line` / `read_int` / `read_float`。
-//! (自 `builtins_io.rs` 纯搬移,零逻辑变化。)
 
 use super::super::CodeGen;
 use huzi_error::Result;

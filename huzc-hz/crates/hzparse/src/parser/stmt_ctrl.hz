@@ -1,5 +1,4 @@
 # parser/stmt_ctrl —— 控制流与小语句(import/export/let/if/for/while)，仅依赖 cursor/typ/expr/stmt。
-# 源自 parser/stmt.hz 同名区段逐行搬移(纯搬移，仅 pz_block 改为 stmt::pz_block 跨模块调用)。
 import cursor
 import typ
 import expr

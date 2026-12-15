@@ -7,7 +7,6 @@
 //! 跨 crate 消费者(lexer/tmLanguage/reference/LSP)不直连本表,同样由该测试覆盖。
 //!
 //! 本模块只含数据声明与纯查询;钩子实现分驻各 builtin 模块,分派逻辑在 `dispatch`。
-//! (测试元数据已拆至 `registry_tests.rs`,纯搬移,零逻辑变化。)
 
 use huzi_ast::{Expr, Type};
 use huzi_error::Result;
@@ -81,7 +80,7 @@ impl BuiltinSpec {
 /// 建表宏:同一行展开为 `BUILTINS` 行与 `BUILTIN_NAMES` 项,杜绝手写副本漂移。
 macro_rules! builtin_table {
     ($( $name:literal, $min:expr, $max:expr, $ret:expr, $hook:expr );* $(;)?) => {
-        /// 全 builtin 声明表(单源真相;行序与旧分派臂序一致)。
+        /// 全 builtin 声明表(单源真相)。
         pub(in crate::codegen) const BUILTINS: &[BuiltinSpec] = &[
             $( BuiltinSpec { name: $name, min_arity: $min, max_arity: $max, hook: $hook, ret: $ret, }, )*
         ];

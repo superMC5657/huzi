@@ -1,5 +1,4 @@
 //! 文件读写分支发射:`read_file` / `write_file` 的成功/失败分支与公共调用辅助。
-//! (新建子函数自 `builtins_io.rs` 提炼,分支体逐行原样搬移,零逻辑变化。)
 
 use super::super::CodeGen;
 use inkwell::values::{FunctionValue, PointerValue};

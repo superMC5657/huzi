@@ -77,7 +77,7 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(function)
     }
 
-    /// R3 小叶提示:非 main 且顶层语句少的小函数挂 `inlinehint`(仅提示,
+    /// 小叶提示:非 main 且顶层语句少的小函数挂 `inlinehint`(仅提示,
     /// 不强制内联)。-O2 inliner 参考该提示;-O0 不跑 inliner,行为不变。
     /// `main` 从不被调用,挂提示无意义故跳过。
     fn attach_inline_hint(&mut self, stmt: &FnStmt, function: FunctionValue<'ctx>) {
@@ -129,7 +129,6 @@ impl<'ctx> CodeGen<'ctx> {
         Ok(return_type)
     }
 
-    /// 逐个绑定形参。
     fn bind_fn_params(&mut self, stmt: &FnStmt, function: FunctionValue<'ctx>, span: Span) -> Result<()> {
         for (i, param) in stmt.params.iter().enumerate() {
             self.bind_fn_param(param, function, i, span)?;

@@ -1,5 +1,4 @@
-//! 单态化分派:类型遍历(`monomorphize_type`)与调用点泛型推导加实例化触发
-//! (`try_monomorphize_call`)。(自 `generic/mod.rs` 纯搬移,零逻辑变化。)
+//! 单态化分派:类型遍历(`monomorphize_type`)与调用点泛型推导加实例化触发(`try_monomorphize_call`)。
 
 use super::Lowerer;
 use super::is_builtin_container;

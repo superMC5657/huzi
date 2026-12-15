@@ -1,4 +1,4 @@
-//! Backend 单测(自 `backend.rs` 纯搬移,零逻辑变化)。
+//! Backend 单测。
 
 use super::*;
 

@@ -1,5 +1,4 @@
-//! 修饰名工具( lowering 内部细节,经由 `super::lower` 统一出口供 sibling 使用)。
-//! 调用方经 `lower(program, modules)` 单一入口进入降低;`generic` 垫片已退役。
+//! 修饰名工具(lowering 内部细节,经由 `super::lower` 统一出口供 sibling 使用)。
 use huzi_ast::Type;
 
 /// 将类型名称修饰为合法标识符字符串。

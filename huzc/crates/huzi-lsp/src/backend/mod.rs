@@ -1,12 +1,12 @@
-//! LSP 后端:文档快照管理 + 全量诊断发布 + hover/跳转/Outline。
+//! LSP 后端:文档快照管理 + 全量诊断发布 + hover/跳转/引用/语义高亮/补全/Outline/格式化。
 //!
 //! 同步模式为 FULL:每次变更取最后一份全文做快照,
 //! 快照转 `String` 后立即释放锁,再做词法/语法分析,
 //! 最后携带文档 version 发布诊断。
 //!
-//! hover/定义/Outline 均为同文件符号级能力:快照 Rope 后释放锁,
-//! 经 [`crate::mapping`] 做 UTF-16 折算取词,再用
-//! [`crate::analysis::parse_and_collect`] 查同名符号;失败一律
+//! hover/Outline 为同文件符号级能力,goto_definition 支持跨文件 import /
+//! 模块符号及同文件 impl/trait 方法跳转:经 [`crate::mapping`] 做 UTF-16
+//! 折算取词,再用 [`crate::analysis::parse_and_collect`] 查符号;失败一律
 //! `Ok(None)`/空表,不抛错。
 
 use std::sync::Arc;
@@ -191,7 +191,7 @@ impl LanguageServer for Backend {
     }
 }
 
-/// 首版能力:FULL 全量同步 + 推送诊断 + hover/定义/Outline(同文件符号) + 文档格式化。
+/// 服务端能力:FULL 全量同步 + 推送诊断 + hover/定义/引用/语义高亮/Outline/补全/格式化。
 /// 注:只走 push publishDiagnostics，不开 pull diagnostic，避免 VSCode 发
 /// textDocument/diagnostic 拉取造成 Method not found。
 fn server_capabilities() -> ServerCapabilities {

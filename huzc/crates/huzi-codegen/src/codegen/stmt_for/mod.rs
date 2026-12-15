@@ -17,7 +17,7 @@ impl<'ctx> CodeGen<'ctx> {
         }
     }
 
-    /// `for i in start..end`:整数范围循环(与此前行为一致)。
+    /// `for i in start..end`:整数范围循环。
     ///
     /// 归纳变量采用"头部 phi + 体内 alloca"混合形态:循环条件直接比较 phi
     /// 值,尾部 latch 把新值存回 alloca,体内的读写仍走 alloca。dev 管线无

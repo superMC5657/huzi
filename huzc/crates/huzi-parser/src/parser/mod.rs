@@ -273,12 +273,9 @@ impl Parser {
         HuziError::new(msg, self.current_line(), self.current_col())
     }
 
-    /// 逗号分隔列表(纯搬移合拢,语义与原循环逐一对应)。
-    /// `allow_trailing == true` 对应
-    /// `while !check(end) && !is_at_end() { item; if Comma { advance } else { break } }`
-    /// (类型形参/结构体字段/枚举变体/类型实参/元组模式:允许尾逗号);
-    /// `false` 对应 `if !check(end) { item; while Comma { advance; item } }`
-    /// (元组类型/函数类型/变体负载/模式绑定:尾逗号触发与原来相同的 item 解析报错)。
+    /// 逗号分隔列表。
+    /// `allow_trailing == true` 允许尾逗号（类型形参/结构体字段/枚举变体/类型实参/元组模式）；
+    /// `false` 不允许尾逗号（元组类型/函数类型/变体负载/模式绑定，尾逗号会触发项解析报错）。
     /// `parse_item` 可通过 `prev` 查看已解析项(如类型形参重名检查)。
     pub(super) fn parse_comma_separated<T>(
         &mut self,

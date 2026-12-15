@@ -67,7 +67,6 @@ impl super::TypeInferrer {
     }
 
     /// 统一应用类型实参:同名同长时逐项统一,具名单态化名回查原始实参。
-    /// (自 `unify_type` 提炼,纯搬移,零逻辑变化。)
     pub(in super::super) fn unify_applied(
         &self,
         p_name: &str,

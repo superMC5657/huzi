@@ -1,9 +1,5 @@
 //! Droppable-scope register/drop + scope-stack lifecycle (private details;
-//! only `heap/mod.rs` exposes ops). Register/drop bodies pure relocation from
-//! `drop.rs`; scope lifecycle (`initial/push/pop/reset/is_tracking`) pure
-//! relocation from `mod.rs` (`new` init + empty push/pop) and `stmt/mod.rs`
-//! (fn-entry reset + return `is_local` checks); release calls rerouted to
-//! `heap/retain.rs` impls (same behavior, zero IR change).
+//! only `heap/mod.rs` exposes ops).
 
 use super::super::drop::{DropKind, DroppableSlot};
 use huzi_error::Result;
@@ -11,30 +7,27 @@ use inkwell::types::BasicTypeEnum;
 use inkwell::values::PointerValue;
 
 impl<'ctx> super::CodeGen<'ctx> {
-    /// Initial droppable-scope stack (single empty scope; moved from
-    /// `CodeGen::new` init literal, same value, zero IR change).
+    /// Initial droppable-scope stack (single empty scope).
     pub(super) fn heap_initial_scopes_impl() -> Vec<Vec<DroppableSlot<'ctx>>> {
         vec![Vec::new()]
     }
 
-    /// Push one empty droppable scope (moved from `push_scope` droppable line).
+    /// Push one empty droppable scope.
     pub(super) fn heap_push_scope_impl(&mut self) {
         self.droppable_scopes.push(Vec::new());
     }
 
-    /// Pop one droppable scope (moved from `pop_scope` droppable line).
+    /// Pop one droppable scope.
     pub(super) fn heap_pop_scope_impl(&mut self) {
         self.droppable_scopes.pop();
     }
 
-    /// Reset to a single empty scope (moved from `compile_fn` entry reset).
+    /// Reset to a single empty scope.
     pub(super) fn heap_reset_scopes_impl(&mut self) {
         self.droppable_scopes = vec![Vec::new()];
     }
 
-    /// Whether `ptr` is tracked in any active droppable scope (moved from
-    /// `resolve_return_droppables` `is_local` checks; single `ptr` param,
-    /// no same-type ordering hazard).
+    /// Whether `ptr` is tracked in any active droppable scope.
     pub(super) fn heap_is_tracking_impl(&self, ptr: PointerValue<'ctx>) -> bool {
         self.droppable_scopes
             .iter()

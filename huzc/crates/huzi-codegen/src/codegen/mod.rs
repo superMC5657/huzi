@@ -71,8 +71,8 @@ pub(super) mod lower;
 // `visible_names` 候选供未知函数拼写建议;`did_you_mean` 行为不变。
 use builtins::BUILTIN_NAMES;
 
-// `MapKind` 定义与键控布局决策收敛至 `map_kind.rs`,此处仅私有别名以兼容
-// `super::MapKind` 调用路径(零调用方改动,纯搬移)。
+// `MapKind` 定义与键控布局决策收敛至 `map_kind.rs`,此处仅保留私有别名以兼容
+// `super::MapKind` 调用路径。
 use map_kind::MapKind;
 
 /// 变量槽：`ptr` 始终持有一个指针，其加载后的值类型为 `ty`。
@@ -474,8 +474,6 @@ impl<'ctx> CodeGen<'ctx> {
             .map(|b| b.get_terminator().is_none())
             .unwrap_or(false)
     }
-
-    // ==================== Statements ====================
 }
 
 impl<'ctx> CodeGen<'ctx> {

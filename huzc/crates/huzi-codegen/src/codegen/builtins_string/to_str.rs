@@ -1,4 +1,4 @@
-//! `to_string` 数值格式化(自 `builtins_string/mod.rs` 纯搬移,零逻辑变化)。
+//! `to_string` 数值格式化。
 
 use super::super::CodeGen;
 use huzi_ast::*;

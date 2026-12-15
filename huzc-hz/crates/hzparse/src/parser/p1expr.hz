@@ -70,7 +70,7 @@ fn p1_is_generic(kinds: vec<str>, texts: vec<str>, pos: vec<i32>, errs: vec<str>
     return is_gen
 }
 
-# 后缀链已迁 p1p3b::p1_postfix（P3b 点号/方法扩展，纯搬移见 p1p3b.hz）。
+# 后缀链见 p1p3b::p1_postfix。
 # `Enum::Variant` / `Enum::Variant(args)`：仅 Option/Result × Some/None/Ok/Err，无泛型实参。
 fn p1_enum_after(kinds: vec<str>, texts: vec<str>, pos: vec<i32>, errs: vec<str>, enum_name: str, lines: vec<i32>, cols: vec<i32>) -> (bool, str) {
     cursor::pz_next(pos)

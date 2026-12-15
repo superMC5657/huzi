@@ -59,8 +59,8 @@ pub fn resolve_package_module(
     resolve_package_full(pkg_name, sub_segs, base_dir).map(|r| r.path)
 }
 
-/// 全量包解析:结果携带(路径, 来源, 锁版本, 绑定名),供模块加载器一次取全。
-/// 搜索顺序(path 显式依赖 -> `vendor/` -> 全局缓存)与旧版一致。
+/// 全量包解析:结果携带(路径, 来源, 锁版本, 绑定名),供模块加载器一次取全
+/// (按显式 `path` 依赖 -> `vendor/` -> 全局缓存顺序查找)。
 pub(crate) fn resolve_package_full(
     pkg_name: &str,
     sub_segs: &[&str],
@@ -75,7 +75,7 @@ pub(crate) fn resolve_package_full(
     })
 }
 
-/// 包解析内层:返回(路径, 锁选定版本串),与旧 `resolve_package_module` 本体一致。
+/// 包解析内层:返回(路径, 锁选定版本串)。
 fn resolve_package_inner(
     pkg_name: &str,
     sub_segs: &[&str],
@@ -161,7 +161,7 @@ fn find_in_package_dir(
             .collect();
         ver_dirs.sort();
         ver_dirs.reverse(); // 优先尝试最高版本
-        // 锁选定名置顶(缺失则顺序不变,回退降序):与旧“锁优先”分支同命中。
+        // 锁选定名置顶(缺失则顺序不变,回退降序)。
         let locked_name = locked.map(|v| v.to_string());
         for vdir in huzi_resolve::prefer_locked(ver_dirs, locked_name.as_deref()) {
             if let Some(hit) = find_in_version_dir(&vdir, pkg_dir, sub_segs) {
@@ -174,7 +174,7 @@ fn find_in_package_dir(
     match_module_file(pkg_dir, sub_segs)
 }
 
-/// 单个版本子目录内找模块(先规范入口,再包名同名文件;原逐版本块的纯搬移)。
+/// 单个版本子目录内找模块(先规范入口,再包名同名文件)。
 fn find_in_version_dir(vdir: &Path, pkg_dir: &Path, sub_segs: &[&str]) -> Option<PathBuf> {
     if let Some(hit) = match_module_file(vdir, sub_segs) {
         return Some(hit);
@@ -252,7 +252,6 @@ mod tests {
     #[test]
     fn test_resolve_package_library_entry() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/pkg/app");
-        // 测试解析顶层库入口：sub_segs 为空 (&[])
         let hit = resolve_package_module("my_math", &[], &root);
         assert!(hit.is_some(), "Expected library entry to be resolved");
         let path = hit.unwrap();
@@ -262,7 +261,6 @@ mod tests {
     #[test]
     fn test_resolve_package_submodule() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test/pkg/app");
-        // 测试解析子模块：sub_segs 为 ["calc"]
         let hit = resolve_package_module("my_math", &["calc"], &root);
         assert!(hit.is_some(), "Expected submodule calc to be resolved");
         let path = hit.unwrap();

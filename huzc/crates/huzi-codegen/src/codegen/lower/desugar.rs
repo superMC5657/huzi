@@ -2,7 +2,6 @@
 //!
 //! 同组改写见平级模块:`desugar_stmt`(for 语句)、`desugar_expr`(表达式改写分发)、
 //! `desugar_method`(方法解析与 UFCS 降解)、`desugar_infer`(接收者类型推导)。
-//! (自原 `trait_/desugar/mod.rs` 纯搬移,零逻辑变化。)
 
 use super::Lowerer;
 use huzi_ast::*;

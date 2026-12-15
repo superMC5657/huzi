@@ -1,9 +1,9 @@
-//! 纯入口探查(无 IO):顺序与各适配器存量语义一致,文件系统经 [`Fs`] 注入。
+//! 纯入口探查(无 IO),文件系统经 [`Fs`] 注入。
 //!
 //! - `probe_entry_file`:直连 `<root>/<file>` → `<stem>/huzi.toml` 的
 //!   `lib_entry`(解析器由调用方经 [`Fs::lib_entry_of`] 注入)→
 //!   [`STEM_CANDIDATES`](crate::STEM_CANDIDATES)。
-//! - `resolve_in_roots`:点分名转相对路径后逐根试探(LSP 侧同语义)。
+//! - `resolve_in_roots`:点分名转相对路径后逐根试探。
 //! - `prefer_locked`:锁选定版本前置,其余保持调用方既有顺序。
 
 use std::path::{Path, PathBuf};
@@ -50,10 +50,6 @@ pub enum ResolveOrigin {
 }
 
 /// 探查单个根下的模块入口文件(直连 → `lib_entry` → 常规候选)。
-///
-/// 与 `huzc modules/resolve.rs::probe_entry_file` 及
-/// `huzi-lsp stditems/roots.rs::probe_entry_file` 同语义,仅 `lib_entry`
-/// 解析器不同(由 [`Fs::lib_entry_of`] 注入,各适配器保留原解析器)。
 pub fn probe_entry_file(root: &Path, file: &Path, fs: &Fs<'_>) -> Option<PathBuf> {
     let direct = root.join(file);
     if (fs.is_file)(&direct) {
@@ -84,8 +80,6 @@ pub fn probe_entry_file(root: &Path, file: &Path, fs: &Fs<'_>) -> Option<PathBuf
 }
 
 /// 指定根集合内解析模块(纯探查,首个命中返回)。
-///
-/// 与 `huzi-lsp stditems/roots.rs::resolve_in_roots` 同语义。
 pub fn resolve_in_roots(
     import_name: &str,
     roots: &[PathBuf],
@@ -100,10 +94,8 @@ pub fn resolve_in_roots(
     None
 }
 
-/// 锁版本偏好:锁选定名命中的目录前置,其余保持调用方既有顺序。
-///
-/// 与 `huzc pkg/resolve.rs::find_in_package_dir` 的“锁优先、缺失回退降序”
-/// 同语义:锁目录不存在时顺序不变(无静默升级,冲突仍由上层求解器报错)。
+/// 锁版本偏好:锁选定名命中的目录前置,其余保持调用方既有顺序;
+/// 锁目录不存在时顺序不变(无静默升级,冲突仍由上层求解器报错)。
 pub fn prefer_locked(mut dirs: Vec<PathBuf>, locked: Option<&str>) -> Vec<PathBuf> {
     if let Some(want) = locked {
         if let Some(pos) = dirs
@@ -117,7 +109,7 @@ pub fn prefer_locked(mut dirs: Vec<PathBuf>, locked: Option<&str>) -> Vec<PathBu
     dirs
 }
 
-/// 供适配器组装 [`ResolvedModule`]:绑定名单一定義于此,调用方不再重推。
+/// 供适配器组装 [`ResolvedModule`] 的绑定名。
 pub fn resolved_bind_name(import_name: &str) -> String {
     bind_name(import_name).to_string()
 }

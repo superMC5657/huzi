@@ -1,10 +1,8 @@
 //! 全文诊断纯函数:源码文本 -> 原始诊断列表。
 //!
 //! 与 IO/LSP 无关,便于单测。位置沿用 Huzi 约定
-//! (1-based 行 / 1-based 字符列),由 [`crate::mapping`] 转 LSP 坐标。
-//!
-//! 词法→语法→符号三段经共享查询 [`huzi_parser::parse_with_symbols`]
-//! 复用,不再自建 Lexer/Parser;诊断映射与吞错语义与原来逐一对应。
+//! (1-based 行 / 1-based 字符列),由 [`crate::mapping`] 转 LSP 坐标,
+//! 解析经 [`huzi_parser::parse_with_symbols`] 完成。
 
 use huzi_ast::{Program, Symbol};
 use huzi_parser::parse_with_symbols;

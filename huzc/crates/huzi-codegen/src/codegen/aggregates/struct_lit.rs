@@ -1,4 +1,4 @@
-//! 结构体字面量构造(自 `aggregates.rs` 纯搬移,零逻辑变化)。
+//! 结构体字面量构造。
 
 use super::super::{CodeGen, StructFieldInfo};
 use huzi_ast::*;
@@ -74,7 +74,6 @@ impl<'ctx> CodeGen<'ctx> {
     }
 
     /// 校验结构体字面量的字段完备性:无重复字段、无未知字段、无缺失字段。
-    /// (自 `compile_struct_literal` 提炼,三段校验逐行原样搬移,零逻辑变化。)
     fn check_struct_literal_fields(
         &self,
         expr: &StructLiteralExpr,

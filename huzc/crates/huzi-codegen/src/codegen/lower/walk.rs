@@ -69,7 +69,6 @@ impl Lowerer {
     }
 
     /// 赋值表达式单态化:目标遍历、枚举回填后再遍历右值。
-    /// (自 `monomorphize_expr` 提炼,纯搬移,零逻辑变化。)
     fn monomorphize_assign_expr(&mut self, a: &mut AssignExpr) -> Result<()> {
         self.monomorphize_expr(&mut a.target)?;
         if let Expr::EnumConstruct(ec) = &mut *a.value {
@@ -261,7 +260,6 @@ impl Lowerer {
     }
 
     /// `let` 语句单态化:标注/值遍历、枚举回填与变量类型登记。
-    /// (自 `monomorphize_stmt` 提炼,纯搬移,零逻辑变化。)
     fn monomorphize_let_stmt(&mut self, l: &mut LetStmt) -> Result<()> {
         if let Some(ann) = &mut l.type_annotation {
             self.monomorphize_type(ann)?;
@@ -314,7 +312,6 @@ impl Lowerer {
     }
 
     /// `return` 语句单态化:枚举回填后遍历返回值。
-    /// (自 `monomorphize_stmt` 提炼,纯搬移,零逻辑变化。)
     fn monomorphize_return_stmt(&mut self, r: &mut ReturnStmt) -> Result<()> {
         if let Some(v) = &mut r.value {
             if let Expr::EnumConstruct(ec) = v {

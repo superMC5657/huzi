@@ -1,5 +1,4 @@
 //! `print` 的 vec 值打印:运行期循环按 `len` 逐元素递归打印。
-//! (自 `builtins_print.rs` 纯搬移,零逻辑变化。)
 
 use super::super::CodeGen;
 use huzi_error::{HuziError, Result};

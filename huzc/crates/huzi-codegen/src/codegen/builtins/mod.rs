@@ -2,7 +2,6 @@
 //!
 //! 子模块:`libc`(C 运行时声明)、`libm_net_thread`(数学/网络/线程声明)、
 //! `emit`(瞬态分配与 C 串驻留接缝)、`registry`(声明式总表)、`dispatch`(表驱动分派)。
-//! (自 `builtins.rs` 纯搬移,零逻辑变化。)
 
 mod emit;
 mod libc;

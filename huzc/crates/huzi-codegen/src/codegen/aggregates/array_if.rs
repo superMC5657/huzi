@@ -1,4 +1,4 @@
-//! 数组下标/字面量与 `if` 表达式值(自 `aggregates.rs` 纯搬移,零逻辑变化)。
+//! 数组下标/字面量与 `if` 表达式值。
 
 use super::super::CodeGen;
 use huzi_ast::*;

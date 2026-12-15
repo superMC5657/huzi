@@ -1,5 +1,4 @@
 # parser/expr —— 表达式优先级链(赋值/逻辑/比较/位/算术/一元/后缀与实参表)，依赖 cursor/atom。
-# 源自 parser.hz 表达式优先级链区段逐行搬移。
 import cursor
 import atom
 

@@ -32,14 +32,12 @@ pub enum Expr {
     FString(FStringExpr),
 }
 
-/// 字符串插值表达式定义
 #[derive(Debug, Clone)]
 pub struct FStringExpr {
     pub template: String,
     pub args: Vec<Expr>,
 }
 
-/// 闭包表达式定义
 #[derive(Debug, Clone)]
 pub struct ClosureExpr {
     pub params: Vec<ClosureParam>,
@@ -47,14 +45,12 @@ pub struct ClosureExpr {
     pub body: ClosureBody,
 }
 
-/// 闭包形参定义
 #[derive(Debug, Clone)]
 pub struct ClosureParam {
     pub name: String,
     pub param_type: Option<Type>,
 }
 
-/// 闭包函数体（单表达式或完整语句块）
 #[derive(Debug, Clone)]
 pub enum ClosureBody {
     Expr(Box<Expr>),

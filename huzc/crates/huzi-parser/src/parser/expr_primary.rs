@@ -122,8 +122,7 @@ impl Parser {
 
     /// 数组字面量阶段：`[e1, e2, ...]`(调用时 `[` 尚未消费)。
     fn parse_array_literal(&mut self) -> Result<Expr> {
-        // 数组字面量: [1, 2, 3]
-        self.advance(); // consume '['
+        self.advance();
         let mut elements = Vec::new();
         if !self.check(&Token::RBracket) {
             loop {
